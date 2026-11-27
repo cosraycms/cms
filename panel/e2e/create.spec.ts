@@ -27,32 +27,28 @@ test('a new entry starts in a dialog with its required fields and opens unpublis
 		.locator('#editor-status-dots > [data-stage]')
 		.evaluateAll((dots) => dots.map((dot) => (dot as HTMLElement).dataset.state));
 	expect(states).toEqual(['unpublished', 'none', 'none']);
-	await expect(head(page).getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
-	await expect(head(page).getByRole('button', { name: 'Apply', exact: true })).toBeHidden();
+	const publish = head(page).getByRole('button', { name: 'Publish', exact: true });
+	const save = head(page).getByRole('button', { name: 'Save', exact: true });
+	await expect(publish).toBeEnabled();
+	await expect(save).toBeDisabled();
 
-	// Edits offer to apply them, kept unpublished or published with them.
+	// An unpublished entry saves its main version, without a draft.
 	await page.getByLabel('Title').fill('Made in a dialog, written on');
-	const apply = head(page).getByRole('button', { name: 'Apply', exact: true });
-	await expect(apply).toBeEnabled();
-	await expect(head(page).getByRole('button', { name: 'Publish', exact: true })).toBeHidden();
-	await apply.click();
-	const question = page.getByRole('dialog', { name: 'Apply to the main version?' });
-	await expect(question).toContainText('The page is offline.');
-	await expect(question.getByRole('button', { name: 'Apply', exact: true })).toBeFocused();
-	await page.keyboard.press('Escape');
-	await expect(question).toBeHidden();
-	await expect(apply).toBeFocused();
+	await expect(save).toBeEnabled();
+	await save.click();
+	await expect(page.locator('#cms-toasts')).toContainText('Saved');
+	await expect(page.locator('#editor-status-dots > [data-stage="draft"]')).toHaveAttribute(
+		'data-state',
+		'none',
+	);
 
-	await head(page).getByRole('button', { name: 'More ways to apply' }).click();
-	const menu = page.getByRole('menu');
-	await expect(menu.getByRole('menuitem')).toHaveCount(1);
-	await menu.getByRole('menuitem', { name: /^Apply draft and publish/ }).click();
-
-	await expect(page.locator('#cms-toasts')).toContainText('Applied and published');
+	await publish.click();
+	await expect(page.locator('#cms-toasts')).toContainText('Published – online now');
 	await expect(page.locator('#editor-status-dots > [data-stage="main"]')).toHaveAttribute(
 		'data-state',
 		'published',
 	);
+	await expect(head(page).getByRole('button', { name: 'Save as draft' })).toBeDisabled();
 	await expect(page.locator('h1')).toHaveText('Made in a dialog');
 });
 

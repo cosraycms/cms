@@ -51,18 +51,14 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 			'assets' => [],
 			'pathSourceFields' => $pathSourceFields,
 		]) ?>
-		<?php // What creating means: an unpublished main version, with or without drafts, or a record saved directly. ?>
+		<?php // What creating means: an entry offline and saved directly until published, or a record saved directly. ?>
 		<div class="cms-create-hint">
 			<?php if (!$record): ?>
 				<span class="cms-status-dots is-sm" aria-hidden="true">
 					<span class="cms-stage-mark" data-stage="main" data-state="unpublished"><?= Icon::render(NodeStatus::icon('main', 'unpublished')) ?></span>
 				</span>
 			<?php endif ?>
-			<p><?= escape(__(match (true) {
-				$record => 'editor:create-record',
-				$drafts => $routable ? 'editor:create-entry' : 'editor:create-entry-inactive',
-				default => $routable ? 'editor:create-saved' : 'editor:create-saved-inactive',
-			})) ?></p>
+			<p><?= escape(__($record ? 'editor:create-record' : 'editor:create-entry')) ?></p>
 		</div>
 	</div>
 	<footer class="cms-modal-footer">

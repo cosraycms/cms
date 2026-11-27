@@ -121,6 +121,9 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 						<?= Icon::render('three-dots-vertical') ?>
 					</button>
 					<div id="editor-more" class="cms-action-menu" popover="auto" data-action-menu data-align="end">
+						<?php if ($status !== null): ?>
+							<?php $this->include('node/offline-item', ['status' => $status]) ?>
+						<?php endif ?>
 						<button type="submit" form="node-editor-duplicate">
 							<?= Icon::render('copy') ?>
 							<?= escape(__('editor:duplicate')) ?>
@@ -185,29 +188,13 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 						</div>
 					</div>
 				<?php endif ?>
-				<?php
-				$mine = (string) ($status['mine'] ?? 'none');
-				$publishable = $edit && $drafts;
-				$saveLabel = $publishable ? 'editor:save-draft' : 'editor:save';
-				?>
-				<?php // A node's save keeps the edits as its draft; without drafts it saves them. ?>
-				<button
-					class="cms-button <?= $publishable ? 'cms-button-secondary' : 'cms-button-primary' ?>"
-					type="submit"
-					form="node-editor-form"
-					data-editor-submit
-					<?= $edit ? 'data-needs="mine"' : '' ?>
-					<?= $edit && $mine === 'none' ? 'disabled' : '' ?>>
-					<?= Icon::render('floppy') ?>
-					<span
-						data-save-label
-						data-normal="<?= escape(__($saveLabel)) ?>"
-						data-conflict="<?= escape(__('editor:save-anyway')) ?>"><?= escape(__(
-						$mine === 'conflict' ? 'editor:save-anyway' : $saveLabel,
-					)) ?></span>
-				</button>
-				<?php if ($publishable && $status !== null): ?>
-					<?php $this->include('node/apply', ['status' => $status]) ?>
+				<?php if ($edit && $status !== null): ?>
+					<?php $this->include('node/actions', ['status' => $status]) ?>
+				<?php else: ?>
+					<button class="cms-button cms-button-primary" type="submit" form="node-editor-form" data-editor-submit>
+						<?= Icon::render('floppy') ?>
+						<?= escape(__('editor:save')) ?>
+					</button>
 				<?php endif ?>
 			<?php endif ?>
 		</div>

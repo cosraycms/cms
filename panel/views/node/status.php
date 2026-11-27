@@ -5,200 +5,99 @@ use Cosray\Panel\NodeStatus;
 
 use function Cosray\escape;
 
-// The inspector's status tab: the node's stages top to bottom, from
-// Panel\NodeStatus, and between two stages the step that takes the lower one
-// into the upper one. Only stages that hold something show; the others stay
-// in the markup, as status.js shows the mine stage and its steps between
-// saves. The heading opens what the stages mean.
-// The publication and listing switches below belong to the editor's
-// visibility form, outside the editor form, and act at once.
-// data-editor-state keeps them from marking the editor as edited. Rendered
-// with the editor and again, out of band, after every save and switch.
+// The inspector's status tab: the node's status in one line, the user's
+// unsaved edits below it, and what changes the node's visibility at once.
+// The unsaved line stays in the markup while there are none, as status.js
+// shows it between saves. The controls below belong to the editor's
+// visibility form, outside the editor form, and act at once;
+// data-editor-state keeps the listing switch from marking the editor as
+// edited. Rendered with the editor and again, out of band, after every save
+// and switch.
 // Receives: status (the editor's status view), oob.
 
 $status = (array) u($status);
 $oob = (bool) (u($oob ?? null) ?? false);
-$stages = (array) ($status['stages'] ?? []);
-$drafts = (bool) ($status['drafts'] ?? true);
-$publication = (bool) ($status['publication'] ?? true);
-$routable = (bool) ($status['routable'] ?? true);
+$stages = array_column((array) ($status['stages'] ?? []), null, 'key');
+$main = $stages['main'] ?? $stages['saved'] ?? ['key' => 'saved', 'state' => 'saved'];
+$mineStage = $stages['mine'] ?? ['state' => 'none', 'text' => ''];
 $visibility = is_array($status['visibility'] ?? null) ? $status['visibility'] : null;
 $conflict = is_array($status['conflict'] ?? null) ? $status['conflict'] : null;
 $mine = (string) ($status['mine'] ?? 'none');
 $draft = (bool) ($status['draft'] ?? false);
 $autosave = (bool) ($status['autosave'] ?? false);
 $published = (bool) ($visibility['published'] ?? false);
-$switches = static fn(bool $on): string => match (true) {
-	$routable => $on ? 'status:apply-online' : 'status:apply-offline',
-	default => $on ? 'status:apply-active' : 'status:apply-inactive',
-};
-$saveLabel = match (true) {
-	!$drafts => 'editor:save',
-	$draft => 'status:save-into',
-	default => 'status:save-as-draft',
-};
-$target = static fn(string $stage, string $state): string => (
-	'<span class="cms-stage-mark is-plain" data-stage="' . escape($stage) . '" data-state="' . escape($state) . '">'
-	. Icon::render(NodeStatus::icon($stage, $state))
-	. '</span>'
-);
-$saveHelp = match (true) {
-	!$publication => __('status:save-record-help'),
-	!$drafts => __('status:apply-mine') . ' · ' . __($switches($published)),
-	$draft => __('status:save-into-help'),
-	default => __('status:save-help'),
-};
 ?>
-<div id="editor-status-panel" class="cms-status-pipeline" <?= $oob ? 'hx-swap-oob="true"' : '' ?>>
-	<details class="cms-status-pipeline-about">
-		<summary>
-			<h2 class="cms-status-pipeline-heading"><?= escape(__('status:heading')) ?></h2>
-			<?= Icon::render('info-circle') ?>
-			<span class="cms-sr-only"><?= escape(__('status:about')) ?></span>
-		</summary>
-		<dl>
-			<?php foreach ($stages as $stage): ?>
-				<div>
-					<dt><?= escape((string) $stage['name']) ?></dt>
-					<dd><?= escape((string) $stage['help']) ?></dd>
-				</div>
-			<?php endforeach ?>
-		</dl>
-	</details>
-	<ol class="cms-status-pipeline-stages">
-		<?php foreach ($stages as $stage): ?>
-			<?php
-			$key = (string) $stage['key'];
-			$state = (string) $stage['state'];
-			$badge = (string) ($stage['badge'] ?? '');
-			?>
-			<?php if ($key === 'mine'): ?>
-				<li class="cms-status-pipeline-item cms-status-pipeline-step" data-step="save" <?= $mine === 'none' ? 'hidden' : '' ?>>
-					<span class="cms-status-pipeline-arrow"><?= Icon::render('arrow-up') ?></span>
-					<div class="cms-status-pipeline-body">
-						<button
-							type="submit"
-							class="cms-button cms-button-secondary cms-button-small"
-							form="node-editor-form"
-							data-editor-submit
-							data-needs="mine">
-							<?= match (true) {
-								!$publication => $target('saved', 'saved'),
-								!$drafts => $target('main', $published ? 'published' : 'unpublished'),
-								default => $target('draft', 'present'),
-							} ?>
-							<span
-								data-save-label
-								data-normal="<?= escape(__($saveLabel)) ?>"
-								data-conflict="<?= escape(__('editor:save-anyway')) ?>"><?= escape(__(
-								$mine === 'conflict' ? 'editor:save-anyway' : $saveLabel,
-							)) ?></span>
-						</button>
-						<p class="cms-status-pipeline-help"><?= escape($saveHelp) ?></p>
-					</div>
-				</li>
-			<?php endif ?>
-			<li class="cms-status-pipeline-item cms-status-pipeline-stage" data-stage="<?= escape($key) ?>" data-state="<?= escape($state) ?>">
-				<span class="cms-stage-mark" data-stage="<?= escape($key) ?>" data-state="<?= escape($state) ?>">
-					<?= Icon::render(NodeStatus::icon($key, $state)) ?>
-				</span>
-				<div class="cms-status-pipeline-body">
-					<p class="cms-status-pipeline-title">
-						<span class="cms-status-pipeline-name"><?= escape((string) $stage['name']) ?></span>
-						<?php if ($badge !== ''): ?>
-							<span class="cms-status-pipeline-badge is-<?= escape($state) ?>"><?= escape($badge) ?></span>
-						<?php endif ?>
-						<?php if ($key === 'draft' && ($status['discardDraft'] ?? false)): ?>
-							<button
-								type="button"
-								class="cms-status-pipeline-discard"
-								popovertarget="editor-discard-draft"
-								aria-label="<?= escape(__('status:discard-draft')) ?>">
-								<?= escape(__('status:discard')) ?>
-							</button>
-						<?php elseif ($key === 'mine' && $autosave): ?>
-							<button
-								type="button"
-								class="cms-status-pipeline-discard"
-								popovertarget="editor-discard-mine"
-								aria-label="<?= escape(__('status:discard-mine')) ?>">
-								<?= escape(__('status:discard')) ?>
-							</button>
-						<?php endif ?>
-					</p>
-					<p class="cms-status-pipeline-text" data-stage-text><?= escape((string) $stage['text']) ?></p>
-					<?php if ($key === 'mine' && $conflict !== null): ?>
-						<div class="cms-status-pipeline-notice">
-							<?= Icon::render('exclamation-triangle') ?>
-							<p><?= escape(__('editor:conflict-help', [
-								'editor' => $conflict['editor'] !== '' ? $conflict['editor'] : __('editor:conflict-someone'),
-								'time' => $conflict['time'],
-							])) ?></p>
-						</div>
-					<?php endif ?>
-				</div>
-			</li>
-			<?php if ($key === 'main' && $drafts): ?>
-				<li class="cms-status-pipeline-item cms-status-pipeline-step" data-step="apply" <?= $draft || $mine !== 'none' ? '' : 'hidden' ?>>
-					<span class="cms-status-pipeline-arrow"><?= Icon::render('arrow-up') ?></span>
-					<div class="cms-status-pipeline-body">
-						<button
-							type="button"
-							class="cms-button cms-button-secondary cms-button-small"
-							popovertarget="editor-apply-confirm"
-							<?= $mine === 'conflict' ? 'disabled' : '' ?>>
-							<?= $target('main', $published ? 'published' : 'unpublished') ?>
-							<?= escape(__('status:apply-step')) ?>
-						</button>
-						<p class="cms-status-pipeline-help">
-							<span
-								data-step-help
-								data-both="<?= escape(__('status:apply-both')) ?>"
-								data-draft="<?= escape(__('status:apply-draft')) ?>"
-								data-mine="<?= escape(__('status:apply-mine')) ?>"><?= escape(__(match (true) {
-									$draft && $mine !== 'none' => 'status:apply-both',
-									$draft => 'status:apply-draft',
-									default => 'status:apply-mine',
-								})) ?></span>
-							· <?= escape(__($switches($published))) ?>
-						</p>
-					</div>
-				</li>
-			<?php endif ?>
-		<?php endforeach ?>
-	</ol>
+<div id="editor-status-panel" class="cms-status-summary" <?= $oob ? 'hx-swap-oob="true"' : '' ?>>
+	<h2 class="cms-status-summary-heading"><?= escape(__('status:heading')) ?></h2>
+	<p class="cms-status-summary-line">
+		<span class="cms-stage-mark" data-stage="<?= escape((string) $main['key']) ?>" data-state="<?= escape((string) $main['state']) ?>">
+			<?= Icon::render(NodeStatus::icon((string) $main['key'], (string) $main['state'])) ?>
+		</span>
+		<span class="cms-status-summary-text">
+			<strong><?= escape((string) ($status['label'] ?? '')) ?></strong>
+			· <?= escape((string) ($status['summary'] ?? '')) ?>
+		</span>
+	</p>
+	<?php if ($draft): ?>
+		<p class="cms-status-summary-actions">
+			<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-draft">
+				<?= escape(__('status:discard-draft')) ?>
+			</button>
+		</p>
+	<?php endif ?>
+	<div class="cms-status-summary-mine" data-stage="mine" data-state="<?= escape($mine) ?>" <?= $mine === 'none' ? 'hidden' : '' ?>>
+		<p class="cms-status-summary-line">
+			<span class="cms-stage-mark" data-stage="mine" data-state="<?= escape($mine) ?>">
+				<?= Icon::render(NodeStatus::icon('mine')) ?>
+			</span>
+			<span class="cms-status-summary-text">
+				<strong><?= escape(__('status:mine')) ?></strong>
+				· <span data-stage-text><?= escape((string) $mineStage['text']) ?></span>
+			</span>
+		</p>
+		<?php if ($autosave): ?>
+			<p class="cms-status-summary-actions">
+				<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-mine">
+					<?= escape(__('status:discard-mine')) ?>
+				</button>
+			</p>
+		<?php endif ?>
+		<?php if ($conflict !== null): ?>
+			<div class="cms-status-summary-notice">
+				<?= Icon::render('exclamation-triangle') ?>
+				<p><?= escape(__('editor:conflict-help', [
+					'editor' => $conflict['editor'] !== '' ? $conflict['editor'] : __('editor:conflict-someone'),
+					'time' => $conflict['time'],
+				])) ?></p>
+			</div>
+		<?php endif ?>
+	</div>
 	<?php if ($autosave): ?>
-		<p class="cms-status-pipeline-hint" data-idle-hint <?= $mine === 'none' ? '' : 'hidden' ?>>
-			<?= escape(__($drafts ? 'status:idle' : 'status:idle-record')) ?>
+		<p class="cms-status-summary-hint" data-idle-hint <?= $mine === 'none' ? '' : 'hidden' ?>>
+			<?= escape(__($visibility !== null ? 'status:idle' : 'status:idle-record')) ?>
 		</p>
 	<?php endif ?>
 	<?php if ($visibility !== null): ?>
-		<div class="cms-status-pipeline-visibility">
-			<div class="cms-status-pipeline-bar">
-				<h3 class="cms-status-pipeline-heading"><?= escape(__('status:visibility')) ?></h3>
-				<span class="cms-status-pipeline-instant"><?= Icon::render('lightning') ?><?= escape(__('status:instant')) ?></span>
+		<div class="cms-status-summary-visibility">
+			<div class="cms-status-summary-bar">
+				<h3 class="cms-status-summary-heading"><?= escape(__('status:visibility')) ?></h3>
+				<span class="cms-status-summary-instant"><?= Icon::render('lightning') ?><?= escape(__('status:instant')) ?></span>
 			</div>
-			<label class="cms-inspector-toggle">
+			<div class="cms-inspector-toggle">
 				<span class="cms-inspector-copy">
-					<span class="cms-inspector-title" id="editor-published-title"><?= escape(__($routable ? 'editor:published-label' : 'editor:active-label')) ?></span>
-					<span class="cms-inspector-help" id="editor-published-help"><?= escape(__(match (true) {
-						$routable => $drafts ? 'editor:published-help' : 'editor:published-help-saved',
-						default => $drafts ? 'editor:active-help' : 'editor:active-help-saved',
-					})) ?></span>
+					<span class="cms-inspector-title"><?= escape(__($published ? 'status:online' : 'status:offline')) ?></span>
+					<span class="cms-inspector-help"><?= escape(__($published ? 'status:online-help' : 'status:offline-help')) ?></span>
 				</span>
-				<input
-					id="editor-published-switch"
-					type="checkbox"
-					role="switch"
-					class="cms-switch is-publish"
-					aria-labelledby="editor-published-title"
-					aria-describedby="editor-published-help"
-					form="node-editor-visibility"
-					name="published"
-					value="1"
-					data-editor-state
-					<?= $visibility['published'] ? 'checked' : '' ?> />
-			</label>
+				<?php if ($published): ?>
+					<button
+						class="cms-button cms-button-secondary cms-button-small"
+						<?= $draft
+							? 'type="button" popovertarget="editor-offline-confirm"'
+							: 'type="submit" form="node-editor-visibility" name="offline" value="1"' ?>>
+						<?= escape(__($draft ? 'editor:offline-ask' : 'editor:offline')) ?>
+					</button>
+				<?php endif ?>
+			</div>
 			<label class="cms-inspector-toggle">
 				<span class="cms-inspector-copy">
 					<span class="cms-inspector-title" id="editor-listed-title"><?= escape(__('editor:listed-label')) ?></span>

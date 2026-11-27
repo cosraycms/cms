@@ -125,9 +125,9 @@
 		font-size: var(--cms-font-size-sm);
 	}
 
-	/* The head's way into the main version and the questions before discarding
+	/* The head's save and publish buttons and the questions before discarding
 	   take no room of their own: their buttons sit in the head's row. */
-	& .cms-node-apply {
+	& .cms-node-actions {
 		display: contents;
 
 		& [hidden] {
@@ -137,23 +137,6 @@
 
 	& .cms-node-discard {
 		display: contents;
-	}
-
-	/* The head's apply menu: each entry says what applying does. */
-	& .cms-node-apply-menu {
-		--width: 17rem;
-
-		& button {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.125rem;
-		}
-	}
-
-	& .cms-node-apply-help {
-		color: var(--cms-color-text-subtle);
-		font-size: var(--cms-font-size-xs);
-		font-weight: 400;
 	}
 
 	& .cms-node-panes {

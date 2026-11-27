@@ -756,7 +756,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 
 		$this->makeRequest('POST', '/panel/node/panel-save-editor', [
 			'headers' => ['HX-Request' => 'true'],
-			'body' => ['_complete' => '1', 'apply' => '1', 'content' => ['title' => ['value' => ['en' => 'Saved']]]],
+			'body' => ['_complete' => '1', 'content' => ['title' => ['value' => ['en' => 'Saved']]]],
 		]);
 
 		// The signed-in user, not the system fallback a session-only lookup
@@ -1098,7 +1098,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 		$this->assertSame('panel-save-handle', $handle['handle'] ?? null);
 	}
 
-	public function testApplyingAndPublishingChecksThePublicationSwitch(): void
+	public function testPublishingOffersToTakeTheNodeOffline(): void
 	{
 		$this->createTestNode([
 			'uid' => 'panel-save-publish-switch',
@@ -1113,7 +1113,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 
 		$this->assertResponseOk($response);
 		$this->assertHtmlNodeExists(
-			'//*[@id="editor-status-panel" and @hx-swap-oob="true"]//input[@id="editor-published-switch" and @checked]',
+			'//*[@id="editor-status-panel" and @hx-swap-oob="true"]//button[@name="offline" and @form="node-editor-visibility"]',
 			$this->getHtmlResponse($response),
 		);
 	}

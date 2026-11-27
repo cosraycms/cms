@@ -120,43 +120,46 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertSame('Live', $this->liveTitle('draft-merge'));
 	}
 
-	public function testApplyingWritesTheWorkingCopyIntoThePublishedMainVersion(): void
+	public function testPublishingTakesTheWorkingCopyAndTheEditsOnline(): void
 	{
 		$this->createPage('draft-apply', 'Main', published: true);
-		$this->save('draft-apply', ['content' => ['title' => ['value' => ['en' => 'Applied']]]]);
+		$this->save('draft-apply', ['content' => ['title' => ['value' => ['en' => 'Drafted']]]]);
 
-		$response = $this->save('draft-apply', ['apply' => '1']);
+		$response = $this->save('draft-apply', [
+			'apply' => 'publish',
+			'content' => ['title' => ['value' => ['en' => 'Published']]],
+		]);
 
 		$this->assertResponseOk($response);
-		$this->assertSame('Applied', $this->liveTitle('draft-apply'));
+		$this->assertSame('Published', $this->liveTitle('draft-apply'));
 		$this->assertNull($this->draftRow('draft-apply'));
 		$html = $this->getHtmlResponse($response);
 		$this->assertHtmlNodeExists($this->stage('draft', 'none'), $html);
 		$this->assertHtmlNodeExists($this->stage('main', 'published'), $html);
-		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "visitors now see")]', $html);
-		$this->assertHtmlNodeExists('//*[@id="editor-apply" and @hx-swap-oob="true"]', $html);
+		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "Changes published")]', $html);
+		$this->assertHtmlNodeExists('//*[@id="editor-actions" and @hx-swap-oob="true"]', $html);
 	}
 
-	public function testApplyingKeepsAnUnpublishedNodeUnpublishedUnlessAsked(): void
+	public function testAnUnpublishedNodeStaysOfflineUntilPublished(): void
 	{
 		$this->createPage('draft-private', 'Created', published: false);
 
-		$this->save('draft-private', ['apply' => '1', 'content' => ['title' => ['value' => ['en' => 'Applied']]]]);
+		$saved = $this->save('draft-private', ['content' => ['title' => ['value' => ['en' => 'Saved']]]]);
 
-		$this->assertSame('Applied', $this->liveTitle('draft-private'));
+		$this->assertSame('Saved', $this->liveTitle('draft-private'));
 		$this->assertFalse((bool) $this->nodeRow('draft-private')['published']);
-
-		$response = $this->save('draft-private', [
-			'apply' => 'publish',
-			'content' => ['title' => ['value' => ['en' => 'Out']]],
-		]);
-
-		$this->assertSame('Out', $this->liveTitle('draft-private'));
-		$this->assertTrue((bool) $this->nodeRow('draft-private')['published']);
 		$this->assertHtmlNodeExists(
-			'//*[@data-toast="success"][contains(., "Applied and published")]',
-			$this->getHtmlResponse($response),
+			'//*[@id="editor-actions"]//button[@data-publish and not(@disabled)]',
+			$this->getHtmlResponse($saved),
 		);
+
+		$response = $this->save('draft-private', ['apply' => 'publish']);
+
+		$this->assertSame('Saved', $this->liveTitle('draft-private'));
+		$this->assertTrue((bool) $this->nodeRow('draft-private')['published']);
+		$html = $this->getHtmlResponse($response);
+		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "Published")]', $html);
+		$this->assertHtmlNodeExists('//*[@id="editor-actions" and @data-published="true"]', $html);
 	}
 
 	public function testTakingANodeOfflineMakesItsWorkingCopyMain(): void
@@ -164,26 +167,46 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->createPage('draft-withdrawn', 'Main', published: true);
 		$this->save('draft-withdrawn', ['content' => ['title' => ['value' => ['en' => 'Pending']]]]);
 
-		$response = $this->visibility('draft-withdrawn', ['listed' => '1']);
+		$editor = $this->getHtmlResponse($this->makeRequest('GET', '/panel/node/draft-withdrawn'));
+
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-offline-item"]//button[@popovertarget="editor-offline-confirm"]',
+			$editor,
+		);
+		$this->assertHtmlNodeExists('//*[@id="editor-offline-confirm"]//button[@name="offline"]', $editor);
+
+		$response = $this->visibility('draft-withdrawn', ['offline' => '1', 'listed' => '1']);
 
 		$this->assertResponseOk($response);
-		$this->assertStringContainsString('data-toast="success"', $this->getHtmlResponse($response));
+		$this->assertHtmlNodeExists(
+			'//*[@data-toast="success"][contains(., "Offline")]',
+			$this->getHtmlResponse($response),
+		);
 		$this->assertFalse((bool) $this->nodeRow('draft-withdrawn')['published']);
 		$this->assertSame('Pending', $this->liveTitle('draft-withdrawn'));
 		$this->assertFalse($this->hasDraft('draft-withdrawn'));
 	}
 
-	public function testTheHeadsPublishButtonPublishesTheMainVersion(): void
+	public function testALockedNodeWithADraftStaysOnline(): void
+	{
+		$this->createPage('draft-locked', 'Main', published: true);
+		$this->save('draft-locked', ['content' => ['title' => ['value' => ['en' => 'Pending']]]]);
+		$this->db()->execute('UPDATE cms.nodes SET locked = true WHERE uid = :uid', ['uid' => 'draft-locked'])->run();
+
+		$response = $this->visibility('draft-locked', ['offline' => '1', 'listed' => '1']);
+
+		$this->assertHtmlNodeExists('//*[@data-toast="error"]', $this->getHtmlResponse($response));
+		$this->assertTrue((bool) $this->nodeRow('draft-locked')['published']);
+		$this->assertTrue($this->hasDraft('draft-locked'));
+	}
+
+	public function testTheSwitchFormNoLongerPublishes(): void
 	{
 		$this->createPage('draft-new', 'New', published: false);
 
-		$response = $this->visibility('draft-new', ['publish' => '1', 'listed' => '1']);
+		$this->visibility('draft-new', ['published' => '1', 'publish' => '1', 'listed' => '1']);
 
-		$this->assertTrue((bool) $this->nodeRow('draft-new')['published']);
-		$this->assertHtmlNodeExists(
-			'//*[@id="editor-apply" and @data-published="true"]',
-			$this->getHtmlResponse($response),
-		);
+		$this->assertFalse((bool) $this->nodeRow('draft-new')['published']);
 	}
 
 	public function testAReservedPathNeverReachesTheWorkingCopy(): void
@@ -204,7 +227,7 @@ final class PanelEditorDraftTest extends End2EndTestCase
 	{
 		$this->createPage('draft-reserved-live', 'Offline', published: false);
 
-		$response = $this->save('draft-reserved-live', ['apply' => '1', 'paths' => ['en' => '/assets']]);
+		$response = $this->save('draft-reserved-live', ['paths' => ['en' => '/assets']]);
 
 		$this->assertStringContainsString(
 			'The URL path /assets is reserved by the system; choose another one',
@@ -355,7 +378,7 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertFalse((bool) $copy['published']);
 	}
 
-	public function testATypeWithoutDraftsSavesToItsMainVersionAndIsActiveOrNot(): void
+	public function testATypeWithoutDraftsSavesToItsMainVersion(): void
 	{
 		$nodeId = $this->createTestNode([
 			'uid' => 'draft-setting',
@@ -371,9 +394,8 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//input[@name="content[title][value][zxx]"][@value="Stored"]', $editor);
 		$this->assertHtmlNodeExists($this->stage('main', 'unpublished'), $editor);
 		$this->assertHtmlNodeMissing("//*[@id='editor-status-dots']/*[@data-stage='draft']", $editor);
-		$this->assertHtmlNodeMissing('//*[@id="editor-apply"]', $editor);
-		$this->assertHtmlNodeExists('//*[@id="editor-published-switch"]', $editor);
-		$this->assertHtmlNodeExists('//*[@class="cms-inspector-title"][normalize-space()="Active"]', $editor);
+		$this->assertHtmlNodeExists('//*[@id="editor-actions"]//button[@data-publish]', $editor);
+		$this->assertHtmlNodeExists('//*[@class="cms-inspector-title"][normalize-space()="Offline"]', $editor);
 
 		$saved = $this->save('draft-setting', ['content' => ['title' => ['value' => ['zxx' => 'Edited']]]]);
 
@@ -381,10 +403,17 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertNull($this->draftRow('draft-setting'));
 		$this->assertStringContainsString('Edited', (string) $this->nodeRow('draft-setting')['content']);
 
-		$switched = $this->getHtmlResponse($this->visibility('draft-setting', ['published' => '1', 'listed' => '1']));
+		$published = $this->getHtmlResponse($this->save('draft-setting', ['apply' => 'publish']));
 
 		$this->assertTrue((bool) $this->nodeRow('draft-setting')['published']);
-		$this->assertStringContainsString('Activated – the website uses the entry', $switched);
+		$this->assertHtmlNodeMissing('//*[@id="editor-actions"]//button[@data-publish]', $published);
+
+		$online = $this->getHtmlResponse($this->save('draft-setting', [
+			'content' => ['title' => ['value' => ['zxx' => 'Live']]],
+		]));
+
+		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "online now")]', $online);
+		$this->assertStringContainsString('Live', (string) $this->nodeRow('draft-setting')['content']);
 	}
 
 	/** The head's dot of a stage in a state. */

@@ -197,25 +197,6 @@
 		line-height: 1.45;
 	}
 
-	& .cms-popconfirm-stages {
-		display: flex;
-		flex-direction: column;
-		gap: var(--cms-space-2-5);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-
-		& li {
-			display: flex;
-			align-items: flex-start;
-			gap: var(--cms-space-2-5);
-
-			&[hidden] {
-				display: none;
-			}
-		}
-	}
-
 	& .cms-popconfirm-copy {
 		display: flex;
 		flex-direction: column;
@@ -230,29 +211,6 @@
 		color: var(--cms-color-text-subtle);
 		font-size: var(--cms-font-size-xs);
 		line-height: 1.4;
-	}
-
-	& .cms-popconfirm-note {
-		--cms-icon-size: 1rem;
-		display: flex;
-		gap: var(--cms-space-2);
-		padding: var(--cms-space-2-5) var(--cms-space-3);
-		border: 1px solid var(--cms-color-border);
-		border-radius: var(--cms-radius-md);
-		background: var(--cms-color-selected);
-		color: var(--cms-color-text-muted);
-		font-size: var(--cms-font-size-xs);
-
-		& .cms-icon {
-			flex: none;
-			margin-top: 0.0625rem;
-		}
-
-		&.is-online {
-			border-color: color-mix(in oklab, var(--cms-color-success), transparent 65%);
-			background: var(--cms-color-success-surface);
-			color: var(--cms-color-success-text);
-		}
 	}
 
 	& .cms-popconfirm-option {
@@ -317,6 +275,11 @@
 
 	& > * {
 		flex-shrink: 0;
+	}
+
+	/* Items a partial swaps in on their own, laid out as the menu's. */
+	& .cms-action-menu-part {
+		display: contents;
 	}
 
 	& :is(button, a):where(:not(.cms-button)) {

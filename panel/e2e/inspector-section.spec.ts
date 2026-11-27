@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mine, openNode } from './support';
+import { head, mine, openNode } from './support';
 
 test('a plugin section acts at once through its own form and follows the node', async ({
 	page,
@@ -21,10 +21,13 @@ test('a plugin section acts at once through its own form and follows the node', 
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
 	await expect(page).toHaveURL(/\/panel\/node\/browsersection$/);
 
-	// A switch of the node draws the section again.
-	await page.locator('#editor-published-switch').uncheck();
+	// Going offline and online again draws the section again.
+	await page
+		.locator('#editor-status-panel')
+		.getByRole('button', { name: 'Take offline', exact: true })
+		.click();
 	await expect(section.locator('[data-state]')).toHaveText('offline');
-	await page.locator('#editor-published-switch').check();
+	await head(page).getByRole('button', { name: 'Publish', exact: true }).click();
 	await expect(section.locator('[data-state]')).toHaveText('online');
 
 	// Forms that answer in place leave the editor's address, so a reload opens the editor again.

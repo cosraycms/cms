@@ -5,13 +5,14 @@ use Cosray\Panel\NodeStatus;
 
 use function Cosray\escape;
 
-// A node's stages, from Panel\NodeStatus, as icons or dots: in the editor
-// head a button with a tooltip that opens the inspector's status tab, in
-// lists an image with a short text of the stages a list row passes. The
-// head shows only the stages that hold something, but holds every one, as
-// the editor's status.js moves the mine stage through the client states
-// (saving, error) between saves. Lists keep each stage's place: an empty
-// one is a stretch of the line, or with fixed a grey mark.
+// A node's status marks, from Panel\NodeStatus, as icons or dots: its
+// publication, its draft and the user's unsaved edits. In the editor head a
+// button with a tooltip that opens the inspector's status tab, in lists an
+// image with a short text of the marks a list row passes. The head shows
+// only the marks that hold something, but holds every one, as the editor's
+// status.js moves the unsaved mark through the client states (saving,
+// error) between saves. Lists keep each mark's place: an empty one is a
+// stretch of the line, or with fixed a grey mark.
 // Receives: status (the editor's status view or a list row's), size (md, sm),
 // look (icons, dots), fixed, id and oob for the editor head.
 
@@ -62,7 +63,7 @@ $content = $look === 'dots' ? $dots($stages) : $marks($stages);
 			<?php foreach ($stages as $stage): ?>
 				<span class="cms-status-dots-row" data-stage="<?= escape((string) $stage['key']) ?>" data-state="<?= escape((string) $stage['state']) ?>">
 					<?= $marks([$stage]) ?>
-					<span><strong><?= escape((string) $stage['name']) ?><?= ($stage['badge'] ?? '') !== '' ? ' (' . escape((string) $stage['badge']) . ')' : '' ?></strong> · <span class="cms-status-dots-text"><?= escape((string) $stage['text']) ?></span></span>
+					<span><strong><?= escape((string) $stage['name']) ?></strong> · <span class="cms-status-dots-text"><?= escape((string) $stage['text']) ?></span></span>
 				</span>
 			<?php endforeach ?>
 			<span class="cms-status-dots-hint"><?= escape(__('status:details')) ?></span>

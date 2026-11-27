@@ -87,9 +87,8 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 	<?php $this->include('node/status', ['status' => $status, 'oob' => true]) ?>
 	<?php $this->include('node/sections', ['status' => $status, 'oob' => true]) ?>
 	<?php $this->include('node/discard', ['status' => $status, 'oob' => true]) ?>
-<?php if ($status['drafts'] ?? true): ?>
-	<?php $this->include('node/apply', ['status' => $status, 'oob' => true]) ?>
-<?php endif ?>
+	<?php $this->include('node/actions', ['status' => $status, 'oob' => true]) ?>
+	<?php $this->include('node/offline-item', ['status' => $status, 'oob' => true]) ?>
 	<?php $this->include('node/conflict', ['status' => $status, 'oob' => true]) ?>
 <?php endif ?>
 <?php if ($saved && is_array(u($autosave ?? null))): ?>

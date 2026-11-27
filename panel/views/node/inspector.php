@@ -1,6 +1,7 @@
 <?php
 
 use Cosray\Panel\Icon;
+use Cosray\Panel\NodeStatus;
 
 use function Cosray\escape;
 
@@ -9,9 +10,9 @@ use function Cosray\escape;
 // control sits inside the editor form and submits with the content fields
 // through the same merge patch, the hidden tabs included. The markup arrives
 // with the first tab selected so nothing flashes before the tabs behavior runs.
-// Collapsed, a strip of quick controls replaces the drawer. Its publication
-// switch is an unnamed copy that flips the drawer's switch, upright, with the
-// state it leads to written below.
+// Collapsed, a strip of quick controls replaces the drawer. Its first
+// shows whether the node is online and opens the status tab; inspector.js
+// follows the head's actions after a save or switch.
 
 $node = (array) u($node);
 $locales = (array) u($locales);
@@ -54,7 +55,6 @@ $first = array_key_first($tabs);
 $icons = ['status' => 'toggles', 'paths' => 'link-45deg', 'advanced' => 'sliders'];
 $show = __('editor:settings-show');
 $hide = __('editor:settings-hide');
-$publishedLabel = __('editor:published-label');
 // Settings an editor restored from an autosave changes, by the tab they are in.
 $changedIn = [
 	'status' => false,
@@ -89,19 +89,23 @@ $mark = static fn(string $setting): string => in_array($setting, $changed, true)
 			]) ?>
 		<?php endif ?>
 		<?php if ($visibility !== null): ?>
-			<label class="cms-inspector-publish" title="<?= escape($publishedLabel) ?>">
-				<input
-					type="checkbox"
-					class="cms-switch is-publish is-vertical"
-					aria-label="<?= escape($publishedLabel) ?>"
-					data-inspector-published
-					data-editor-state
-					<?= $visibility['published'] ? 'checked' : '' ?> />
-				<span class="cms-inspector-publish-state" aria-hidden="true">
+			<button
+				type="button"
+				class="cms-inspector-publish"
+				title="<?= escape(__('editor:tab-status')) ?>"
+				data-inspector-open="cms-inspector-tab-status"
+				data-inspector-published="<?= $visibility['published'] ? 'true' : 'false' ?>">
+				<span class="cms-stage-mark" data-stage="main" data-state="published" data-when="on">
+					<?= Icon::render(NodeStatus::icon('main', 'published')) ?>
+				</span>
+				<span class="cms-stage-mark" data-stage="main" data-state="unpublished" data-when="off">
+					<?= Icon::render(NodeStatus::icon('main', 'unpublished')) ?>
+				</span>
+				<span class="cms-inspector-publish-state">
 					<span data-when="on"><?= escape(__('status:online')) ?></span>
 					<span data-when="off"><?= escape(__('status:offline')) ?></span>
 				</span>
-			</label>
+			</button>
 		<?php endif ?>
 		<div class="cms-inspector-shortcuts">
 			<?php foreach ($tabs as $key => $label): ?>

@@ -164,7 +164,7 @@ return [
 		'search:failed' => 'A pesquisa falhou.',
 		'search:no-results' => 'Sem resultados.',
 		'status:label' => 'Estado: :status. Mostrar detalhes',
-		'status:mine-conflict' => 'Conflito: o rascunho foi alterado entretanto',
+		'status:mine-conflict' => 'Conflito: baseia-se numa versão anterior',
 		'status:mine-error' => 'não guardado – verifique a ligação',
 		'status:mine-none' => 'sem alterações pendentes',
 		'status:mine-present' => 'guardado automaticamente às :time',

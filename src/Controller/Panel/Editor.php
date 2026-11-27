@@ -295,11 +295,13 @@ final class Editor extends Panel
 		$links = $this->origin()['links'];
 		$htmx = $this->request->hasHeader('HX-Request');
 
-		// Applying takes the edits into the main version; a type without drafts has nothing else.
-		$applies = in_array($form['apply'] ?? null, ['1', 'publish'], true);
+		// Publishing takes the latest state, the user's edits included, into the main version and online.
+		$publishes = ($form['apply'] ?? null) === 'publish';
+		$drafting = !$publishes && $store->holdsDrafts($nodeObj);
+		$wasPublished = (bool) NodeFactory::meta($nodeObj, 'published');
 
 		try {
-			if (!$applies && $store->holdsDrafts($nodeObj)) {
+			if ($drafting) {
 				$store->draft($nodeObj, $data, $context->locales(), $this->actor());
 			} else {
 				$store->apply($nodeObj, $data, $context->locales(), $this->actor());
@@ -337,7 +339,12 @@ final class Editor extends Panel
 			);
 		return [
 			'saved' => true,
-			'message' => $this->savedMessage($data, $form, $applies),
+			'message' => __(match (true) {
+				$publishes => $wasPublished ? 'editor:changes-published' : 'editor:published-done',
+				$drafting => 'editor:draft-saved',
+				$wasPublished => 'editor:saved-online',
+				default => 'editor:saved',
+			}),
 			'status' =>
 				$savedData === null || $this->origin()['embed'] !== null
 					? null
@@ -352,31 +359,6 @@ final class Editor extends Panel
 						'restored' => null,
 					],
 		];
-	}
-
-	/**
-	 * What a save says it did, worded for pages or for entries the website
-	 * uses.
-	 *
-	 * @param array<string, mixed> $data
-	 * @param array<array-key, mixed> $form
-	 */
-	private function savedMessage(array $data, array $form, bool $applies): string
-	{
-		$type = is_array($data['type'] ?? null) ? $data['type'] : [];
-		$routable = (bool) ($type['routable'] ?? false);
-
-		return __(match (true) {
-			!(bool) ($type['drafts'] ?? true) => 'editor:saved',
-			($form['apply'] ?? null) === 'publish' => $routable
-				? 'editor:applied-published'
-				: 'editor:applied-activated',
-			$applies && (bool) ($data['published'] ?? false) => $routable
-				? 'editor:applied-public'
-				: 'editor:applied-active',
-			$applies => $routable ? 'editor:applied-private' : 'editor:applied-inactive',
-			default => 'editor:draft-saved',
-		});
 	}
 
 	/**
@@ -442,7 +424,7 @@ final class Editor extends Panel
 	/**
 	 * Whether the edits started from another state than the working one,
 	 * which someone saved meanwhile, or from one they no longer know, and
-	 * the user did not say to save anyway. Applying such edits is refused
+	 * the user did not say to save anyway. Publishing such edits is refused
 	 * either way.
 	 *
 	 * @param array<string, mixed> $data the stored working state
@@ -503,10 +485,12 @@ final class Editor extends Panel
 	}
 
 	/**
-	 * Publishes or withdraws the node and shows or hides it in listings, at
-	 * once and apart from the editor's save. The switches submit their own
-	 * form with both states, the head's publish button too; only a changed
-	 * state applies.
+	 * Takes the node offline and shows or hides it in listings, at once and
+	 * apart from the editor's save. The listing switch submits this form with
+	 * its state, and taking the node offline says so outright; publishing
+	 * goes through the save, which takes the latest state along. A working
+	 * copy becomes the main version of a node going offline, which a locked
+	 * node refuses.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -527,32 +511,24 @@ final class Editor extends Panel
 		$form = $this->formData();
 		$store = $this->nodeStore($context, $cms);
 		$actor = $this->actor();
-		// The switch sends its state, the head's publish button says so outright.
-		$published = ($form['published'] ?? null) === '1' || ($form['publish'] ?? null) === '1';
 		$hidden = ($form['listed'] ?? null) !== '1';
 		$kind = 'success';
 		$message = null;
 
-		if ($published !== (bool) NodeFactory::meta($nodeObj, 'published')) {
-			$store->published($nodeObj, $published, $context->locales(), $actor);
-
-			$routable = (bool) $this->types()->get($nodeObj::class, 'routable', false);
-
-			// Visitors get the main version, not the pending working copy.
-			if ($published && $store->holdsDrafts($nodeObj) && NodeFactory::meta($nodeObj, 'draft') !== null) {
-				$kind = 'info';
-				$message = __($routable ? 'editor:published-draft' : 'editor:activated-draft', [
-					'date' => $this->displayDate(NodeFactory::meta($nodeObj, 'changed')) ?? '',
-				]);
-			} else {
-				$message = __(match (true) {
-					$routable => $published ? 'editor:published-done' : 'editor:withdrawn-done',
-					default => $published ? 'editor:activated-done' : 'editor:deactivated-done',
-				});
+		if (($form['offline'] ?? null) === '1' && (bool) NodeFactory::meta($nodeObj, 'published')) {
+			try {
+				$store->published($nodeObj, false, $context->locales(), $actor);
+				$message = __('editor:offline-done');
+			} catch (HttpBadRequest $e) {
+				$payload = $e->payload();
+				$kind = 'error';
+				$message = is_array($payload) && is_string($payload['message'] ?? null)
+					? $payload['message']
+					: __('node:invalid-data');
 			}
 		}
 
-		if ($hidden !== (bool) NodeFactory::meta($nodeObj, 'hidden')) {
+		if ($kind !== 'error' && $hidden !== (bool) NodeFactory::meta($nodeObj, 'hidden')) {
 			$store->hide($nodeObj, $hidden, $actor);
 			$message ??= __($hidden ? 'editor:unlisted-done' : 'editor:listed-done');
 		}
@@ -595,8 +571,8 @@ final class Editor extends Panel
 	}
 
 	/**
-	 * The editor's view of the node's status: its stages, from NodeStatus,
-	 * and what the head and the inspector offer for them.
+	 * The editor's view of the node's status, from NodeStatus, and what the
+	 * head and the inspector offer for it.
 	 *
 	 * @param array<string, mixed> $data the serialized working state
 	 * @param ?array{changed: string, base: ?int} $autosave the user's
@@ -607,12 +583,12 @@ final class Editor extends Panel
 		$type = is_array($data['type'] ?? null) ? $data['type'] : [];
 		$publication = !(bool) ($type['record'] ?? false);
 		$drafts = (bool) ($type['drafts'] ?? true);
-		$routable = (bool) ($type['routable'] ?? false);
+		$published = $publication && (bool) ($data['published'] ?? false);
 		$draft = $this->draftOf($data);
 		$status = NodeStatus::of(
 			drafts: $drafts,
 			publication: $publication,
-			published: (bool) ($data['published'] ?? false),
+			published: $published,
 			edited: (string) ($data['edited'] ?? ''),
 			editor: is_string($data['applier'] ?? null) ? $data['applier'] : null,
 			draft: $draft === null
@@ -624,17 +600,11 @@ final class Editor extends Panel
 				],
 			autosave: $autosave === null ? null : ['changed' => $autosave['changed'], 'base' => $autosave['base']],
 			revision: is_int($data['revision'] ?? null) ? $data['revision'] : null,
-			routable: $routable,
 		);
-		$stages = $status->stages(
-			fn(string $value, bool $time): string => (
-				$this->displayDate(
-					$value,
-					$time ? IntlDateFormatter::SHORT : IntlDateFormatter::NONE,
-				) ?? ''
-			),
+		$dates = fn(string $value, bool $time): string => (
+			$this->displayDate($value, $time ? IntlDateFormatter::SHORT : IntlDateFormatter::NONE) ?? ''
 		);
-
+		$stages = $status->stages($dates);
 		$editor = match (true) {
 			$draft === null => is_string($data['applier'] ?? null) ? $data['applier'] : null,
 			is_string($draft['editorName'] ?? null) => $draft['editorName'],
@@ -644,7 +614,9 @@ final class Editor extends Panel
 		return [
 			'drafts' => $drafts,
 			'publication' => $publication,
-			'routable' => $routable,
+			'published' => $published,
+			'label' => $status->label(),
+			'summary' => $status->summary($dates),
 			'stages' => $stages,
 			'sentence' => NodeStatus::sentence(array_values(array_filter(
 				$stages,
@@ -660,15 +632,14 @@ final class Editor extends Panel
 				: null,
 			'draft' => $status->draft,
 			'mine' => $status->mine,
-			'discardDraft' => $draft !== null,
 			'autosave' => $autosaves,
-			'liveUrl' => $status->main === 'published' && $routable
+			'liveUrl' => $published && (bool) ($type['routable'] ?? false)
 				? $this->liveUrl($context, $cms, $data)
 				: null,
 			'visibility' => !$publication
 				? null
 				: [
-					'published' => (bool) ($data['published'] ?? false),
+					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
 			'sections' => $this->sections($context, $cms, (string) ($data['uid'] ?? '')),
@@ -1135,9 +1106,9 @@ final class Editor extends Panel
 			$data['paths'] = $paths;
 		}
 
-		// Publication and listing are switches of their own; only applying
-		// with `publish` publishes the node with the save, and a record has
-		// no publication to switch.
+		// Only publishing puts the node online with the save; taking it
+		// offline and listing it are actions of their own, and a record has
+		// no publication.
 		if (($form['apply'] ?? null) === 'publish' && !(bool) ($data['type']['record'] ?? false)) {
 			$data['published'] = true;
 		}

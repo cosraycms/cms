@@ -181,7 +181,7 @@ return [
 		'search:failed' => 'Wyszukiwanie nie powiodło się.',
 		'search:no-results' => 'Brak wyników.',
 		'status:label' => 'Status: :status. Pokaż szczegóły',
-		'status:mine-conflict' => 'Konflikt: wersja robocza została w międzyczasie zmieniona',
+		'status:mine-conflict' => 'Konflikt: oparte na starszej wersji',
 		'status:mine-error' => 'nie zachowano – sprawdź połączenie',
 		'status:mine-none' => 'brak oczekujących zmian',
 		'status:mine-present' => 'zachowano automatycznie o :time',

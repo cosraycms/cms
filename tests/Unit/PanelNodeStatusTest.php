@@ -34,7 +34,6 @@ final class PanelNodeStatusTest extends TestCase
 			'present',
 		];
 		yield 'unpublished, just created' => [['published' => false], 'unpublished', false, 'none'];
-		yield 'unpublished with draft' => [['published' => false, 'draft' => $draft], 'unpublished', true, 'none'];
 		yield 'unpublished with mine' => [
 			['published' => false, 'autosave' => ['changed' => self::AFTER, 'base' => 1]],
 			'unpublished',
@@ -97,14 +96,31 @@ final class PanelNodeStatusTest extends TestCase
 		$this->assertSame(['saved', 'mine'], array_column($status->stages($this->date(...)), 'key'));
 	}
 
-	public function testOnlyTheMainVersionHasABadgeSayingWhetherVisitorsSeeIt(): void
+	public function testTheLabelSaysOnlineOrOfflineAndWhetherADraftWaits(): void
 	{
-		$online = $this->derive(['published' => true])->stages($this->date(...));
-		$offline = $this->derive(['published' => false])->stages($this->date(...));
+		$this->assertSame('status:online', $this->derive(['published' => true])->label());
+		$this->assertSame('status:offline', $this->derive(['published' => false])->label());
+		$this->assertSame(
+			'status:online-draft',
+			$this->derive([
+				'published' => true,
+				'draft' => ['changed' => self::AFTER, 'editorName' => 'Grace', 'revision' => 2],
+			])->label(),
+		);
+		$this->assertSame('status:saved', $this->derive(['record' => true])->label());
+	}
 
-		$this->assertNotSame('', $online[0]['badge']);
-		$this->assertNotSame($online[0]['badge'], $offline[0]['badge']);
-		$this->assertSame(['', ''], [$online[1]['badge'], $online[2]['badge']]);
+	public function testTheSummaryNamesTheDraftWhileThereIsOneAndElseTheVersion(): void
+	{
+		$drafted = $this->derive([
+			'published' => true,
+			'editor' => 'Ada',
+			'draft' => ['changed' => self::AFTER, 'editorName' => 'Grace', 'revision' => 2],
+		]);
+		$online = $this->derive(['published' => true]);
+
+		$this->assertSame('status:draft-by', $drafted->summary($this->date(...)));
+		$this->assertSame('status:version-at', $online->summary($this->date(...)));
 	}
 
 	public function testATypeWithoutDraftsSavesToItsMainVersion(): void
@@ -112,7 +128,6 @@ final class PanelNodeStatusTest extends TestCase
 		$status = $this->derive([
 			'drafts' => false,
 			'published' => false,
-			'routable' => false,
 			'editor' => 'Ada',
 			'draft' => ['changed' => self::CHANGED, 'editorName' => 'Grace', 'revision' => 2],
 			'autosave' => ['changed' => self::AFTER, 'base' => 1],
@@ -122,18 +137,8 @@ final class PanelNodeStatusTest extends TestCase
 		$this->assertSame(['main', 'mine'], array_column($stages, 'key'));
 		$this->assertFalse($status->draft, 'a working copy left over is not shown');
 		$this->assertSame('present', $status->mine);
-		$this->assertSame('status:inactive', $stages[0]['badge']);
-		$this->assertSame('Ada', $status->savedBy);
-	}
-
-	public function testTheSentenceNamesEveryStageWithItsBadge(): void
-	{
-		$sentence = NodeStatus::sentence([
-			['name' => 'Main version', 'text' => 'applied', 'badge' => 'Online'],
-			['name' => 'Draft', 'text' => 'none', 'badge' => ''],
-		]);
-
-		$this->assertSame('Main version (Online) – applied; Draft – none', $sentence);
+		$this->assertSame('status:offline', $stages[0]['name']);
+		$this->assertSame('status:version-by', $stages[0]['text']);
 	}
 
 	public function testTheSentenceNamesEveryStage(): void
@@ -158,7 +163,6 @@ final class PanelNodeStatusTest extends TestCase
 			draft: $facts['draft'] ?? null,
 			autosave: $facts['autosave'] ?? null,
 			revision: 1,
-			routable: $facts['routable'] ?? true,
 		);
 	}
 

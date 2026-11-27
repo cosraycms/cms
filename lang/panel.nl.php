@@ -164,7 +164,7 @@ return [
 		'search:failed' => 'Het zoeken is mislukt.',
 		'search:no-results' => 'Geen resultaten.',
 		'status:label' => 'Status: :status. Details tonen',
-		'status:mine-conflict' => 'Conflict: het concept is intussen gewijzigd',
+		'status:mine-conflict' => 'Conflict: gebaseerd op een oudere versie',
 		'status:mine-error' => 'niet bewaard – controleer de verbinding',
 		'status:mine-none' => 'geen openstaande wijzigingen',
 		'status:mine-present' => 'automatisch bewaard om :time',

@@ -1452,11 +1452,11 @@ final class Styleguide extends Panel
 	}
 
 	/**
-	 * A node's stages in the states the looks of a status column must tell
-	 * apart: online alone, offline with a draft, my changes without a draft,
-	 * both further stages, and a conflict.
+	 * A node's marks in the states the looks of a status column must tell
+	 * apart: online alone, offline, unsaved edits without a draft, a draft
+	 * with unsaved edits, and a conflict.
 	 *
-	 * @return list<list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>>
+	 * @return list<list<array{key: string, state: string, name: string, text: string}>>
 	 */
 	private function stageSamples(): array
 	{
@@ -1476,7 +1476,7 @@ final class Styleguide extends Panel
 
 		return [
 			$sample(true, null, null),
-			$sample(false, 2, null),
+			$sample(false, null, null),
 			$sample(true, null, 1),
 			$sample(true, 2, 2),
 			$sample(true, 3, 2),

@@ -11,7 +11,7 @@ function editor(collapsed = false): void {
 			<aside data-tabs data-inspector ${collapsed ? 'data-collapsed' : ''}>
 				<div class="cms-inspector-strip">
 					<button type="button" data-inspector-expand>Show</button>
-					<input type="checkbox" data-inspector-published data-editor-state />
+					<button type="button" data-inspector-published="false" data-inspector-open="tab-status">Offline</button>
 					<button type="button" data-inspector-open="tab-status">Status</button>
 					<button type="button" data-inspector-open="tab-advanced">Advanced</button>
 				</div>
@@ -21,13 +21,12 @@ function editor(collapsed = false): void {
 						<button type="button" role="tab" id="tab-advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1">Advanced</button>
 					</div>
 					<button type="button" data-inspector-collapse>Hide</button>
-					<div id="panel-status" role="tabpanel">
-						<input id="editor-published-switch" type="checkbox" name="published" value="1" />
-					</div>
+					<div id="panel-status" role="tabpanel"></div>
 					<div id="panel-advanced" role="tabpanel" hidden></div>
 				</div>
 			</aside>
-		</form>`;
+		</form>
+		<div id="editor-actions" data-published="false"></div>`;
 }
 
 function viewport(width: 'beside' | 'over'): void {
@@ -126,28 +125,14 @@ describe('inspector', () => {
 		expect(inspector().hasAttribute('data-open')).toBe(false);
 	});
 
-	it('flips the real published switch from the strip and marks the form dirty', () => {
-		const copy = document.querySelector<HTMLInputElement>('[data-inspector-published]')!;
-		copy.click();
-
-		expect(document.querySelector<HTMLInputElement>('#editor-published-switch')?.checked).toBe(
-			true,
-		);
-		expect(document.getElementById('editor-dirty')?.hidden).toBe(false);
-	});
-
-	it('follows the real switch, also when a save replaces it', () => {
-		const copy = document.querySelector<HTMLInputElement>('[data-inspector-published]')!;
-		document.querySelector<HTMLInputElement>('#editor-published-switch')?.click();
-
-		expect(copy.checked).toBe(true);
-
-		const replacement = document.createElement('input');
-		replacement.type = 'checkbox';
-		replacement.id = 'editor-published-switch';
-		document.getElementById('editor-published-switch')?.replaceWith(replacement);
+	it('follows the head’s actions when a save or switch draws them again', () => {
+		const status = document.querySelector<HTMLElement>('[data-inspector-published]')!;
+		const actions = document.createElement('div');
+		actions.id = 'editor-actions';
+		actions.dataset.published = 'true';
+		document.getElementById('editor-actions')?.replaceWith(actions);
 		document.dispatchEvent(new CustomEvent('htmx:after:swap'));
 
-		expect(copy.checked).toBe(false);
+		expect(status.dataset.inspectorPublished).toBe('true');
 	});
 });

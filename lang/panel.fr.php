@@ -167,7 +167,7 @@ return [
 		'search:failed' => 'La recherche a échoué.',
 		'search:no-results' => 'Aucun résultat.',
 		'status:label' => 'Statut : :status. Afficher les détails',
-		'status:mine-conflict' => 'Conflit : le brouillon a changé entre-temps',
+		'status:mine-conflict' => 'Conflit : repose sur une version plus ancienne',
 		'status:mine-error' => 'non conservé – vérifier la connexion',
 		'status:mine-none' => 'aucune modification en attente',
 		'status:mine-present' => 'conservé automatiquement à :time',

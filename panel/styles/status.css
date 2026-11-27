@@ -405,17 +405,15 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 }
 
-/* The inspector's status tab: the stages top to bottom on a line, and
-   between two of them the step that takes the lower one into the upper.
-   Empty stages and steps with nothing to take stay in the markup, hidden;
-   the line joins the visible ones. */
-.cms-status-pipeline {
+/* The inspector's status tab: the status in one line, the user's unsaved
+   edits below it, and the controls that change the visibility at once. */
+.cms-status-summary {
 	--size: 1.75rem;
 	display: flex;
 	flex-direction: column;
-	gap: var(--cms-space-4);
+	gap: var(--cms-space-3);
 
-	& .cms-status-pipeline-heading {
+	& .cms-status-summary-heading {
 		margin: 0;
 		color: var(--cms-color-text-subtle);
 		font-size: var(--cms-font-size-xs);
@@ -424,160 +422,43 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		text-transform: uppercase;
 	}
 
-	& .cms-status-pipeline-about {
-		& summary {
-			--cms-icon-size: 0.875rem;
-			display: inline-flex;
-			align-items: center;
-			gap: var(--cms-space-1-5);
-			border-radius: var(--cms-radius-sm);
-			color: var(--cms-color-text-subtle);
-			list-style: none;
-			cursor: pointer;
-
-			&::-webkit-details-marker {
-				display: none;
-			}
-
-			&:hover {
-				color: var(--cms-color-text);
-			}
-
-			&:focus-visible {
-				outline: var(--cms-focus-outline);
-				outline-offset: var(--cms-focus-offset);
-			}
-		}
-
-		&[open] summary {
-			color: var(--cms-color-text);
-		}
-
-		& dl {
-			display: flex;
-			flex-direction: column;
-			gap: var(--cms-space-2);
-			margin: var(--cms-space-2-5) 0 0;
-			padding: var(--cms-space-2-5) var(--cms-space-3);
-			border-radius: var(--cms-radius-md);
-			background: var(--cms-color-selected);
-			font-size: var(--cms-font-size-xs);
-			line-height: 1.4;
-		}
-
-		& dt {
-			font-weight: 600;
-		}
-
-		& dd {
-			margin: 0;
-			color: var(--cms-color-text-muted);
-		}
-	}
-
-	& .cms-status-pipeline-stages {
-		display: flex;
-		flex-direction: column;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	& .cms-status-pipeline-item {
-		--mark: var(--size);
-		position: relative;
+	& .cms-status-summary-line {
 		display: grid;
 		grid-template-columns: var(--size) minmax(0, 1fr);
-		align-items: start;
+		align-items: center;
 		column-gap: var(--cms-space-3);
-		padding-bottom: var(--cms-space-5);
+		margin: 0;
+	}
 
-		&:is([hidden], [data-state='none']) {
+	& .cms-status-summary-text {
+		font-size: var(--cms-font-size-sm);
+		line-height: 1.4;
+	}
+
+	& .cms-status-summary-mine {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-2);
+
+		&[hidden] {
 			display: none;
 		}
 
-		&::before {
-			position: absolute;
-			top: calc(var(--mark) + var(--cms-space-1));
-			bottom: var(--cms-space-1);
-			left: calc(var(--size) / 2 - 0.5px);
-			width: 1px;
-			background: var(--cms-color-border);
-			content: '';
-		}
-
-		/* The last visible item: neither a line nor space below it. */
-		&:not(:has(~ .cms-status-pipeline-item:not([hidden], [data-state='none']))) {
-			padding-bottom: 0;
-
-			&::before {
-				content: none;
-			}
+		&:is([data-state='conflict'], [data-state='error']) [data-stage-text] {
+			color: var(--cms-color-danger-text);
 		}
 	}
 
-	&
-		.cms-status-pipeline-stage[data-stage='mine']:is([data-state='conflict'], [data-state='error'])
-		.cms-status-pipeline-text {
-		color: var(--cms-color-danger-text);
-	}
-
-	& .cms-status-pipeline-body {
-		min-width: 0;
-	}
-
-	& .cms-status-pipeline-title {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--cms-space-1-5);
-		min-height: var(--size);
+	/* Below the line's text, past its mark. */
+	& .cms-status-summary-actions {
 		margin: 0;
+		padding-left: calc(var(--size) + var(--cms-space-3));
 	}
 
-	& .cms-status-pipeline-name {
-		font-size: var(--cms-font-size-sm);
-		font-weight: 600;
-	}
-
-	& .cms-status-pipeline-help,
-	& .cms-status-pipeline-text {
-		margin: 0;
-	}
-
-	& .cms-status-pipeline-help {
-		color: var(--cms-color-text-subtle);
-		font-size: var(--cms-font-size-xs);
-		line-height: 1.4;
-	}
-
-	& .cms-status-pipeline-text {
-		margin-top: var(--cms-space-0-5);
-		font-size: var(--cms-font-size-xs);
-		line-height: 1.4;
-	}
-
-	& .cms-status-pipeline-badge {
-		--tone: var(--cms-color-text-subtle);
-		padding: 0 var(--cms-space-1-5);
-		border-radius: var(--cms-radius-sm);
-		background: color-mix(in oklab, var(--tone), transparent 86%);
-		color: color-mix(in oklab, var(--tone), var(--cms-color-shade) 25%);
-		font-size: 0.6875rem;
-		font-weight: 500;
-		line-height: 1.125rem;
-		white-space: nowrap;
-
-		&.is-published {
-			--tone: var(--cms-color-stage-main);
-		}
-	}
-
-	& .cms-status-pipeline-notice {
+	& .cms-status-summary-notice {
 		--cms-icon-size: 1rem;
 		display: flex;
 		gap: var(--cms-space-2);
-		margin-top: var(--cms-space-2);
 		padding: var(--cms-space-2-5) var(--cms-space-3);
 		border: 1px solid var(--cms-color-danger-border-soft);
 		border-radius: var(--cms-radius-md);
@@ -596,7 +477,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		}
 	}
 
-	& .cms-status-pipeline-discard {
+	& .cms-status-summary-discard {
 		padding: 0 var(--cms-space-1-5);
 		border: 1px solid var(--cms-color-danger-border-soft);
 		border-radius: var(--cms-radius-sm);
@@ -617,51 +498,9 @@ button.cms-status-dots .cms-status-dots-tooltip {
 			outline: var(--cms-focus-outline);
 			outline-offset: var(--cms-focus-offset);
 		}
-
-		&[hidden] {
-			display: none;
-		}
 	}
 
-	& .cms-status-pipeline-step {
-		--mark: calc(1.25rem + var(--cms-space-1));
-
-		& .cms-status-pipeline-arrow {
-			--cms-icon-size: 0.75rem;
-			position: relative;
-			display: inline-grid;
-			place-items: center;
-			justify-self: center;
-			width: 1.25rem;
-			height: 1.25rem;
-			margin-top: var(--cms-space-1);
-			border: 1px solid var(--cms-color-border);
-			border-radius: var(--cms-radius-full);
-			background: var(--cms-inspector-bg);
-			color: var(--cms-color-text-subtle);
-		}
-
-		& .cms-status-pipeline-help {
-			margin-top: var(--cms-space-1);
-		}
-	}
-
-	/* The stage a step's button leads into, small and without its halo. */
-	& .cms-button .cms-stage-mark.is-plain {
-		--size: 1rem;
-		--cms-icon-size: calc(var(--size) * 0.7);
-		outline: none;
-
-		&:is([data-stage='main'], [data-stage='saved']) {
-			--cms-icon-size: calc(var(--size) * 0.85);
-		}
-
-		&[data-stage='main'][data-state='unpublished'] {
-			--cms-icon-size: var(--size);
-		}
-	}
-
-	& .cms-status-pipeline-hint {
+	& .cms-status-summary-hint {
 		margin: 0;
 		color: var(--cms-color-text-subtle);
 		font-size: var(--cms-font-size-xs);
@@ -672,14 +511,15 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		}
 	}
 
-	& .cms-status-pipeline-visibility {
+	& .cms-status-summary-visibility {
 		display: flex;
 		flex-direction: column;
 		gap: var(--cms-space-4);
+		margin-top: var(--cms-space-2);
 		padding-top: var(--cms-space-5);
 		border-top: 1px solid var(--cms-color-border);
 
-		& .cms-status-pipeline-bar {
+		& .cms-status-summary-bar {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
@@ -687,7 +527,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		}
 	}
 
-	& .cms-status-pipeline-instant {
+	& .cms-status-summary-instant {
 		--cms-icon-size: 0.75rem;
 		display: inline-flex;
 		align-items: center;

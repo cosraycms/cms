@@ -170,7 +170,7 @@ return [
 		'search:failed' => 'No se pudo realizar la búsqueda.',
 		'search:no-results' => 'Sin resultados.',
 		'status:label' => 'Estado: :status. Mostrar detalles',
-		'status:mine-conflict' => 'Conflicto: el borrador ha cambiado entretanto',
+		'status:mine-conflict' => 'Conflicto: se basa en una versión anterior',
 		'status:mine-error' => 'no guardado: comprueba la conexión',
 		'status:mine-none' => 'sin cambios pendientes',
 		'status:mine-present' => 'guardado automáticamente a las :time',

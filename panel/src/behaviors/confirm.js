@@ -1,10 +1,11 @@
 // Questions asked at the button that asks them: a popover marked
 // data-confirm opens below or above the button whose popovertarget names
-// it, aligned to its start or, with data-align="end", its end. It follows
-// the button while open and closes once the button scrolls away. Cancel
-// closes it, and so does its submit button on the way to the form it
-// names, and so does a link it holds; focus goes back to the button either
-// way.
+// it, aligned to its start or, with data-align="end", its end. An item of
+// an action menu closes with its menu, so its question opens at the menu's
+// button. It follows the button while open and closes once the button
+// scrolls away. Cancel closes it, and so does its submit button on the way
+// to the form it names, and so does a link it holds; focus goes back to the
+// button either way.
 
 import { placement } from '../lib/action-menu.js';
 
@@ -15,6 +16,8 @@ const EDGE = 8;
 
 /** @type {HTMLElement | null} */
 let invoker = null;
+/** @type {HTMLElement | null} */
+let anchor = null;
 /** @type {{ popover: HTMLElement, button: HTMLElement, frame: number } | null} */
 let active = null;
 
@@ -46,6 +49,11 @@ function click(event) {
 
 	if (questionOf(target)) {
 		invoker = /** @type {HTMLElement} */ (target?.closest('button[popovertarget]'));
+		const menu = invoker.closest('[data-action-menu]');
+		const trigger = menu?.id
+			? document.querySelector(`button[popovertarget="${CSS.escape(menu.id)}"]`)
+			: null;
+		anchor = trigger instanceof HTMLElement ? trigger : null;
 		return;
 	}
 
@@ -76,9 +84,10 @@ function toggle(event) {
 
 	const button =
 		invoker?.getAttribute('popovertarget') === popover.id
-			? invoker
+			? (anchor ?? invoker)
 			: document.querySelector(`button[popovertarget="${CSS.escape(popover.id)}"]`);
 	invoker = null;
+	anchor = null;
 
 	if (!(button instanceof HTMLElement)) {
 		return;
@@ -164,5 +173,6 @@ export function install() {
 		}
 
 		invoker = null;
+		anchor = null;
 	};
 }

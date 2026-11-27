@@ -21,7 +21,10 @@ export async function signIn(page: Page): Promise<void> {
 	await expect(page).toHaveURL(/\/panel\/?$/);
 }
 
-/** The editor's head, whose buttons the status tab repeats as its steps. */
+/** The head's save button, which a published node's draft words. */
+const SAVE = /^Save( as draft| draft)?$/;
+
+/** The editor's head. */
 export function head(page: Page): Locator {
 	return page.locator('.cms-node > .cms-page-head');
 }
@@ -29,7 +32,7 @@ export function head(page: Page): Locator {
 export async function openNode(page: Page, name: string): Promise<void> {
 	await signIn(page);
 	await page.goto(`/panel/node/browser${name}`);
-	await expect(head(page).getByRole('button', { name: /^Save( draft)?$/ })).toBeVisible();
+	await expect(head(page).getByRole('button', { name: SAVE })).toBeVisible();
 
 	// Tests share nodes, and edits a test leaves unsaved come back as an autosave.
 	if ((await mine(page).getAttribute('data-state')) !== 'none') {
@@ -37,23 +40,23 @@ export async function openNode(page: Page, name: string): Promise<void> {
 	}
 }
 
-/** The head's dot of the user's own edits. */
+/** The head's mark of the user's unsaved edits. */
 export function mine(page: Page): Locator {
 	return page.locator('#editor-status-dots > [data-stage="mine"]');
 }
 
-/** Discards the user's own edits from the status tab and waits for the editor again. */
+/** Discards the user's unsaved edits from the status tab and waits for the editor again. */
 export async function discardMine(page: Page): Promise<void> {
 	const reloaded = page.waitForResponse(
 		(response) => response.request().method() === 'GET' && response.url().includes('/panel/node/'),
 	);
 	await page
 		.locator('#editor-status-panel')
-		.getByRole('button', { name: 'Discard my changes…' })
+		.getByRole('button', { name: 'Discard unsaved changes…' })
 		.click();
 	await page
-		.getByRole('dialog', { name: 'Discard my changes?' })
-		.getByRole('button', { name: 'Discard my changes' })
+		.getByRole('dialog', { name: 'Discard unsaved changes?' })
+		.getByRole('button', { name: 'Discard', exact: true })
 		.click();
 	await reloaded;
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
@@ -82,13 +85,11 @@ export async function save(page: Page): Promise<void> {
 			response.url().includes('/panel/node/') &&
 			!response.url().endsWith('/autosave'),
 	);
-	await head(page)
-		.getByRole('button', { name: /^Save( draft)?$/ })
-		.click();
+	await head(page).getByRole('button', { name: SAVE }).click();
 	await saved;
 }
 
-/** Applies the edits to the main version, which the shared nodes already publish. */
+/** Publishes the edits, as the shared nodes are online already. */
 export async function publish(page: Page): Promise<void> {
 	const saved = page.waitForResponse(
 		(response) =>
@@ -96,10 +97,8 @@ export async function publish(page: Page): Promise<void> {
 			response.url().includes('/panel/node/') &&
 			!response.url().endsWith('/autosave'),
 	);
-	await head(page).getByRole('button', { name: 'Apply', exact: true }).click();
-	await page
-		.getByRole('dialog', { name: 'Apply to the main version?' })
-		.getByRole('button', { name: 'Apply', exact: true })
+	await head(page)
+		.getByRole('button', { name: /^Publish( changes)?$/ })
 		.click();
 	await saved;
 }

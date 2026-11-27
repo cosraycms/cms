@@ -170,7 +170,7 @@ return [
 		'search:failed' => 'Die Suche ist fehlgeschlagen.',
 		'search:no-results' => 'Keine Treffer.',
 		'status:label' => 'Status: :status. Details anzeigen',
-		'status:mine-conflict' => 'Konflikt: Der Entwurf wurde inzwischen geändert',
+		'status:mine-conflict' => 'Konflikt: beruht auf einer älteren Version',
 		'status:mine-error' => 'nicht gesichert – Verbindung prüfen',
 		'status:mine-none' => 'keine offenen Änderungen',
 		'status:mine-present' => 'automatisch gesichert um :time',

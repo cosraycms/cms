@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mine, openNode } from './support';
+import { head, mine, openNode } from './support';
 
 async function edit(page: Page, title: string): Promise<void> {
 	const autosaved = page.waitForResponse(
@@ -10,72 +10,85 @@ async function edit(page: Page, title: string): Promise<void> {
 	await expect(mine(page)).toHaveAttribute('data-state', 'present');
 }
 
-test('the status tab moves edits up the stages and discards a draft without my changes', async ({
+test('a published node saves a draft, discards it from the publish menu and publishes edits', async ({
 	page,
 }) => {
 	await openNode(page, 'stages');
 	const panel = page.locator('#editor-status-panel');
 	const draft = page.locator('#editor-status-dots > [data-stage="draft"]');
-	const applyStep = panel.getByRole('button', { name: 'Apply to the main version' });
-	const saveStep = panel.getByRole('button', { name: 'Save as draft' });
-	const saveIntoStep = panel.getByRole('button', { name: 'Save to the draft' });
-	const draftStage = panel.locator('li[data-stage="draft"]');
-	const mineStage = panel.locator('li[data-stage="mine"]');
+	const unsaved = panel.locator('.cms-status-summary-mine');
 	const idle = panel.locator('[data-idle-hint]');
+	const publish = head(page).getByRole('button', { name: /^Publish( changes)?$/ });
 
-	await expect(applyStep).toBeHidden();
-	await expect(saveStep).toBeHidden();
+	await expect(panel).toContainText(/Online\s+· Version of/);
 	await expect(draft).toBeHidden();
-	await expect(mine(page)).toBeHidden();
-	await expect(draftStage).toBeHidden();
-	await expect(mineStage).toBeHidden();
+	await expect(unsaved).toBeHidden();
 	await expect(idle).toBeVisible();
+	await expect(publish).toBeDisabled();
 
-	// With my changes and no draft, both ways up sit between them and the main version.
 	await edit(page, 'Drafted');
-	await expect(mineStage).toBeVisible();
+	await expect(unsaved).toBeVisible();
+	await expect(unsaved).toContainText('Not saved');
 	await expect(idle).toBeHidden();
-	await expect(draftStage).toBeHidden();
-	await expect(panel).toContainText('applies my changes · visitors see it at once');
-	await saveStep.click();
+	await expect(publish).toBeEnabled();
+
+	await head(page).getByRole('button', { name: 'Save as draft' }).click();
 	await expect(draft).toHaveAttribute('data-state', 'present');
-	await expect(draft).toBeVisible();
-	await expect(mine(page)).toHaveAttribute('data-state', 'none');
-	await expect(mine(page)).toBeHidden();
-	await expect(saveStep).toBeHidden();
-	await expect(draftStage).toBeVisible();
-	await expect(mineStage).toBeHidden();
-	await expect(panel).toContainText('applies the draft');
+	await expect(panel).toContainText(/Online, with draft\s+· Draft of/);
+	await expect(unsaved).toBeHidden();
+	await expect(head(page).getByRole('button', { name: 'Publish changes' })).toBeEnabled();
 
-	await edit(page, 'Drafted, then mine');
-	await expect(saveIntoStep).toBeVisible();
-	await expect(panel).toContainText('applies the draft and my changes');
-
-	// Discarding the draft can keep my changes, which still hold the draft's.
-	await panel.getByRole('button', { name: 'Discard draft…' }).click();
+	// The publish menu asks at its own button, as its item closes with it.
+	await edit(page, 'Drafted, then unsaved');
+	await head(page).getByRole('button', { name: 'More publishing options' }).click();
+	await page.getByRole('menu').getByRole('menuitem', { name: 'Discard draft…' }).click();
 	const discard = page.getByRole('dialog', { name: 'Discard draft?' });
+	await expect(discard).toContainText('The online version stays as it is.');
 	await expect(discard.getByRole('button', { name: 'Cancel' })).toBeFocused();
-	await discard.getByLabel('Discard my changes as well').uncheck();
+	await discard.getByLabel('Discard unsaved changes too').uncheck();
 	await discard.getByRole('button', { name: 'Discard draft' }).click();
 
 	await expect(page.locator('#cms-toasts')).toContainText('Draft discarded');
 	await expect(draft).toHaveAttribute('data-state', 'none');
-	await expect(draft).toBeHidden();
-	await expect(draftStage).toBeHidden();
 	await expect(mine(page)).toHaveAttribute('data-state', 'present');
-	await expect(mine(page)).toBeVisible();
-	await expect(page.getByLabel('Title')).toHaveValue('Drafted, then mine');
+	await expect(page.getByLabel('Title')).toHaveValue('Drafted, then unsaved');
 
-	// Applying asks first and names what it takes over.
-	await applyStep.click();
-	const apply = page.getByRole('dialog', { name: 'Apply to the main version?' });
-	await expect(apply.getByText('My changes')).toBeVisible();
-	await expect(apply.getByText('Draft', { exact: true })).toBeHidden();
-	await expect(apply).toContainText('The page is online.');
-	await apply.getByRole('button', { name: 'Apply', exact: true }).click();
-
-	await expect(page.locator('#cms-toasts')).toContainText('Applied');
+	// Publishing takes the unsaved edits along and asks nothing.
+	await head(page).getByRole('button', { name: 'Publish', exact: true }).click();
+	await expect(page.locator('#cms-toasts')).toContainText('Changes published');
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
-	await expect(applyStep).toBeHidden();
-	await expect(page.getByLabel('Title')).toHaveValue('Drafted, then mine');
+	await expect(publish).toBeDisabled();
+	await expect(page.getByLabel('Title')).toHaveValue('Drafted, then unsaved');
+});
+
+test('taking a node with a draft offline asks first and makes the draft its version', async ({
+	page,
+}) => {
+	await openNode(page, 'offline');
+	const main = page.locator('#editor-status-dots > [data-stage="main"]');
+
+	await edit(page, 'Waiting');
+	await head(page).getByRole('button', { name: 'Save as draft' }).click();
+	await expect(page.locator('#editor-status-dots > [data-stage="draft"]')).toHaveAttribute(
+		'data-state',
+		'present',
+	);
+
+	await head(page).getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('menu').getByRole('menuitem', { name: 'Take offline…' }).click();
+	const question = page.getByRole('dialog', { name: 'Take offline?' });
+	await expect(question).toContainText('The entry goes offline with its draft.');
+	await question.getByRole('button', { name: 'Take offline', exact: true }).click();
+
+	await expect(page.locator('#cms-toasts')).toContainText('Offline');
+	await expect(main).toHaveAttribute('data-state', 'unpublished');
+	await expect(page.locator('#editor-status-dots > [data-stage="draft"]')).toHaveAttribute(
+		'data-state',
+		'none',
+	);
+	await expect(head(page).getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+
+	// Back online, as other tests share the node.
+	await head(page).getByRole('button', { name: 'Publish', exact: true }).click();
+	await expect(main).toHaveAttribute('data-state', 'published');
 });

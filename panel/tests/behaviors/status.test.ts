@@ -18,21 +18,19 @@ function head(mine: string, draft = false, published = true): string {
 				<span class="cms-status-dots-row" data-stage="mine"><strong>Mine</strong> · <span class="cms-status-dots-text"></span></span>
 			</span>
 		</button>
-		<button id="save" data-needs="mine"><span data-save-label data-normal="Save draft" data-conflict="Save anyway">Save draft</span></button>
-		<div id="editor-apply" data-published="${published}">
-			${published ? '' : '<button id="publish" data-apply-when="idle">Publish</button>'}
-			<div id="applying" data-apply-when="pending"><button id="apply" data-apply-button>Apply</button></div>
+		<div id="editor-actions" data-published="${published}" data-draft="${draft}">
+			<button id="save" data-needs="mine"><span data-save-label data-normal="Save draft" data-conflict="Save anyway">Save draft</span></button>
+			<button id="publish" data-publish>Publish</button>
 		</div>`;
 }
 
-function pipeline(): string {
+function summary(): string {
 	return `
 		<div id="editor-status-panel">
-			<div data-step="apply">
-				<button id="apply-step">Apply</button>
-				<p id="apply-help" data-step-help data-both="both" data-draft="draft" data-mine="mine"></p>
+			<div id="mine-line" class="cms-status-summary-mine" data-stage="mine" data-state="none">
+				<span data-stage-text></span>
 			</div>
-			<div id="save-step" data-step="save"></div>
+			<p id="idle" data-idle-hint></p>
 		</div>
 		<form id="node-editor-discard" data-autosave-drop></form>
 		<label id="mine-too" data-discard-mine><input type="checkbox" checked /></label>`;
@@ -79,17 +77,17 @@ describe('status', () => {
 		expect(dots.hasAttribute('data-dismissed')).toBe(false);
 	});
 
-	it('moves the user’s stage with the autosave and offers to save and apply', () => {
+	it('moves the user’s mark with the autosave and offers to save and publish', () => {
 		document.body.insertAdjacentHTML('beforeend', head('none'));
 		uninstall.push(install());
 
 		expect(disabled('save')).toBe(true);
-		expect(disabled('apply')).toBe(true);
+		expect(disabled('publish')).toBe(true);
 
 		autosave('pending');
 		expect(mine()).toBe('saving');
 		expect(disabled('save')).toBe(false);
-		expect(disabled('apply')).toBe(false);
+		expect(disabled('publish')).toBe(false);
 
 		autosave('kept');
 		expect(mine()).toBe('present');
@@ -100,38 +98,34 @@ describe('status', () => {
 		autosave('dropped');
 		expect(mine()).toBe('none');
 		expect(disabled('save')).toBe(true);
-		expect(disabled('apply')).toBe(true);
+		expect(disabled('publish')).toBe(true);
 	});
 
-	it('offers an unpublished node with nothing to apply to publish, until edits come', () => {
+	it('lets an unpublished node be published without edits', () => {
 		document.body.insertAdjacentHTML('beforeend', head('none', false, false));
 		uninstall.push(install());
 
-		expect(hidden('publish')).toBe(false);
-		expect(hidden('applying')).toBe(true);
-
-		autosave('pending');
-		expect(hidden('publish')).toBe(true);
-		expect(hidden('applying')).toBe(false);
+		expect(disabled('save')).toBe(true);
+		expect(disabled('publish')).toBe(false);
 	});
 
-	it('moves the status tab’s steps with the user’s edits', () => {
-		document.body.insertAdjacentHTML('beforeend', head('none', true) + pipeline());
+	it('shows the unsaved line in the status tab only while there are edits', () => {
+		document.body.insertAdjacentHTML('beforeend', head('none', true) + summary());
 		uninstall.push(install());
-		const help = () => document.getElementById('apply-help')?.textContent;
 
-		expect(hidden('save-step')).toBe(true);
-		expect(help()).toBe('draft');
+		expect(hidden('mine-line')).toBe(true);
+		expect(hidden('idle')).toBe(false);
 		expect(hidden('mine-too')).toBe(true);
 
 		autosave('pending');
-		expect(hidden('save-step')).toBe(false);
-		expect(help()).toBe('both');
+		expect(hidden('mine-line')).toBe(false);
+		expect(document.getElementById('mine-line')?.dataset.state).toBe('saving');
+		expect(hidden('idle')).toBe(true);
 		expect(hidden('mine-too')).toBe(false);
 	});
 
 	it('keeps the user’s edits with the discarded draft when asked to', () => {
-		document.body.insertAdjacentHTML('beforeend', head('present', true) + pipeline());
+		document.body.insertAdjacentHTML('beforeend', head('present', true) + summary());
 		uninstall.push(install());
 		const form = document.getElementById('node-editor-discard')!;
 		const box = document.querySelector<HTMLInputElement>('#mine-too input')!;
@@ -145,7 +139,7 @@ describe('status', () => {
 		expect(form.hasAttribute('data-autosave-drop')).toBe(true);
 	});
 
-	it('keeps a conflict, saves only anyway and never applies', () => {
+	it('keeps a conflict, saves only anyway and never publishes', () => {
 		document.body.insertAdjacentHTML('beforeend', head('conflict', true));
 		uninstall.push(install());
 
@@ -153,15 +147,15 @@ describe('status', () => {
 		expect(document.querySelector<HTMLButtonElement>('#save')?.name).toBe('force');
 		autosave('kept');
 		expect(mine()).toBe('conflict');
-		expect(disabled('apply')).toBe(true);
+		expect(disabled('publish')).toBe(true);
 	});
 
-	it('lets a draft be applied without edits', () => {
+	it('lets a draft be published without edits', () => {
 		document.body.insertAdjacentHTML('beforeend', head('none', true));
 		uninstall.push(install());
 
 		expect(disabled('save')).toBe(true);
-		expect(disabled('apply')).toBe(false);
+		expect(disabled('publish')).toBe(false);
 	});
 
 	it('says a form succeeded once, for its own request', () => {

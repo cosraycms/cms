@@ -216,7 +216,7 @@ final class PanelEditorAutosaveTest extends End2EndTestCase
 		]);
 		$published = $this->makeRequest('POST', '/panel/node/autosave-locked', [
 			'headers' => ['HX-Request' => 'true'],
-			'body' => [...$body, 'force' => '1', 'apply' => '1'],
+			'body' => [...$body, 'force' => '1', 'apply' => 'publish'],
 		]);
 
 		$this->assertHtmlNodeExists('//*[@data-toast="error"]', $this->getHtmlResponse($refused));

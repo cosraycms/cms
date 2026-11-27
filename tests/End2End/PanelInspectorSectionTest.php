@@ -74,16 +74,16 @@ final class PanelInspectorSectionTest extends End2EndTestCase
 
 	public function testASectionFollowsTheNodeAfterASwitch(): void
 	{
-		$this->createNode('section-switch', 'test-page');
+		$this->createNode('section-switch', 'test-page', published: true);
 
 		$response = $this->makeRequest('POST', '/panel/node/section-switch/visibility', [
 			'headers' => ['HX-Request' => 'true'],
-			'body' => ['published' => '1', 'listed' => '1'],
+			'body' => ['offline' => '1', 'listed' => '1'],
 		]);
 
 		$this->assertResponseOk($response);
 		$this->assertHtmlNodeExists(
-			self::SECTION . '[@hx-swap-oob="true"]//*[@data-test-online="yes"]',
+			self::SECTION . '[@hx-swap-oob="true"]//*[@data-test-online="no"]',
 			$this->getHtmlResponse($response),
 		);
 	}
@@ -119,14 +119,14 @@ final class PanelInspectorSectionTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "Noted")]', $html);
 	}
 
-	private function createNode(string $uid, string $type): void
+	private function createNode(string $uid, string $type, bool $published = false): void
 	{
 		$this->createTestNode([
 			'uid' => $uid,
 			'type' => (int) $this->db()->execute('SELECT type FROM cms.types WHERE handle = :handle', [
 				'handle' => $type,
 			])->one()['type'],
-			'published' => false,
+			'published' => $published,
 			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Section']]],
 		]);
 	}

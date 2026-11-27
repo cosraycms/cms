@@ -6,11 +6,11 @@ import { selectTab } from './tabs.js';
 // its state and never slides on load. Narrower, the inspector starts collapsed
 // and data-open lasts for the page; in the shell's middle band, whose query
 // matches inspector.css, it opens over the fields as a layer that Escape
-// and a press outside close. The strip's publication switch is an unnamed copy that
-// flips the real one in the status tab.
+// and a press outside close. The strip's status follows the head's actions,
+// which every save and switch draws again.
 
 const ROOT = '[data-inspector]';
-const PUBLISHED = 'editor-published-switch';
+const ACTIONS = 'editor-actions';
 const BESIDE = '(width >= 88rem)';
 const OVER = '(width >= 40rem) and (height >= 30rem) and (width < 88rem)';
 
@@ -153,40 +153,17 @@ function pointerdown(event) {
 }
 
 function syncPublished() {
-	const source = document.getElementById(PUBLISHED);
+	const actions = document.getElementById(ACTIONS);
 
-	if (!(source instanceof HTMLInputElement)) {
+	if (!actions) {
 		return;
 	}
 
-	/** @type {NodeListOf<HTMLInputElement>} */ (
-		document.querySelectorAll('[data-inspector-published]')
-	).forEach((copy) => {
-		copy.checked = source.checked;
+	document.querySelectorAll('[data-inspector-published]').forEach((status) => {
+		if (status instanceof HTMLElement) {
+			status.dataset.inspectorPublished = actions.dataset.published ?? 'false';
+		}
 	});
-}
-
-/**
- * @param {Event} event
- */
-function change(event) {
-	const target = event.target;
-
-	if (!(target instanceof HTMLInputElement)) {
-		return;
-	}
-
-	if (target.id === PUBLISHED) {
-		syncPublished();
-		return;
-	}
-
-	const source = document.getElementById(PUBLISHED);
-
-	if (target.matches('[data-inspector-published]') && source instanceof HTMLInputElement) {
-		source.checked = target.checked;
-		source.dispatchEvent(new Event('change', { bubbles: true }));
-	}
 }
 
 /** @returns {() => void} */
@@ -194,7 +171,6 @@ export function install() {
 	const beside = matchMedia(BESIDE);
 
 	document.addEventListener('click', click);
-	document.addEventListener('change', change);
 	document.addEventListener('keydown', keydown);
 	document.addEventListener('pointerdown', pointerdown);
 	document.addEventListener('htmx:after:swap', syncPublished);
@@ -203,7 +179,6 @@ export function install() {
 
 	return () => {
 		document.removeEventListener('click', click);
-		document.removeEventListener('change', change);
 		document.removeEventListener('keydown', keydown);
 		document.removeEventListener('pointerdown', pointerdown);
 		document.removeEventListener('htmx:after:swap', syncPublished);

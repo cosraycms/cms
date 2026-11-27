@@ -39,13 +39,13 @@ test('edits come back with the editor, marked, until they are saved', async ({ p
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
 });
 
-test('discarding my changes returns to the stored state', async ({ page }) => {
+test('discarding unsaved changes returns to the stored state', async ({ page }) => {
 	await leaveEdits(page, 'later', 'Not wanted');
 
 	await discardMine(page);
 
 	await expect(page.getByLabel('Title')).not.toHaveValue('Not wanted');
-	await expect(page.locator('#cms-toasts')).toContainText('My changes discarded');
+	await expect(page.locator('#cms-toasts')).toContainText('Unsaved changes discarded');
 	await expect(page).not.toHaveURL(/_token/);
 	await page.reload();
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
@@ -80,7 +80,7 @@ test('edits on a state saved meanwhile are a conflict until saved anyway', async
 	const banner = page.locator('#editor-conflict');
 	await expect(banner).toBeVisible();
 	await expect(mine(page)).toHaveAttribute('data-state', 'conflict');
-	await expect(head(page).getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+	await expect(head(page).getByRole('button', { name: /^Publish( changes)?$/ })).toBeDisabled();
 
 	await head(page).getByRole('button', { name: 'Save anyway' }).click();
 	await expect(page.locator('#cms-toasts')).toContainText(/saved/i);

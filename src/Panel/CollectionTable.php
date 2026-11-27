@@ -35,7 +35,7 @@ final class CollectionTable
 	 *     hasChildren: bool,
 	 *     path: list<string>,
 	 *     snippet: list<array{text: string, match: bool}>,
-	 *     cells: list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>,
+	 *     cells: list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>,
 	 *     childrenUrl: ?string,
 	 *     focusedChildrenUrl: ?string,
 	 *     childCreateLinks: list<array{slug: string, name: string, url: string}>,
@@ -200,7 +200,7 @@ final class CollectionTable
 	 *     hasChildren: bool,
 	 *     path: list<string>,
 	 *     snippet: list<array{text: string, match: bool}>,
-	 *     cells: list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>,
+	 *     cells: list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>,
 	 *     childrenUrl: ?string,
 	 *     focusedChildrenUrl: ?string,
 	 *     childCreateLinks: list<array{slug: string, name: string, url: string}>,
@@ -329,7 +329,7 @@ final class CollectionTable
 	/**
 	 * @param array<string, mixed> $node
 	 * @param list<array{label: string, name: string, url: ?string, class: string, kind: string, ariaSort: ?string, lead: bool, stages: list<string>, look: string, fixed: bool, badges: bool, searched: bool}> $headers
-	 * @return list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>
+	 * @return list<array{label: string, value: string, class: string, editUrl: ?string, lead: bool, avatar: ?array{label: string, initials: string, hue: int}, avatarOnly: bool, marks: ?list<array{text: string, match: bool}>, status: ?array{stages: list<array{key: string, state: string, name: string, text: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}}>
 	 */
 	private static function cells(
 		array $node,
@@ -414,9 +414,9 @@ final class CollectionTable
 	 * without drafts lacks, stays empty and out of the sentence.
 	 *
 	 * @param array{label: string, name: string, url: ?string, class: string, kind: string, ariaSort: ?string, lead: bool, stages: list<string>, look: string, fixed: bool, badges: bool, searched: bool} $header
-	 * @param list<array{key: string, state: string, name: string, text: string, help: string, badge: string}> $stages
+	 * @param list<array{key: string, state: string, name: string, text: string}> $stages
 	 * @param list<array{kind: string, label: string}> $badges
-	 * @return array{stages: list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}
+	 * @return array{stages: list<array{key: string, state: string, name: string, text: string}>, sentence: string, look: string, fixed: bool, badges: list<array{kind: string, label: string}>}
 	 */
 	private static function stagesOf(array $header, array $stages, array $badges): array
 	{
@@ -487,7 +487,7 @@ final class CollectionTable
 	 * the last that holds something unless fixed.
 	 *
 	 * @param array<string, mixed> $node
-	 * @return ?array{stages: list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>, sentence: string}
+	 * @return ?array{stages: list<array{key: string, state: string, name: string, text: string}>, sentence: string}
 	 */
 	public static function dots(array $node, string $locale, DateTimeZone $timezone, bool $fixed = false): ?array
 	{
@@ -519,7 +519,6 @@ final class CollectionTable
 					'base' => is_int($mine['base'] ?? null) ? $mine['base'] : null,
 				],
 			revision: is_int($facts['revision'] ?? null) ? $facts['revision'] : null,
-			routable: (bool) ($facts['routable'] ?? true),
 		)->stages(NodeStatus::dates($locale, $timezone));
 		$stages = $fixed ? $stages : NodeStatus::chain($stages);
 

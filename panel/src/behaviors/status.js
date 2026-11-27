@@ -1,10 +1,10 @@
-// The node editor's status between saves. The server renders the stages
-// (dots in the head, the pipeline in the inspector) with every page and
+// The node editor's status between saves. The server renders the status
+// (marks in the head, the summary in the inspector) with every page and
 // save; in between, the user's own edits move through client states the
 // server never sees: saving while an autosave is pending or in flight,
 // kept once the server holds it, error when it failed. The head's buttons
-// and the pipeline's steps follow: saving the draft needs edits of the
-// user's, applying edits or a draft; the pipeline shows the mine stage only
+// follow: saving needs edits of the user's, and publishing a published
+// node needs them or a draft. The inspector shows the unsaved line only
 // while it holds something. Forms marked data-done-toast say they
 // succeeded in a toast, which outlives the editor they reload.
 
@@ -18,7 +18,7 @@ import { EVENT } from './autosave.js';
 
 const DOTS = 'editor-status-dots';
 const PANEL = 'editor-status-panel';
-const APPLY = 'editor-apply-confirm';
+const ACTIONS = 'editor-actions';
 const DISCARD = 'node-editor-discard';
 
 /** @returns {HTMLElement | null} */
@@ -52,7 +52,7 @@ function text(state) {
 }
 
 /**
- * Moves the mine stage to a state in the head and the inspector.
+ * Moves the unsaved mark to a state in the head and the inspector.
  *
  * @param {string} state
  */
@@ -61,9 +61,7 @@ function show(state) {
 	const label = text(state);
 
 	document
-		.querySelectorAll(
-			`#${DOTS} [data-stage="mine"], #${PANEL} [data-stage="mine"], #${APPLY} [data-stage="mine"]`,
-		)
+		.querySelectorAll(`#${DOTS} [data-stage="mine"], #${PANEL} [data-stage="mine"]`)
 		.forEach((element) => {
 			if (element instanceof HTMLElement && element.dataset.state !== undefined) {
 				element.dataset.state = state;
@@ -71,7 +69,7 @@ function show(state) {
 		});
 	document
 		.querySelectorAll(
-			`#${DOTS} .cms-status-dots-row[data-stage="mine"] .cms-status-dots-text, #${PANEL} [data-stage="mine"] [data-stage-text], #${APPLY} [data-confirm-stage="mine"] [data-stage-text]`,
+			`#${DOTS} .cms-status-dots-row[data-stage="mine"] .cms-status-dots-text, #${PANEL} [data-stage="mine"] [data-stage-text]`,
 		)
 		.forEach((element) => {
 			element.textContent = label;
@@ -93,10 +91,9 @@ function show(state) {
 }
 
 /**
- * Enables saving for edits of the user's, and offers to apply them, with a
- * draft, to the main version. An unpublished node with nothing to apply
- * offers to publish instead. Edits on an outdated state are saved only
- * anyway, never applied.
+ * Enables saving for edits of the user's, and publishing for them or a
+ * draft; an unpublished node can always be published. Edits on an outdated
+ * state are saved only anyway, never published.
  */
 function follow() {
 	const head = dots();
@@ -107,8 +104,6 @@ function follow() {
 
 	const mine = head.querySelector('[data-stage="mine"]');
 	const state = mine instanceof HTMLElement ? (mine.dataset.state ?? 'none') : 'none';
-	const draft = head.dataset.draft === 'true';
-	const pending = state !== 'none' || draft;
 	const conflict = head.dataset.mine === 'conflict' && state !== 'none';
 
 	document.querySelectorAll('[data-needs="mine"]').forEach((save) => {
@@ -127,44 +122,21 @@ function follow() {
 		}
 	});
 
-	const apply = document.getElementById('editor-apply');
-	const published = apply?.dataset.published === 'true';
+	const actions = document.getElementById(ACTIONS);
+	const waiting =
+		actions?.dataset.published === 'true' && actions.dataset.draft !== 'true' && state === 'none';
 
-	apply?.querySelectorAll('[data-apply-when]').forEach((element) => {
-		if (element instanceof HTMLElement) {
-			element.hidden = element.dataset.applyWhen === 'idle' ? pending : !pending && !published;
-		}
-	});
-	document
-		.querySelectorAll(`#editor-apply [data-apply-button], #${PANEL} [data-step="apply"] button`)
-		.forEach((button) => {
-			if (button instanceof HTMLButtonElement) {
-				button.disabled = !pending || conflict;
-			}
-		});
-	document.querySelectorAll(`#${APPLY} [data-confirm-stage]`).forEach((item) => {
-		if (item instanceof HTMLElement) {
-			item.hidden = item.dataset.confirmStage === 'mine' ? state === 'none' : !draft;
+	actions?.querySelectorAll('[data-publish]').forEach((button) => {
+		if (button instanceof HTMLButtonElement) {
+			button.disabled = conflict || waiting;
 		}
 	});
 
 	const panel = document.getElementById(PANEL);
-	const step = panel?.querySelector('[data-step="apply"]');
+	const line = panel?.querySelector('.cms-status-summary-mine');
 
-	if (step instanceof HTMLElement) {
-		step.hidden = !pending;
-		const help = step.querySelector('[data-step-help]');
-
-		if (help instanceof HTMLElement) {
-			const caption = draft && state !== 'none' ? 'both' : draft ? 'draft' : 'mine';
-			help.textContent = help.dataset[caption] ?? help.textContent;
-		}
-	}
-
-	const save = panel?.querySelector('[data-step="save"]');
-
-	if (save instanceof HTMLElement) {
-		save.hidden = state === 'none';
+	if (line instanceof HTMLElement) {
+		line.hidden = state === 'none';
 	}
 
 	const idle = panel?.querySelector('[data-idle-hint]');

@@ -1,5 +1,5 @@
-// The editor's publication and listing switches act at once: a change submits
-// their own form, outside the editor form, so the save does not wait for it.
+// The editor's listing switch acts at once: a change submits its own form,
+// outside the editor form, so the save does not wait for it.
 
 const FORM = 'node-editor-visibility';
 

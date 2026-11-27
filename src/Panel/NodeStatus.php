@@ -11,16 +11,14 @@ use IntlDateFormatter;
 use Throwable;
 
 /**
- * A node's state in the stages the panel shows as dots, the one place
- * that derives it for the editor head, the inspector and the lists.
+ * A node's status, the one place that derives it for the editor head, the
+ * inspector and the lists.
  *
- * A node has three stages: its main version (the stored node, published
- * or not), the draft (changes to the main version the editorial team
- * saved) and the current user's unsaved edits. A type without drafts has
- * no draft stage, and a record, which has no publication either, has its
- * saved state in place of a main version. A type without a route is
- * active or inactive rather than online or offline. Saving and failing
- * autosaves are client states; the server knows none of them.
+ * Users see one status: online or offline, and online with a draft, the
+ * changes saved for later that only a published node holds. A record,
+ * which has no publication, is saved. Beside the status, as a mark of its
+ * own, are the current user's unsaved edits. Saving and failing autosaves
+ * are client states; the server knows none of them.
  */
 final readonly class NodeStatus
 {
@@ -46,7 +44,6 @@ final readonly class NodeStatus
 		public ?string $savedBy = null,
 		public ?string $mineSaved = null,
 		public ?string $editor = null,
-		public bool $routable = true,
 	) {}
 
 	/**
@@ -56,7 +53,6 @@ final readonly class NodeStatus
 	 *
 	 * @param bool $drafts whether the type keeps a working copy
 	 * @param bool $publication whether the type is published, which a record is not
-	 * @param bool $routable whether the type has pages, online or not, rather than entries the website uses
 	 * @param string $edited when the main version became main
 	 * @param ?string $editor who made it main
 	 * @param ?int $revision the main revision
@@ -72,7 +68,6 @@ final readonly class NodeStatus
 		?array $draft,
 		?array $autosave,
 		?int $revision = null,
-		bool $routable = true,
 	): self {
 		$draft = $drafts ? $draft : null;
 		$working = $draft['revision'] ?? $revision;
@@ -93,29 +88,71 @@ final readonly class NodeStatus
 			draft: $draft !== null,
 			mine: $mine,
 			edited: $edited,
-			saved: $drafts ? $draft['changed'] ?? null : $edited,
-			savedBy: $drafts ? $draft['editorName'] ?? null : $editor,
+			saved: $draft['changed'] ?? null,
+			savedBy: $draft['editorName'] ?? null,
 			mineSaved: $autosave['changed'] ?? null,
 			editor: $editor,
-			routable: $routable,
 		);
 	}
 
+	/** The status in a word or two: online, offline, online with a draft, or saved. */
+	public function label(): string
+	{
+		return __(match (true) {
+			$this->main === 'saved' => 'status:saved',
+			$this->main === 'unpublished' => 'status:offline',
+			$this->draft => 'status:online-draft',
+			default => 'status:online',
+		});
+	}
+
 	/**
-	 * The stages in their order, each with its state, name and text, a
-	 * help line for the inspector, and a badge where the stage has one.
+	 * What the status holds: the draft's date and author, or the main
+	 * version's.
 	 *
 	 * @param Closure(string, bool): string $date formats a stored time, with the time of day or not
-	 * @return list<array{key: string, state: string, name: string, text: string, help: string, badge: string}>
+	 */
+	public function summary(Closure $date): string
+	{
+		return $this->draft
+			? self::by('status:draft-at', 'status:draft-by', $date($this->saved ?? '', true), $this->savedBy)
+			: self::by('status:version-at', 'status:version-by', $date($this->edited, true), $this->editor);
+	}
+
+	/**
+	 * The marks in their order, each with its state, name and text: the
+	 * publication, or a record's saved state, the draft of a type with
+	 * drafts, and the user's unsaved edits.
+	 *
+	 * @param Closure(string, bool): string $date formats a stored time, with the time of day or not
+	 * @return list<array{key: string, state: string, name: string, text: string}>
 	 */
 	public function stages(Closure $date): array
 	{
-		$stored = fn(): string => (
-			$this->savedBy !== null && $this->savedBy !== ''
-				? __('status:saved-by', ['date' => $date($this->saved ?? '', true), 'editor' => $this->savedBy])
-				: __('status:saved-at', ['date' => $date($this->saved ?? '', true)])
-		);
-		$mine = [
+		$version = self::by('status:version-at', 'status:version-by', $date($this->edited, true), $this->editor);
+		$stages = [[
+			'key' => $this->publication ? 'main' : 'saved',
+			'state' => $this->main,
+			'name' => __(match ($this->main) {
+				'saved' => 'status:saved',
+				'published' => 'status:online',
+				default => 'status:offline',
+			}),
+			'text' => $version,
+		]];
+
+		if ($this->drafts && $this->publication) {
+			$stages[] = [
+				'key' => 'draft',
+				'state' => $this->draft ? 'present' : 'none',
+				'name' => __('status:draft'),
+				'text' => $this->draft
+					? self::by('status:saved-at', 'status:saved-by', $date($this->saved ?? '', true), $this->savedBy)
+					: __('status:draft-none'),
+			];
+		}
+
+		$stages[] = [
 			'key' => 'mine',
 			'state' => $this->mine,
 			'name' => __('status:mine'),
@@ -124,61 +161,18 @@ final readonly class NodeStatus
 				'conflict' => __('status:mine-conflict'),
 				default => __('status:mine-none'),
 			},
-			'help' => __('status:mine-help'),
-			'badge' => '',
 		];
 
-		if (!$this->publication) {
-			return [
-				[
-					'key' => 'saved',
-					'state' => 'saved',
-					'name' => __('status:saved'),
-					'text' => $stored(),
-					'help' => __('status:saved-help'),
-					'badge' => '',
-				],
-				$mine,
-			];
-		}
+		return $stages;
+	}
 
-		$published = $this->main === 'published';
-		$applied = $date($this->edited, true);
-		$main = [
-			'key' => 'main',
-			'state' => $this->main,
-			'name' => __('status:main'),
-			'text' => match (true) {
-				!$this->drafts => $stored(),
-				$this->editor !== null && $this->editor !== '' => __(
-					'status:main-applied-by',
-					['date' => $applied, 'editor' => $this->editor],
-				),
-				default => __('status:main-applied', ['date' => $applied]),
-			},
-			'help' => __($this->routable ? 'status:main-help' : 'status:main-help-active'),
-			'badge' => __(match (true) {
-				$this->routable => $published ? 'status:online' : 'status:offline',
-				default => $published ? 'status:active' : 'status:inactive',
-			}),
-		];
-
-		if (!$this->drafts) {
-			return [$main, $mine];
-		}
-
-		return [
-			$main,
-			[
-				'key' => 'draft',
-				'state' => $this->draft ? 'present' : 'none',
-				'name' => __('status:draft'),
-				'text' => $this->draft ? $stored() : __('status:draft-none'),
-				'help' => __('status:draft-help'),
-				'badge' => '',
-			],
-			$mine,
-		];
+	private static function by(string $at, string $by, string $date, ?string $editor): string
+	{
+		return (
+			$editor !== null && $editor !== ''
+				? __($by, ['date' => $date, 'editor' => $editor])
+				: __($at, ['date' => $date])
+		);
 	}
 
 	/**
@@ -232,17 +226,12 @@ final readonly class NodeStatus
 	/**
 	 * The stages in one sentence, for an accessible name.
 	 *
-	 * @param list<array{name: string, text: string, badge?: string}> $stages
+	 * @param list<array{name: string, text: string}> $stages
 	 */
 	public static function sentence(array $stages): string
 	{
 		return implode('; ', array_map(
-			static fn(array $stage): string => (
-				$stage['name']
-				. (($stage['badge'] ?? '') !== '' ? ' (' . $stage['badge'] . ')' : '')
-				. ' – '
-				. $stage['text']
-			),
+			static fn(array $stage): string => $stage['name'] . ' – ' . $stage['text'],
 			$stages,
 		));
 	}

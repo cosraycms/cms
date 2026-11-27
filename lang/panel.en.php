@@ -161,7 +161,7 @@ return [
 		'search:failed' => 'The search failed.',
 		'search:no-results' => 'No results.',
 		'status:label' => 'Status: :status. Show details',
-		'status:mine-conflict' => 'Conflict: the draft has changed meanwhile',
+		'status:mine-conflict' => 'Conflict: based on an older version',
 		'status:mine-error' => 'not kept – check the connection',
 		'status:mine-none' => 'no pending changes',
 		'status:mine-present' => 'kept automatically at :time',
