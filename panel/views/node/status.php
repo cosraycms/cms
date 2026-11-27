@@ -5,8 +5,9 @@ use Cosray\Panel\NodeStatus;
 
 use function Cosray\escape;
 
-// The inspector's status tab: the node's status in one line, the user's
-// unsaved edits below it, and what changes the node's visibility at once.
+// The inspector's status tab: the node's status in one line, the notes
+// sites and plugins add to it, the user's unsaved edits below, and what
+// changes the node's visibility at once.
 // The unsaved line stays in the markup while there are none, as status.js
 // shows it between saves. The controls below belong to the editor's
 // visibility form, outside the editor form, and act at once;
@@ -38,6 +39,9 @@ $published = (bool) ($visibility['published'] ?? false);
 			· <?= escape((string) ($status['summary'] ?? '')) ?>
 		</span>
 	</p>
+	<?php foreach ((array) ($status['notes'] ?? []) as $note): ?>
+		<p class="cms-status-summary-note"><?= escape((string) $note) ?></p>
+	<?php endforeach ?>
 	<?php if ($draft): ?>
 		<p class="cms-status-summary-actions">
 			<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-draft">

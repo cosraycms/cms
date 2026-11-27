@@ -41,6 +41,7 @@ use Cosray\Node\Types;
 use Cosray\Panel\Dashboard as PanelDashboard;
 use Cosray\Panel\Extras as PanelExtras;
 use Cosray\Panel\Inspector as PanelInspector;
+use Cosray\Panel\Publishing as PanelPublishing;
 use Cosray\Plugin\Assets as PluginAssets;
 use Cosray\Plugin\Namespaces as PluginNamespaces;
 use Cosray\Plugin\PanelRoutes;
@@ -78,6 +79,7 @@ class Bootstrap implements CorePlugin
 	protected readonly PanelDashboard $dashboardCards;
 	protected readonly NodeListeners $nodeListeners;
 	protected readonly PanelInspector $inspectorSections;
+	protected readonly PanelPublishing $publishingExtras;
 	protected readonly Policy $policy;
 	protected readonly UserTypes $userTypes;
 
@@ -87,6 +89,10 @@ class Bootstrap implements CorePlugin
 
 	public PanelInspector $inspector {
 		get => $this->inspectorSections;
+	}
+
+	public PanelPublishing $publishing {
+		get => $this->publishingExtras;
 	}
 
 	/** @var array<Entry> */
@@ -167,6 +173,7 @@ class Bootstrap implements CorePlugin
 		$this->dashboardCards = PanelDashboard::withDefaults();
 		$this->nodeListeners = new NodeListeners()->add(Webhooks::class);
 		$this->inspectorSections = new PanelInspector();
+		$this->publishingExtras = new PanelPublishing();
 		$this->policy = Policy::withDefaults();
 		$this->userTypes = new UserTypes();
 	}
@@ -206,6 +213,7 @@ class Bootstrap implements CorePlugin
 		$this->container->add(PanelDashboard::class, $this->dashboardCards)->value();
 		$this->container->add(NodeListeners::class, $this->nodeListeners)->value();
 		$this->container->add(PanelInspector::class, $this->inspectorSections)->value();
+		$this->container->add(PanelPublishing::class, $this->publishingExtras)->value();
 		$this->container->add(PluginAssets::class, $this->pluginAssets);
 		$this->container->add(PanelExtras::class, $this->panelExtras);
 		$this->container->add(Policy::class, $this->policy);

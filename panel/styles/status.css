@@ -450,6 +450,14 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 
 	/* Below the line's text, past its mark. */
+	& .cms-status-summary-note {
+		margin: 0;
+		padding-left: calc(var(--size) + var(--cms-space-3));
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+		line-height: 1.4;
+	}
+
 	& .cms-status-summary-actions {
 		margin: 0;
 		padding-left: calc(var(--size) + var(--cms-space-3));

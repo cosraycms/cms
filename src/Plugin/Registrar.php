@@ -14,6 +14,8 @@ use Cosray\Contract\Block;
 use Cosray\Contract\DashboardCard;
 use Cosray\Contract\InspectorSection;
 use Cosray\Contract\NodeListener;
+use Cosray\Contract\PublishOption;
+use Cosray\Contract\StatusNote;
 use Cosray\Field\Schema\Handler as FieldHandler;
 use Cosray\Node\Schema\Handler as NodeHandler;
 use Cosray\Panel\Extras;
@@ -103,6 +105,27 @@ final class Registrar
 	public function inspectorSection(string|InspectorSection $section): void
 	{
 		$this->bootstrap->inspector->add($section);
+	}
+
+	/**
+	 * A line in a node's status in the editor; see Cosray\Contract\StatusNote.
+	 *
+	 * @param class-string<StatusNote>|StatusNote $note
+	 */
+	public function statusNote(string|StatusNote $note): void
+	{
+		$this->bootstrap->publishing->note($note);
+	}
+
+	/**
+	 * An entry of the menu beside the editor's publish button; see
+	 * Cosray\Contract\PublishOption.
+	 *
+	 * @param class-string<PublishOption>|PublishOption $option
+	 */
+	public function publishOption(string|PublishOption $option): void
+	{
+		$this->bootstrap->publishing->option($option);
 	}
 
 	/**

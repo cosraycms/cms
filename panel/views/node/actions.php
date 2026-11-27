@@ -1,6 +1,7 @@
 <?php
 
 use Cosray\Panel\Icon;
+use Cosray\Panel\Inspector\Section;
 
 use function Cosray\escape;
 
@@ -9,10 +10,11 @@ use function Cosray\escape;
 // of a type with drafts saves into its draft; every other node saves its
 // main version, which a published node without drafts shows at once and so
 // has no button to publish. Publishing waits while there is nothing to
-// publish and for edits on an outdated state. The menu beside it holds what
-// else concerns the draft. status.js follows the user's edits between
-// saves. Rendered with the editor and again, out of band, after every save
-// and switch.
+// publish and for edits on an outdated state. The menu beside it holds the
+// entries sites and plugins add, each with its dialog, which stays here so
+// its entry finds it, and what else concerns the draft. status.js follows
+// the user's edits between saves. Rendered with the editor and again, out
+// of band, after every save and switch.
 // Receives: status (the editor's status view), oob.
 
 $status = (array) u($status);
@@ -30,6 +32,9 @@ $saveLabel = match (true) {
 	default => 'editor:save-as-draft',
 };
 $waiting = $mine === 'conflict' || $published && !$draft && $mine === 'none';
+/** @var list<Section> $options */
+$options = $publication ? (array) ($status['options'] ?? []) : [];
+$menu = $draft || $options !== [];
 ?>
 <div
 	id="editor-actions"
@@ -53,7 +58,7 @@ $waiting = $mine === 'conflict' || $published && !$draft && $mine === 'none';
 		)) ?></span>
 	</button>
 	<?php if ($publishes): ?>
-		<div <?= $draft ? 'class="cms-split-button"' : '' ?>>
+		<div <?= $menu ? 'class="cms-split-button"' : '' ?>>
 			<button
 				class="cms-button cms-button-primary"
 				type="submit"
@@ -66,7 +71,7 @@ $waiting = $mine === 'conflict' || $published && !$draft && $mine === 'none';
 				<?= Icon::render('cloud-upload') ?>
 				<?= escape(__($published && $draft ? 'editor:publish-changes' : 'editor:publish')) ?>
 			</button>
-			<?php if ($draft): ?>
+			<?php if ($menu): ?>
 				<button
 					class="cms-button cms-button-primary cms-split-button-toggle"
 					type="button"
@@ -76,12 +81,38 @@ $waiting = $mine === 'conflict' || $published && !$draft && $mine === 'none';
 					<?= Icon::render('chevron-down') ?>
 				</button>
 				<div id="editor-publish-menu" class="cms-action-menu" popover="auto" data-action-menu data-align="end">
-					<button type="button" class="cms-action-menu-danger" popovertarget="editor-discard-draft">
-						<?= Icon::render('trash3') ?>
-						<?= escape(__('status:discard-draft')) ?>
-					</button>
+					<?php foreach ($options as $option): ?>
+						<button type="button" data-dialog-open="publish-option-<?= escape($option->key) ?>">
+							<?= escape($option->title) ?>…
+						</button>
+					<?php endforeach ?>
+					<?php if ($draft): ?>
+						<button type="button" class="cms-action-menu-danger" popovertarget="editor-discard-draft">
+							<?= Icon::render('trash3') ?>
+							<?= escape(__('status:discard-draft')) ?>
+						</button>
+					<?php endif ?>
 				</div>
 			<?php endif ?>
 		</div>
 	<?php endif ?>
+	<?php foreach ($options as $option): ?>
+		<?php $this->component('component/dialog', [
+			'name' => "publish-option-{$option->key}",
+			'size' => 'compact',
+			'title' => $option->title,
+		]) ?>
+			<?php // Outside the editor form, so the option's form can post on its own. ?>
+			<?php $form = "cms-publish-form-{$option->key}"; ?>
+			<form
+				id="<?= escape($form) ?>"
+				method="post"
+				action="<?= escape((string) $option->action) ?>"
+				hx-swap="none"
+				data-dirty-bypass>
+				<?php $this->include('component/csrf') ?>
+				<?php $this->include($option->template, [...$option->context, 'form' => $form]) ?>
+			</form>
+		<?php $this->end() ?>
+	<?php endforeach ?>
 </div>

@@ -36,6 +36,8 @@ final class TestPlugin implements Plugin
 		$cms->dashboardCard(TestDashboardCard::class);
 		$cms->nodeListener(TestWriteLog::class);
 		$cms->inspectorSection(TestInspectorSection::class);
+		$cms->statusNote(TestPublishing::class);
+		$cms->publishOption(TestPublishing::class);
 		$cms->templates(__DIR__ . '/views');
 		$cms->translations(__DIR__ . '/lang', scripts: true);
 		$cms->panel(static function (PanelRoutes $panel): void {
@@ -47,6 +49,7 @@ final class TestPlugin implements Plugin
 			);
 			$panel->get('/sub', [PageController::class, 'index'], 'sub')->render('test-plugin:page');
 			$panel->post('/notes/{uid}', [PageController::class, 'note'], 'note')->render('test-plugin:noted');
+			$panel->post('/plans/{uid}', [PageController::class, 'plan'], 'plan');
 		});
 		$cms->css('theme.css');
 		$cms->css("{$cms->config->panel->path}/vendor/test-plugin/theme.css");

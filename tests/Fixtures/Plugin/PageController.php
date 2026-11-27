@@ -26,6 +26,11 @@ final class PageController extends Panel
 		return ['section' => $sections->noted($node, is_string($note) ? $note : '')];
 	}
 
+	public function plan(Factory $factory, string $uid): Response
+	{
+		return $this->reloadEditor($this->render($factory, 'test-plugin:planned', [], 200), $uid);
+	}
+
 	public function save(Factory $factory): Response
 	{
 		$name = $this->formData()['name'] ?? '';

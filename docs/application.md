@@ -491,7 +491,7 @@ The [Section](../src/Panel/Inspector/Section.php) names a `key`, unique among th
 </div>
 ```
 
-Such controls act at once, like the editor's own publication switch, and do not mark the node as edited; the heading of a section with an action says so. The action is a [panel route](#panel-pages-and-navigation) of the plugin, whose template answers with the section drawn again and, where it helps, a toast:
+Such controls act at once, like the editor's own listing switch, and do not mark the node as edited; the heading of a section with an action says so. The action is a [panel route](#panel-pages-and-navigation) of the plugin, whose template answers with the section drawn again and, where it helps, a toast:
 
 ```php
 <?php $this->include('kit/inspector-section', ['section' => $section, 'oob' => true]) ?>
@@ -499,6 +499,70 @@ Such controls act at once, like the editor's own publication switch, and do not 
 ```
 
 The [panel kit](panel-kit.md#inspector-sections) lists the classes for a section's content.
+
+### Status notes and publish options
+
+A site or a plugin can add to a node's publishing in the editor: a line in the status of the status tab, below the status itself, like what a plan will do, and an entry in the menu beside the publish button, which opens a dialog, like planning to publish. A note implements [StatusNote](../src/Contract/StatusNote.php), an entry [PublishOption](../src/Contract/PublishOption.php); one class may be both. They are registered with `$app->publishing->note()` and `$app->publishing->option()` or through `Registrar::statusNote()` and `Registrar::publishOption()`:
+
+```php
+use Cosray\Config;
+use Cosray\Contract\PublishOption;
+use Cosray\Contract\StatusNote;
+use Cosray\Node\Wrapper;
+use Cosray\Panel\Inspector\Section;
+
+final class Embargo implements StatusNote, PublishOption
+{
+    public function __construct(
+        private readonly Config $config,
+        private readonly Embargoes $embargoes,
+    ) {}
+
+    public function note(Wrapper $node): ?string
+    {
+        $until = $this->embargoes->of($node->meta->uid);
+
+        return $until === null ? null : __('acme-press:embargo', ['date' => $until->format('d.m.Y H:i')]);
+    }
+
+    public function option(Wrapper $node): ?Section
+    {
+        return new Section(
+            key: 'acme-press',
+            title: __('acme-press:set-embargo'),
+            template: 'acme-press:embargo',
+            context: ['until' => $this->embargoes->of($node->meta->uid)],
+            action: "{$this->config->panel->path}/acme-press/embargo/{$node->meta->uid}",
+        );
+    }
+}
+
+$cms->statusNote(Embargo::class);
+$cms->publishOption(Embargo::class);
+```
+
+Class names are built per request as inspector sections are, and `null` leaves a note or an entry out. The editor draws both again after every save and switch, so they follow the node's state. The menu shows while there is an entry or a draft; an entry reads the section's title, which also heads its dialog. The dialog holds a form of the option's own, outside the editor's form, posting to the action with the CSRF field. The template draws the dialog's body and footer, with a submit button that names the form it receives:
+
+```php
+<div class="cms-modal-body">
+    <label for="acme-press-until"><?= __('acme-press:until') ?></label>
+    <input id="acme-press-until" class="cms-input" type="datetime-local" name="until" />
+</div>
+<footer class="cms-modal-footer">
+    <button type="submit" class="cms-button cms-button-primary" form="<?= $form ?>"><?= __('acme-press:set') ?></button>
+</footer>
+```
+
+What the action changes shows in the status, the menu and the dialog alike, so its panel route answers with a toast and has the editor open again, which keeps the user's unsaved edits as their autosave. A controller extending the panel's base controller does both:
+
+```php
+public function embargo(Factory $factory, string $uid): Response
+{
+    // … store the embargo …
+
+    return $this->reloadEditor($this->render($factory, 'acme-press:embargoed', [], 200), $uid);
+}
+```
 
 ### Node listeners
 

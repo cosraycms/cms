@@ -23,6 +23,7 @@ use Cosray\Icons\Provider as IconProvider;
 use Cosray\Node\Types;
 use Cosray\Panel\Dashboard;
 use Cosray\Panel\Inspector;
+use Cosray\Panel\Publishing;
 use Cosray\View\Boiler\Error\Handler as ErrorHandler;
 use Override;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -186,6 +187,11 @@ class App implements RouteAdder
 	/** The sections the node editor's inspector shows below the status. */
 	public Inspector $inspector {
 		get => $this->bootstrap->inspector;
+	}
+
+	/** The notes in a node's status and the entries of the menu beside the editor's publish button. */
+	public Publishing $publishing {
+		get => $this->bootstrap->publishing;
 	}
 
 	public function navigation(): Navigation

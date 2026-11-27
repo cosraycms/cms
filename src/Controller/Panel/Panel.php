@@ -32,6 +32,7 @@ use Cosray\Node\Types;
 use Cosray\Panel\Client;
 use Cosray\Panel\Cookie;
 use Cosray\Panel\Extras;
+use Cosray\Panel\NodeUrls;
 use Cosray\Plugin\Assets as PluginAssets;
 use Cosray\Renderer;
 use Cosray\Security\Policy;
@@ -279,6 +280,36 @@ abstract class Panel
 		$query = http_build_query([...$params, ...$extra], '', '&', PHP_QUERY_RFC3986);
 
 		return Response::create($factory)->redirect($query === '' ? $path : $path . '?' . $query, 303);
+	}
+
+	/**
+	 * Opens the node's editor again once the response's own swaps, like a
+	 * toast, are done: for an action that changes what the editor shows in
+	 * several places, like that of a publish option. The editor's unsaved
+	 * edits come back as the user's autosave.
+	 */
+	protected function reloadEditor(Response $response, string $uid): Response
+	{
+		return self::reloadTo($response, new NodeUrls($this->panelPath())->edit($uid));
+	}
+
+	/**
+	 * Has htmx open a page in the main area, as after a form dropped what
+	 * the editor showed: a followed redirect would land on the form's
+	 * hx-swap="none" and render nothing. The source stands the
+	 * unsaved-changes guard aside, and the form's confirmation, which the
+	 * POST already asked, is not asked again.
+	 */
+	protected static function reloadTo(Response $response, string $path): Response
+	{
+		return $response->header('HX-Location', json_encode([
+			'path' => $path,
+			'target' => '#main',
+			'swap' => 'innerHTML show:top',
+			'source' => '#editor-leave',
+			'confirm' => false,
+			'replace' => 'true',
+		], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 	}
 
 	/**

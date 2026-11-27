@@ -32,6 +32,7 @@ use Cosray\Panel\Inspector;
 use Cosray\Panel\Inspector\Section;
 use Cosray\Panel\NodeStatus;
 use Cosray\Panel\NodeUrls;
+use Cosray\Panel\Publishing;
 use Cosray\Panel\System;
 use Cosray\Richtext\Normalizer;
 use Cosray\Value\Blocks as BlocksValue;
@@ -395,7 +396,7 @@ final class Editor extends Panel
 			return $response->redirect($links->edit($node), 303);
 		}
 
-		return $this->reload($response, $links->edit($node));
+		return self::reloadTo($response, $links->edit($node));
 	}
 
 	/**
@@ -418,7 +419,7 @@ final class Editor extends Panel
 			return $response->json(['ok' => true]);
 		}
 
-		return $this->reload($response, $this->origin()['links']->edit($node));
+		return self::reloadTo($response, $this->origin()['links']->edit($node));
 	}
 
 	/**
@@ -567,7 +568,7 @@ final class Editor extends Panel
 			return $response->redirect($edit, 303);
 		}
 
-		return $this->reload($response, $edit);
+		return self::reloadTo($response, $edit);
 	}
 
 	/**
@@ -642,27 +643,34 @@ final class Editor extends Panel
 					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
-			'sections' => $this->sections($context, $cms, (string) ($data['uid'] ?? '')),
+			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
 		];
 	}
 
 	/**
-	 * The sections sites and plugins add to the inspector, for the node as
-	 * it is stored now.
+	 * What sites and plugins add to the editor for the node as it is stored
+	 * now: sections of the inspector, notes in the status and entries of the
+	 * publish menu.
 	 *
-	 * @return list<Section>
+	 * @return array{sections: list<Section>, notes: list<string>, options: list<Section>}
 	 */
-	private function sections(Context $context, Cms $cms, string $uid): array
+	private function extras(Context $context, Cms $cms, string $uid): array
 	{
 		$inspector = $context->container->has(Inspector::class) ? $context->container->get(Inspector::class) : null;
+		$publishing = $context->container->has(Publishing::class) ? $context->container->get(Publishing::class) : null;
+		$inspector = $inspector instanceof Inspector && !$inspector->isEmpty() ? $inspector : null;
+		$publishing = $publishing instanceof Publishing ? $publishing : null;
+		$node = $inspector === null && $publishing === null ? null : $cms->node->working($uid);
 
-		if (!$inspector instanceof Inspector || $inspector->isEmpty()) {
-			return [];
+		if ($node === null) {
+			return ['sections' => [], 'notes' => [], 'options' => []];
 		}
 
-		$node = $cms->node->working($uid);
-
-		return $node === null ? [] : $inspector->of($node, $context, $cms);
+		return [
+			'sections' => $inspector?->of($node, $context, $cms) ?? [],
+			'notes' => $publishing?->notes($node, $context, $cms) ?? [],
+			'options' => $publishing?->options($node, $context, $cms) ?? [],
+		];
 	}
 
 	/**
@@ -690,25 +698,6 @@ final class Editor extends Panel
 		$path = $paths[$default] ?? reset($paths);
 
 		return is_string($path) ? $path : null;
-	}
-
-	/**
-	 * Has htmx load the editor again after a form dropped what it showed.
-	 * A followed redirect would land on the form's hx-swap="none" and
-	 * render nothing. The source stands the unsaved-changes guard aside,
-	 * and the form's confirmation, which the POST already asked, is not
-	 * asked again.
-	 */
-	private function reload(Response $response, string $editor): Response
-	{
-		return $response->header('HX-Location', json_encode([
-			'path' => $editor,
-			'target' => '#main',
-			'swap' => 'innerHTML show:top',
-			'source' => '#editor-leave',
-			'confirm' => false,
-			'replace' => 'true',
-		], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 	}
 
 	private function nodeStore(Context $context, Cms $cms): Store
