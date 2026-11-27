@@ -105,7 +105,7 @@ function confirmSelection(name, opener) {
 
 	// Every option starts unchecked: an option is a decision per confirmation.
 	/** @type {NodeListOf<HTMLInputElement>} */ (
-		dialog.querySelectorAll('[data-bulk-children] input, [data-bulk-option] input')
+		dialog.querySelectorAll('[data-bulk-children] input')
 	).forEach((checkbox) => {
 		checkbox.checked = false;
 	});

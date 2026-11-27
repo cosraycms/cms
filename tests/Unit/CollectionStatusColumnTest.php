@@ -98,10 +98,8 @@ final class CollectionStatusColumnTest extends TestCase
 
 		$this->assertSame(['main'], array_column($alone['stages'] ?? [], 'key'));
 		$this->assertStringNotContainsString('status:draft', $alone['sentence'] ?? '');
-		$this->assertSame(
-			[['main', 'published'], ['draft', 'none'], ['mine', 'present']],
-			array_map(static fn(array $stage): array => [$stage['key'], $stage['state']], $mine['stages'] ?? []),
-		);
+		$this->assertSame(['main'], array_column($mine['stages'] ?? [], 'key'));
+		$this->assertSame(['unsaved', 'hidden'], array_column($mine['badges'] ?? [], 'kind'));
 	}
 
 	public function testFixedColumnsShowEveryStage(): void
@@ -112,7 +110,7 @@ final class CollectionStatusColumnTest extends TestCase
 			Column::status(Stage::Draft, Stage::Mine),
 		])->rows[0]['cells'];
 
-		$this->assertSame(['main', 'draft', 'mine'], array_column($cells[1]['status']['stages'] ?? [], 'key'));
+		$this->assertSame(['main', 'draft'], array_column($cells[1]['status']['stages'] ?? [], 'key'));
 		$this->assertSame([], $cells[2]['status']['stages'] ?? null);
 	}
 
@@ -126,7 +124,7 @@ final class CollectionStatusColumnTest extends TestCase
 		$this->assertSame(['saved'], array_column($cells[1]['status']['stages'] ?? [], 'key'));
 	}
 
-	public function testARecordKeepsTheDraftSlotBesideNodes(): void
+	public function testARecordShowsItsSavedStateAndTheUnsavedBadge(): void
 	{
 		$status = $this->table(
 			[Column::text('Title', 'title'), Column::status()],
@@ -135,9 +133,10 @@ final class CollectionStatusColumnTest extends TestCase
 		)->rows[0]['cells'][1]['status'] ?? [];
 
 		$this->assertSame(
-			[['saved', 'saved'], ['draft', 'none'], ['mine', 'present']],
+			[['saved', 'saved']],
 			array_map(static fn(array $stage): array => [$stage['key'], $stage['state']], $status['stages'] ?? []),
 		);
+		$this->assertSame(['unsaved', 'hidden'], array_column($status['badges'] ?? [], 'kind'));
 		$this->assertStringNotContainsString('status:draft', $status['sentence'] ?? '');
 	}
 
@@ -152,14 +151,12 @@ final class CollectionStatusColumnTest extends TestCase
 		);
 
 		$this->assertSame(['main', 'mine'], $table->headers[1]['stages']);
+		$this->assertSame(['saved'], array_column($table->rows[0]['cells'][1]['status']['stages'] ?? [], 'key'));
 		$this->assertSame(
-			['saved', 'mine'],
-			array_column($table->rows[0]['cells'][1]['status']['stages'] ?? [], 'key'),
+			['unsaved', 'hidden'],
+			array_column($table->rows[0]['cells'][1]['status']['badges'] ?? [], 'kind'),
 		);
-		$this->assertSame(
-			['saved', 'mine'],
-			array_column($fixed->rows[0]['cells'][1]['status']['stages'] ?? [], 'key'),
-		);
+		$this->assertSame(['saved'], array_column($fixed->rows[0]['cells'][1]['status']['stages'] ?? [], 'key'));
 	}
 
 	/** @param list<Column> $columns */

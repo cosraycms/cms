@@ -37,7 +37,6 @@ final class Bulk extends Panel
 		}
 
 		$published = $state === 'published';
-		$withChanges = $published && ($form['changes'] ?? null) === '1';
 		$withChildren = ($form['children'] ?? null) === '1';
 		[$nodes, $missing] = $this->selection($obj, $form);
 		$store = $this->store($context, $cms);
@@ -58,7 +57,6 @@ final class Bulk extends Panel
 			$actor,
 			$nodes,
 			$published,
-			$withChanges,
 			$withChildren,
 			&$changed,
 			&$changesPublished,
@@ -91,9 +89,10 @@ final class Bulk extends Panel
 							// Records are not published; their flag stays as stored.
 							$skipped++;
 						} else {
+							// Publishing takes a draft along, as the editor's does; going offline makes it the main version.
 							if (!$published) {
 								$store->published($nodeObj, false, $locales, $actor);
-							} elseif ($withChanges && $store->applyDraft($nodeObj, $locales, $actor, publish: true)) {
+							} elseif ($store->applyDraft($nodeObj, $locales, $actor, publish: true)) {
 								$changesPublished++;
 							} elseif (!$current->meta->published) {
 								$store->published($nodeObj, true, $locales, $actor);

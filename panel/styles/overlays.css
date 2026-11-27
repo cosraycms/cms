@@ -160,6 +160,13 @@
 			display: none;
 		}
 	}
+
+	& .cms-confirm-note {
+		margin: var(--cms-space-3) 0 0;
+		color: var(--cms-color-text-subtle);
+		font-size: var(--cms-font-size-xs);
+		line-height: 1.4;
+	}
 }
 
 /* A question asked at the button that asks it, placed by confirm.js. */

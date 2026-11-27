@@ -441,10 +441,7 @@ $columns = ltrim($columns . ' ' . implode(' ', $tracks));
 					<span><?= escape(__('bulk:publish-children')) ?></span>
 				</label>
 				<?php if ($page->bulk['drafts']): ?>
-					<label class="cms-confirm-option" data-bulk-option>
-						<input type="checkbox" name="changes" value="1" form="collection-bulk" />
-						<span><?= escape(__('bulk:publish-changes')) ?></span>
-					</label>
+					<p class="cms-confirm-note"><?= escape(__('bulk:publish-drafts')) ?></p>
 				<?php endif ?>
 				</div>
 				<footer class="cms-modal-footer">
@@ -471,6 +468,9 @@ $columns = ltrim($columns . ' ' . implode(' ', $tracks));
 					<input type="checkbox" name="children" value="1" form="collection-bulk" />
 					<span><?= escape(__('bulk:unpublish-children')) ?></span>
 				</label>
+				<?php if ($page->bulk['drafts']): ?>
+					<p class="cms-confirm-note"><?= escape(__('bulk:unpublish-drafts')) ?></p>
+				<?php endif ?>
 				</div>
 				<footer class="cms-modal-footer">
 					<button type="button" class="cms-button cms-button-secondary" data-dialog-close data-dialog-focus><?= escape(

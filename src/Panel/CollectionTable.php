@@ -408,10 +408,12 @@ final class CollectionTable
 	}
 
 	/**
-	 * A status column's share of a row's stages, one per slot of the column,
+	 * A status column's share of a row's marks, one per slot of the column,
 	 * up to the last that holds something unless fixed. A record's saved
-	 * state fills the main version's slot; the draft slot, which a type
-	 * without drafts lacks, stays empty and out of the sentence.
+	 * state fills the publication's slot; the draft slot, which a type
+	 * without drafts lacks, stays empty and out of the sentence. The user's
+	 * unsaved edits are a badge, not a mark: the status is the same for every
+	 * user, and the edits belong to one.
 	 *
 	 * @param array{label: string, name: string, url: ?string, class: string, kind: string, ariaSort: ?string, lead: bool, stages: list<string>, look: string, fixed: bool, badges: bool, searched: bool} $header
 	 * @param list<array{key: string, state: string, name: string, text: string}> $stages
@@ -430,6 +432,16 @@ final class CollectionTable
 		$held = [];
 
 		foreach ($header['stages'] as $slot) {
+			if ($slot === Stage::Mine->value) {
+				$mine = $bySlot[$slot] ?? null;
+
+				if ($mine !== null && $mine['state'] !== 'none') {
+					array_unshift($badges, ['kind' => 'unsaved', 'label' => $mine['name']]);
+				}
+
+				continue;
+			}
+
 			$stage = $bySlot[$slot] ?? null;
 			$held[] = $stage;
 			$slots[] = $stage ?? [
@@ -437,8 +449,6 @@ final class CollectionTable
 				'state' => 'none',
 				'name' => '',
 				'text' => '',
-				'help' => '',
-				'badge' => '',
 			];
 		}
 
@@ -526,7 +536,7 @@ final class CollectionTable
 	}
 
 	/**
-	 * Badges for states besides the stages: hidden and locked.
+	 * Badges for states besides the marks: hidden and locked.
 	 *
 	 * @param array<string, mixed> $node
 	 * @return list<array{kind: string, label: string}>

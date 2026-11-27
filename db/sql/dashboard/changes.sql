@@ -1,4 +1,4 @@
--- Live nodes with a working copy, and how many of those changed lately.
+-- Published nodes with a draft, and how many of those changed lately.
 SELECT
 	count(*) AS total,
 	count(*) FILTER (WHERE r.created >= now() - interval '7 days') AS recent

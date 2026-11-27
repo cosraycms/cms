@@ -1494,7 +1494,8 @@ final class Styleguide extends Panel
 	private function rows(): array
 	{
 		$dates = NodeStatus::dates($this->formatLocale(), $this->timezone());
-		$dots = static function (bool $published, ?string $draft, ?string $mine) use ($dates): array {
+		// Lists show the user's unsaved edits as a badge, not a mark.
+		$dots = static function (bool $published, ?string $draft) use ($dates): array {
 			$stages = NodeStatus::of(
 				drafts: true,
 				publication: true,
@@ -1502,10 +1503,13 @@ final class Styleguide extends Panel
 				edited: '2026-08-11 22:25:00+00',
 				editor: 'Ada',
 				draft: $draft === null ? null : ['changed' => $draft, 'editorName' => 'Ada', 'revision' => 2],
-				autosave: $mine === null ? null : ['changed' => $mine, 'base' => 1],
+				autosave: null,
 				revision: 1,
 			)->stages($dates);
-			$stages = NodeStatus::chain($stages);
+			$stages = NodeStatus::chain(array_values(array_filter(
+				$stages,
+				static fn(array $stage): bool => $stage['key'] !== 'mine',
+			)));
 
 			return ['stages' => $stages, 'sentence' => NodeStatus::sentence($stages)];
 		};
@@ -1578,7 +1582,7 @@ final class Styleguide extends Panel
 				'childrenUrl' => '#',
 				'focusedChildrenUrl' => '#',
 				'childCreateLinks' => [['url' => '#', 'name' => 'Page']],
-				'cells' => $cells('Brauerei', $dots(true, null, null)),
+				'cells' => $cells('Brauerei', $dots(true, null)),
 			]),
 			$row([
 				'depth' => 1,
@@ -1586,7 +1590,7 @@ final class Styleguide extends Panel
 				'published' => false,
 				'cells' => $cells(
 					'Sudhaus',
-					$dots(false, null, null),
+					$dots(false, null),
 					editor: new Avatar(2, null, 'm.keller', 'keller@example.com'),
 				),
 				'group' => 'brauerei',
@@ -1596,10 +1600,10 @@ final class Styleguide extends Panel
 				'depth' => 2,
 				'last' => true,
 				'guides' => [1],
-				'published' => false,
+				'published' => true,
 				'cells' => $cells(
 					'A title long enough that it has to be cut off somewhere',
-					$dots(false, '2026-08-11 22:25:00+00', null),
+					$dots(true, '2026-08-11 22:25:00+00'),
 					[['kind' => 'hidden', 'label' => 'Hidden']],
 					new Avatar(3, 'Grace Hopper', 'grace', 'grace@example.com'),
 				),
@@ -1609,8 +1613,8 @@ final class Styleguide extends Panel
 				'last' => true,
 				'cells' => $cells(
 					'Presse',
-					$dots(true, '2026-08-11 22:25:00+00', '2026-08-11 22:30:00+00'),
-					[['kind' => 'locked', 'label' => 'Locked']],
+					$dots(true, '2026-08-11 22:25:00+00'),
+					[['kind' => 'unsaved', 'label' => 'Not saved'], ['kind' => 'locked', 'label' => 'Locked']],
 				),
 				'group' => 'brauerei',
 				'moveUp' => true,

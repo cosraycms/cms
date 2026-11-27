@@ -57,29 +57,10 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 		$this->assertHtmlNodeExists($this->dot('listing-clean', 'main', 'published'), $html);
 		$this->assertHtmlNodeMissing($this->dot('listing-clean', 'draft', 'none'), $html);
 		$this->assertHtmlNodeExists($this->dot('listing-offline', 'main', 'unpublished'), $html);
-		$this->assertHtmlNodeExists(
-			'//dialog[@data-dialog="bulk-publish"]//label[@data-bulk-option]/input[@name="changes"]',
-			$html,
-		);
+		$this->assertHtmlNodeExists('//dialog[@data-dialog="bulk-publish"]//p[@class="cms-confirm-note"]', $html);
 	}
 
-	public function testBulkPublishLeavesWorkingCopiesAloneUnlessAsked(): void
-	{
-		$this->createPage('bulk-changes-offline', 'Offline', published: false);
-		$this->createPage('bulk-changes-pending', 'Live', published: true, draftTitle: 'Pending');
-
-		$response = $this->bulk(['bulk-changes-offline', 'bulk-changes-pending'], 'published');
-
-		$this->assertStringContainsString(
-			'notice=' . rawurlencode('published:2'),
-			$response->getHeaderLine('Location'),
-		);
-		$this->assertTrue($this->published('bulk-changes-offline'));
-		$this->assertSame('Live', $this->liveTitle('bulk-changes-pending'));
-		$this->assertTrue($this->hasDraft('bulk-changes-pending'));
-	}
-
-	public function testBulkPublishWithTheChangesOptionReleasesWorkingCopies(): void
+	public function testBulkPublishTakesWorkingCopiesAlong(): void
 	{
 		$this->createPage('bulk-release-offline', 'Offline', published: false);
 		$this->createPage('bulk-release-pending', 'Live', published: true, draftTitle: 'Released');
@@ -88,7 +69,6 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 		$response = $this->bulk(
 			['bulk-release-offline', 'bulk-release-pending', 'bulk-release-clean'],
 			'published',
-			['changes' => '1'],
 		);
 
 		$this->assertStringContainsString(
@@ -134,7 +114,7 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 			$html,
 		);
 		$this->assertHtmlNodeExists(
-			'//nav[contains(@class, "cms-stage-filters")]/a[contains(., "Unpublished")]/*[@class="cms-stage-filters-count"][.="1"]',
+			'//nav[contains(@class, "cms-stage-filters")]/a[contains(., "Offline")]/*[@class="cms-stage-filters-count"][.="1"]',
 			$html,
 		);
 		$this->assertResponseStatus(400, $this->makeRequest('GET', '/panel/collection/test-draft-pages', [
@@ -155,7 +135,7 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 
 		$this->assertHtmlNodeExists($this->dot('listed-record', 'saved', 'saved'), $html);
 		$this->assertHtmlNodeMissing("//tr[@data-uid='listed-record']//*[@data-stage='website']", $html);
-		$this->assertHtmlNodeExists('//nav[contains(@class, "cms-stage-filters")]/a[contains(., "My changes")]', $html);
+		$this->assertHtmlNodeExists('//nav[contains(@class, "cms-stage-filters")]/a[contains(., "Not saved")]', $html);
 		$this->assertHtmlNodeMissing(
 			'//nav[contains(@class, "cms-stage-filters")]/a[contains(., "With draft")]',
 			$html,
@@ -190,7 +170,7 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 			$html,
 		);
 		$this->assertHtmlNodeExists(
-			'//nav[contains(@class, "cms-stage-filters")]/a[contains(., "Unpublished")]/*[@class="cms-stage-filters-count"][.="1"]',
+			'//nav[contains(@class, "cms-stage-filters")]/a[contains(., "Offline")]/*[@class="cms-stage-filters-count"][.="1"]',
 			$html,
 		);
 		$this->assertHtmlNodeExists('//button[@data-bulk-open="publish"]', $html);
