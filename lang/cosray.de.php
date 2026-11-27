@@ -484,6 +484,7 @@ return [
 		'node:locked' => 'Dieser Eintrag ist gesperrt',
 		'node:locked-descendant' => 'Ein Eintrag darunter ist gesperrt.',
 		'node:new-entry' => 'Neuer Eintrag:',
+		'node:offline-with-draft' => 'Der Eintrag hat einen Entwurf: erst veröffentlichen oder verwerfen, dann offline nehmen.',
 		'node:parent-not-string' => 'Der übergeordnete Eintrag muss eine uid-Zeichenkette sein',
 		'node:record-publication' => 'Ein Datensatz wird nicht veröffentlicht.',
 		'node:reserved-path' => 'Der URL-Pfad :path ist vom System reserviert; bitte einen anderen wählen',

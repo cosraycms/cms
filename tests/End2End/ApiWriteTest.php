@@ -182,7 +182,7 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->problem($this->send('PUT', '/api/nodes/drafted', ['content' => []]), 409);
 	}
 
-	public function testUnpublishingKeepsTheWorkingCopy(): void
+	public function testUnpublishingMakesTheWorkingCopyMain(): void
 	{
 		$this->authenticateAs('editor');
 		$nodeId = $this->page('offline', ['en' => 'Live']);
@@ -191,8 +191,8 @@ final class ApiWriteTest extends End2EndTestCase
 		$node = $this->json($this->send('PATCH', '/api/nodes/offline', ['published' => false]));
 
 		$this->assertFalse($node['published']);
-		$this->assertSame('Live', $node['fields']['title']);
-		$this->assertSame(['en' => 'Draft'], $this->draftTitle($nodeId));
+		$this->assertSame('Draft', $node['fields']['title']);
+		$this->assertNull($this->draftTitle($nodeId));
 	}
 
 	public function testDeletingSoftDeletesTheNodeAndOptionallyItsChildren(): void

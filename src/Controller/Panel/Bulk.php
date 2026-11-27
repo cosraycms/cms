@@ -92,11 +92,11 @@ final class Bulk extends Panel
 							$skipped++;
 						} else {
 							if (!$published) {
-								$store->published($nodeObj, false, $actor);
+								$store->published($nodeObj, false, $locales, $actor);
 							} elseif ($withChanges && $store->applyDraft($nodeObj, $locales, $actor, publish: true)) {
 								$changesPublished++;
 							} elseif (!$current->meta->published) {
-								$store->published($nodeObj, true, $actor);
+								$store->published($nodeObj, true, $locales, $actor);
 							}
 
 							$changed++;

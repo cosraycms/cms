@@ -110,7 +110,8 @@ final class Writer
 	/**
 	 * Applies a JSON Merge Patch to the live node and to an editor's working
 	 * copy alike, so applying that copy later does not undo the patch; the
-	 * copy stays up to date with the main version.
+	 * copy stays up to date with the main version. A patch that takes the
+	 * node offline makes the patched working copy its main version.
 	 *
 	 * @param array<array-key, mixed> $patch
 	 */
@@ -133,6 +134,14 @@ final class Writer
 
 			$draft = Wrapper::unwrap($working);
 			$patched = $this->patched($draft, $patch);
+
+			// Only a published node holds a working copy: going offline makes the patched one main.
+			if (!(bool) ($live['published'] ?? false)) {
+				$this->store->apply($inner, $patched, $locales, $actor);
+
+				return;
+			}
+
 			$this->store->save($inner, $live, $locales, $actor);
 			$this->store->draft($draft, $patched, $locales, $actor, rebase: true);
 		});

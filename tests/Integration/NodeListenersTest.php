@@ -52,20 +52,24 @@ final class NodeListenersTest extends IntegrationTestCase
 
 		$this->create($store, 'heard-parent');
 		$this->create($store, 'heard', published: false);
+		$store->apply(
+			$this->node('heard'),
+			$this->payload('heard', 'Written', true),
+			$this->context->locales(),
+			$editor,
+			['source' => 'test'],
+		);
+		// Nothing changes, so no listener hears of it.
+		$store->published($this->node('heard'), true, $this->context->locales(), $editor);
 		$store->draft(
 			$this->node('heard'),
-			$this->payload('heard', 'Drafted', false),
+			$this->payload('heard', 'Drafted', true),
 			$this->context->locales(),
 			$editor,
 		);
-		$store->applyDraft($this->node('heard'), $this->context->locales(), $editor, publish: true, cause: [
-			'source' => 'test',
-		]);
-		// Nothing changes, so no listener hears of it.
-		$store->published($this->node('heard'), true, $editor);
 		$store->save(
 			$this->node('heard'),
-			['parent' => 'heard-parent'] + $this->payload('heard', 'Drafted', true),
+			['parent' => 'heard-parent'] + $this->payload('heard', 'Written', true),
 			$this->context->locales(),
 			$editor,
 		);
@@ -76,15 +80,15 @@ final class NodeListenersTest extends IntegrationTestCase
 		));
 
 		$this->assertSame(
-			[['created'], ['drafted'], ['applied', 'published'], ['moved']],
+			[['created'], ['saved', 'published'], ['drafted'], ['moved']],
 			array_column($writes, 'actions'),
 		);
 		$this->assertSame('test-draft-page', $writes[0]->type);
 		$this->assertSame(Actor::system()->id, $writes[0]->actor->id);
-		$this->assertSame($editor->id, $writes[2]->actor->id);
-		$this->assertTrue($writes[2]->has('published', 'unpublished'));
-		$this->assertFalse($writes[2]->has('deleted'));
-		$this->assertSame(['source' => 'test'], $writes[2]->data('published'));
+		$this->assertSame($editor->id, $writes[1]->actor->id);
+		$this->assertTrue($writes[1]->has('published', 'unpublished'));
+		$this->assertFalse($writes[1]->has('deleted'));
+		$this->assertSame(['source' => 'test'], $writes[1]->data('published'));
 		$this->assertSame(['from' => null, 'to' => 'heard-parent'], $writes[3]->data('moved'));
 		$this->assertSame([], $writes[3]->data('published'));
 		$this->assertSame($this->lastEventTime('heard'), $writes[3]->at->format('Y-m-d H:i:s.uP'));

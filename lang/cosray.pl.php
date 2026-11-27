@@ -497,6 +497,7 @@ return [
 		'node:locked' => 'Ten wpis jest zablokowany',
 		'node:locked-descendant' => 'Jeden z wpisów podrzędnych jest zablokowany.',
 		'node:new-entry' => 'Nowy wpis:',
+		'node:offline-with-draft' => 'Wpis ma wersję roboczą: opublikuj ją lub odrzuć, zanim wycofasz wpis.',
 		'node:parent-not-string' => 'Wpis nadrzędny musi być podany jako uid w postaci ciągu znaków',
 		'node:record-publication' => 'Rekord nie jest publikowany.',
 		'node:reserved-path' => 'Ścieżka URL :path jest zarezerwowana przez system; wybierz inną',

@@ -86,7 +86,7 @@ final class NodeEventsTest extends IntegrationTestCase
 			$author,
 		);
 		$this->store->applyDraft($this->node('events-page'), $this->context->locales(), $publisher);
-		$this->store->published($this->node('events-page'), false, $publisher);
+		$this->store->published($this->node('events-page'), false, $this->context->locales(), $publisher);
 		$this->store->hide($this->node('events-page'), true, $publisher);
 		$this->store->hide($this->node('events-page'), false, $publisher);
 		$this->store->save(
@@ -126,10 +126,10 @@ final class NodeEventsTest extends IntegrationTestCase
 	{
 		$author = new Actor($this->createTestUser(['uid' => 'dates-author']));
 		$publisher = new Actor($this->createTestUser(['uid' => 'dates-publisher']));
-		$this->createTestNode(['uid' => 'dates-page', 'type' => $this->pageType, 'published' => false]);
+		$this->createTestNode(['uid' => 'dates-page', 'type' => $this->pageType, 'published' => true]);
 		$this->store->apply(
 			$this->node('dates-page'),
-			$this->payload('dates-page', 'Applied', published: false),
+			$this->payload('dates-page', 'Applied', published: true),
 			$this->context->locales(),
 			$author,
 		);
@@ -137,20 +137,20 @@ final class NodeEventsTest extends IntegrationTestCase
 
 		$this->store->draft(
 			$this->node('dates-page'),
-			$this->payload('dates-page', 'Drafted', published: false),
+			$this->payload('dates-page', 'Drafted', published: true),
 			$this->context->locales(),
 			$publisher,
 		);
 		$this->assertSame($applied['changed'], $this->nodeRow('dates-page')['changed']);
 
-		$this->store->published($this->node('dates-page'), true, $publisher);
-		$published = $this->nodeRow('dates-page');
+		$this->store->hide($this->node('dates-page'), true, $publisher);
+		$hidden = $this->nodeRow('dates-page');
 
-		$this->assertGreaterThan($applied['changed'], $published['changed']);
-		$this->assertSame($applied['edited'], $published['edited']);
-		$this->assertSame($author->id, $published['editor']);
+		$this->assertGreaterThan($applied['changed'], $hidden['changed']);
+		$this->assertSame($applied['edited'], $hidden['edited']);
+		$this->assertSame($author->id, $hidden['editor']);
 		$this->assertSame($applied['changed'], $applied['edited']);
-		$this->assertSame(array_last($this->events('dates-page'))['at'], $published['changed']);
+		$this->assertSame(array_last($this->events('dates-page'))['at'], $hidden['changed']);
 	}
 
 	public function testAWriteRecordingSeveralActionsDatesThemAlike(): void
@@ -165,7 +165,8 @@ final class NodeEventsTest extends IntegrationTestCase
 
 		$events = array_slice($this->events('together-page'), 1);
 
-		$this->assertSame(['applied', 'published'], array_column($events, 'action'));
+		// An unpublished node holds no working copy, so its main version is saved.
+		$this->assertSame(['saved', 'published'], array_column($events, 'action'));
 		$this->assertSame($events[0]['at'], $events[1]['at']);
 		$this->assertSame($events[0]['at'], $this->nodeRow('together-page')['edited']);
 	}
@@ -175,13 +176,13 @@ final class NodeEventsTest extends IntegrationTestCase
 		$planner = new Actor($this->createTestUser(['uid' => 'writer-planner']));
 		$this->store->create(
 			$this->cms->nodeFactory()->blueprint(TestDraftPage::class, $this->context, $this->cms),
-			$this->payload('writer-page', 'Created', published: false),
+			$this->payload('writer-page', 'Created', published: true),
 			$this->context->locales(),
 			Actor::system(),
 		);
 		$this->store->draft(
 			$this->node('writer-page'),
-			$this->payload('writer-page', 'Drafted', published: false),
+			$this->payload('writer-page', 'Drafted', published: true),
 			$this->context->locales(),
 			Actor::system(),
 		);
@@ -190,23 +191,29 @@ final class NodeEventsTest extends IntegrationTestCase
 
 		$this->assertTrue($writer->publish('writer-page', $planner, $cause));
 		$this->assertFalse($writer->publish('writer-page', $planner, $cause));
-		$this->assertSame(
-			'Drafted',
-			json_decode($this->nodeRow('writer-page')['content'], true)['title']['value']['en'],
-		);
+		$this->assertSame('Drafted', $this->title('writer-page'));
 		$this->assertSame(0, $this->rows('drafts', 'writer-page'));
 		$this->assertTrue($this->publication('writer-page')['published']);
+
+		$this->store->draft(
+			$this->node('writer-page'),
+			$this->payload('writer-page', 'Folded', published: true),
+			$this->context->locales(),
+			Actor::system(),
+		);
 
 		$this->assertTrue($writer->unpublish('writer-page', $planner, $cause));
 		$this->assertFalse($writer->unpublish('writer-page', $planner, $cause));
 		$this->assertFalse($this->publication('writer-page')['published']);
+		$this->assertSame('Folded', $this->title('writer-page'));
+		$this->assertSame(0, $this->rows('drafts', 'writer-page'));
 
 		$this->assertTrue($writer->publish('writer-page', $planner));
 
 		$this->assertSame(
 			[
 				['applied', $cause],
-				['published', $cause],
+				['applied', $cause],
 				['unpublished', $cause],
 				['published', []],
 			],
@@ -218,6 +225,11 @@ final class NodeEventsTest extends IntegrationTestCase
 				),
 			)),
 		);
+	}
+
+	private function title(string $uid): string
+	{
+		return json_decode($this->nodeRow($uid)['content'], true)['title']['value']['en'];
 	}
 
 	public function testPublishingAnUnknownNodeFails(): void
@@ -262,7 +274,12 @@ final class NodeEventsTest extends IntegrationTestCase
 				$this->context->locales(),
 				Actor::system(),
 			),
-			'published' => fn() => $this->store->published($this->node('record-entry'), true, Actor::system()),
+			'published' => fn() => $this->store->published(
+				$this->node('record-entry'),
+				true,
+				$this->context->locales(),
+				Actor::system(),
+			),
 			'hide' => fn() => $this->store->hide($this->node('record-entry'), true, Actor::system()),
 		];
 
@@ -275,7 +292,7 @@ final class NodeEventsTest extends IntegrationTestCase
 			}
 		}
 
-		$this->store->published($this->node('record-entry'), false, Actor::system());
+		$this->store->published($this->node('record-entry'), false, $this->context->locales(), Actor::system());
 		$this->assertSame(0, $this->rows('publications', 'record-entry'));
 	}
 

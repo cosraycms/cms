@@ -484,6 +484,7 @@ return [
 		'node:locked' => 'Dit item is vergrendeld',
 		'node:locked-descendant' => 'Een item hieronder is vergrendeld.',
 		'node:new-entry' => 'Nieuw item:',
+		'node:offline-with-draft' => 'Het item heeft een concept: publiceer of verwijder het voordat je het item offline haalt.',
 		'node:parent-not-string' => 'Het bovenliggende item moet een uid-string zijn',
 		'node:record-publication' => 'Een record wordt niet gepubliceerd.',
 		'node:reserved-path' => 'Het URL-pad :path is gereserveerd door het systeem; kies een ander pad',

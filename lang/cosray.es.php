@@ -481,6 +481,7 @@ return [
 		'node:locked' => 'Esta entrada está bloqueada',
 		'node:locked-descendant' => 'Hay una entrada bloqueada debajo de esta.',
 		'node:new-entry' => 'Nueva entrada:',
+		'node:offline-with-draft' => 'La entrada tiene un borrador: publícalo o descártalo antes de retirar la entrada.',
 		'node:parent-not-string' => 'La entrada superior debe indicarse como una cadena uid',
 		'node:record-publication' => 'Un registro no se publica.',
 		'node:reserved-path' => 'La ruta de URL :path está reservada por el sistema; elige otra',

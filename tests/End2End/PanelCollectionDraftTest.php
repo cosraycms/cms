@@ -100,7 +100,7 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 		$this->assertFalse($this->hasDraft('bulk-release-pending'));
 	}
 
-	public function testBulkUnpublishKeepsTheWorkingCopy(): void
+	public function testBulkUnpublishMakesTheWorkingCopyMain(): void
 	{
 		$this->createPage('bulk-offline', 'Live', published: true, draftTitle: 'Pending');
 
@@ -111,8 +111,8 @@ final class PanelCollectionDraftTest extends End2EndTestCase
 			$response->getHeaderLine('Location'),
 		);
 		$this->assertFalse($this->published('bulk-offline'));
-		$this->assertSame('Live', $this->liveTitle('bulk-offline'));
-		$this->assertTrue($this->hasDraft('bulk-offline'));
+		$this->assertSame('Pending', $this->liveTitle('bulk-offline'));
+		$this->assertFalse($this->hasDraft('bulk-offline'));
 	}
 
 	/** @param list<string> $uids */

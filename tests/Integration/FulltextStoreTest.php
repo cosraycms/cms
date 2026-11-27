@@ -78,7 +78,7 @@ final class FulltextStoreTest extends FulltextTestCase
 		self::assertSame("Released\n\nNew prose", $this->source('fts-publish'));
 	}
 
-	public function testGoingOfflineKeepsTheLiveDocument(): void
+	public function testGoingOfflineIndexesTheWorkingCopyItMakesMain(): void
 	{
 		$this->page('fts-unpublish', 'Live');
 		$this->store->draft(
@@ -87,8 +87,8 @@ final class FulltextStoreTest extends FulltextTestCase
 			$this->languages,
 			Actor::system(),
 		);
-		$this->store->published($this->node('fts-unpublish'), false, Actor::system());
-		self::assertSame('Live', $this->source('fts-unpublish'));
+		$this->store->published($this->node('fts-unpublish'), false, $this->context->locales(), Actor::system());
+		self::assertSame('Pending', $this->source('fts-unpublish'));
 		self::assertFalse($this->sql('node', ['uid' => 'fts-unpublish'])->one()['published']);
 	}
 

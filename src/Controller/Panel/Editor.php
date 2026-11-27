@@ -534,7 +534,7 @@ final class Editor extends Panel
 		$message = null;
 
 		if ($published !== (bool) NodeFactory::meta($nodeObj, 'published')) {
-			$store->published($nodeObj, $published, $actor);
+			$store->published($nodeObj, $published, $context->locales(), $actor);
 
 			$routable = (bool) $this->types()->get($nodeObj::class, 'routable', false);
 

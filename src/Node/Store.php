@@ -130,7 +130,7 @@ class Store
 		$this->transaction(function () use ($node, $data, $locales, $actor, $nodeId, $cause): void {
 			$this->lock($data['uid']);
 			$at = $this->now();
-			$working = $this->holdsDrafts($node) ? $this->drafts->get($nodeId) : null;
+			$working = $this->keepsDrafts($node) ? $this->drafts->get($nodeId) : null;
 			$changes = $this->persist($node, $data, $actor->id, $locales);
 			$actions = $this->dropLeftover($node, $nodeId, $data['uid']);
 
@@ -143,7 +143,10 @@ class Store
 				$revision = $working !== null && $this->holdsState($nodeId, $working['revision'])
 					? $this->point($nodeId, $working['revision'])
 					: $this->revise($nodeId, $working['revision'] ?? $changes['revision'], $actor, $at);
-				$actions[] = ['action' => $this->holdsDrafts($node) ? 'applied' : 'saved', 'revision' => $revision];
+				$actions[] = [
+					'action' => $working !== null || $this->holdsDrafts($node) ? 'applied' : 'saved',
+					'revision' => $revision,
+				];
 			}
 
 			$this->record(
@@ -252,12 +255,19 @@ class Store
 	}
 
 	/**
-	 * Publishes the node or withdraws it, leaving its content and working copy alone.
+	 * Publishes the node or takes it offline. Publishing leaves its content
+	 * alone. Taking it offline first makes its working copy the main
+	 * version, since only a published node holds one; that write refuses a
+	 * locked node.
 	 *
-	 * @param array<string, mixed> $cause what the event records as the cause
+	 * @param array<string, mixed> $cause what the events record as the cause
 	 */
-	public function published(object $node, bool $published, Actor $actor, array $cause = []): void
+	public function published(object $node, bool $published, Locales $locales, Actor $actor, array $cause = []): void
 	{
+		if (!$published && $this->applyWorking($node, $locales, $actor, published: false, cause: $cause)) {
+			return;
+		}
+
 		$this->switch($node, $actor, published: $published, cause: $cause);
 	}
 
@@ -281,13 +291,24 @@ class Store
 		bool $publish = false,
 		array $cause = [],
 	): bool {
-		$draft = $this->holdsDrafts($node) ? $this->drafts->get($this->nodeId($node)) : null;
+		return $this->applyWorking(
+			$node,
+			$locales,
+			$actor,
+			$publish || (bool) Factory::meta($node, 'published'),
+			$cause,
+		);
+	}
+
+	/** @param array<string, mixed> $cause what the events record as the cause */
+	private function applyWorking(object $node, Locales $locales, Actor $actor, bool $published, array $cause): bool
+	{
+		$draft = $this->keepsDrafts($node) ? $this->drafts->get($this->nodeId($node)) : null;
 
 		if ($draft === null) {
 			return false;
 		}
 
-		$published = $publish || (bool) Factory::meta($node, 'published');
 		$this->apply($node, $this->workingData($node, $draft, published: $published), $locales, $actor, $cause);
 
 		return true;
@@ -303,22 +324,42 @@ class Store
 		$this->fulltext->validate($locales);
 		$data = $this->prepare($node, $data, $locales);
 
-		$this->transaction(function () use ($node, $data, $actor, $locales, $cause): void {
-			$this->lock($data['uid']);
-			$at = $this->now();
-			$changes = $this->persist($node, $data, $actor->id, $locales);
-			$actions = $this->dropLeftover($node, $changes['node'], $data['uid']);
+		$this->transaction(
+			function () use ($node, $data, $actor, $locales, $cause): void {
+				$this->lock($data['uid']);
 
-			if ($changes['edited']) {
-				$actions[] = [
-					'action' => 'saved',
-					'revision' => $this->revise($changes['node'], $changes['revision'], $actor, $at),
-					'data' => $cause,
-				];
-			}
+				// Only a published node holds a working copy, and this write has no say about its content.
+				if (
+					!(bool) ($data['published'] ?? false)
+					&& $this->holdsDrafts($node)
+					&& $this->drafts->get($this->nodeId($node)) !== null
+				) {
+					throw new HttpConflict(payload: ['message' => __('node:offline-with-draft')]);
+				}
 
-			$this->record($node, $changes['node'], $data['uid'], $actor, [...$actions, ...$changes['actions']], $at);
-		}, 'Error while saving: ');
+				$at = $this->now();
+				$changes = $this->persist($node, $data, $actor->id, $locales);
+				$actions = $this->dropLeftover($node, $changes['node'], $data['uid']);
+
+				if ($changes['edited']) {
+					$actions[] = [
+						'action' => 'saved',
+						'revision' => $this->revise($changes['node'], $changes['revision'], $actor, $at),
+						'data' => $cause,
+					];
+				}
+
+				$this->record(
+					$node,
+					$changes['node'],
+					$data['uid'],
+					$actor,
+					[...$actions, ...$changes['actions']],
+					$at,
+				);
+			},
+			'Error while saving: ',
+		);
 
 		return ['success' => true, 'uid' => $data['uid']];
 	}
@@ -337,7 +378,7 @@ class Store
 		array $cause = [],
 	): array {
 		if (!$this->holdsDrafts($node)) {
-			throw new RuntimeException('Only a stored node of a type with drafts can hold a working copy');
+			throw new RuntimeException('Only a published node of a type with drafts holds a working copy');
 		}
 
 		$data = $this->prepare($node, $data, $locales);
@@ -449,7 +490,7 @@ class Store
 	 */
 	private function dropLeftover(object $node, int $nodeId, string $uid): array
 	{
-		if ($this->holdsDrafts($node) || Factory::meta($node, 'draft') === null) {
+		if ($this->keepsDrafts($node) || Factory::meta($node, 'draft') === null) {
 			return [];
 		}
 
@@ -516,11 +557,18 @@ class Store
 	}
 
 	/**
-	 * Every stored node keeps its changes in a working copy until they are
-	 * applied, except one of a type without drafts, a record among them,
-	 * which is saved directly.
+	 * Whether the node keeps its changes in a working copy until they are
+	 * applied: a published node of a type with drafts. An unpublished one
+	 * has no visitors to keep changes from, so it is saved directly, as a
+	 * node of a type without drafts, a record among them, always is.
 	 */
 	public function holdsDrafts(object $node): bool
+	{
+		return $this->keepsDrafts($node) && (bool) Factory::meta($node, 'published');
+	}
+
+	/** Whether the node's type has drafts at all, whether the node holds one now or not. */
+	private function keepsDrafts(object $node): bool
 	{
 		return (bool) $this->types->get($node::class, 'drafts', true) && Factory::meta($node, 'deleted') === null;
 	}

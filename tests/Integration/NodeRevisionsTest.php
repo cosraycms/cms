@@ -118,7 +118,7 @@ final class NodeRevisionsTest extends IntegrationTestCase
 			$author,
 		);
 		$this->store->applyDraft($this->node('revisions-named'), $this->context->locales(), $publisher);
-		$this->store->published($this->node('revisions-named'), false, Actor::system());
+		$this->store->published($this->node('revisions-named'), false, $this->context->locales(), Actor::system());
 
 		$meta = $this->node('revisions-named', wrapped: true)->meta;
 

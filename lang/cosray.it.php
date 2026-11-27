@@ -481,6 +481,7 @@ return [
 		'node:locked' => 'Questo contenuto è bloccato',
 		'node:locked-descendant' => 'Un contenuto sottostante è bloccato.',
 		'node:new-entry' => 'Nuovo contenuto:',
+		'node:offline-with-draft' => 'Il contenuto ha una bozza: pubblicala o scartala prima di metterlo offline.',
 		'node:parent-not-string' => 'Il contenuto padre deve essere una stringa uid',
 		'node:record-publication' => 'Un record non viene pubblicato.',
 		'node:reserved-path' => 'Il percorso URL :path è riservato al sistema; sceglierne un altro',

@@ -76,9 +76,9 @@ final class Writer
 
 	/**
 	 * Brings the node online with its working copy, if it has one, as
-	 * applying and publishing in the editor does. Returns whether anything
-	 * changed: a published node without a working copy stays as it is.
-	 * It checks no permissions: each caller checks them for its user.
+	 * publishing in the editor does. Returns whether anything changed: a
+	 * published node without a working copy stays as it is. It checks no
+	 * permissions: each caller checks them for its user.
 	 *
 	 * @param array<string, mixed> $cause what the events record as the cause
 	 */
@@ -94,16 +94,18 @@ final class Writer
 			return false;
 		}
 
-		$this->store->published($node, true, $actor, $cause);
+		$this->store->published($node, true, $this->context->locales(), $actor, $cause);
 
 		return true;
 	}
 
 	/**
-	 * Takes the node offline and leaves its content and working copy alone.
-	 * Returns whether anything changed. It checks no permissions.
+	 * Takes the node offline. Its working copy, if it has one, becomes its
+	 * main version, since only a published node holds one; on a locked node
+	 * that write is refused. Returns whether anything changed. It checks no
+	 * permissions.
 	 *
-	 * @param array<string, mixed> $cause what the event records as the cause
+	 * @param array<string, mixed> $cause what the events record as the cause
 	 */
 	public function unpublish(string $uid, Actor $actor, array $cause = []): bool
 	{
@@ -113,7 +115,7 @@ final class Writer
 			return false;
 		}
 
-		$this->store->published($node, false, $actor, $cause);
+		$this->store->published($node, false, $this->context->locales(), $actor, $cause);
 
 		return true;
 	}

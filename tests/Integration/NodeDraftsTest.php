@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Cosray\Tests\Integration;
 
 use Celema\Core\Exception\HttpBadRequest;
+use Celema\Core\Exception\HttpConflict;
+use Celema\Quma\Environment;
 use Cosray\Actor;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Exception\RuntimeException;
 use Cosray\Field\Reference;
 use Cosray\Field\Services;
 use Cosray\Field\Text;
 use Cosray\Node\PathManager;
 use Cosray\Node\ReservedPaths;
 use Cosray\Node\Store;
+use Cosray\Node\Types;
 use Cosray\References\Rebuild;
 use Cosray\References\Usage;
 use Cosray\Tests\IntegrationTestCase;
@@ -28,6 +32,7 @@ final class NodeDraftsTest extends IntegrationTestCase
 	private Context $context;
 	private Cms $cms;
 	private Store $store;
+	private Types $types;
 	private int $typeId;
 
 	protected function setUp(): void
@@ -36,6 +41,7 @@ final class NodeDraftsTest extends IntegrationTestCase
 		$this->context = $this->createContext();
 		$services = Services::withDefaults();
 		$this->cms = new Cms($this->context, $services);
+		$this->types = $services->types;
 		$this->store = new Store(
 			$this->context->db,
 			new PathManager(ReservedPaths::fromConfig($this->context->config)),
@@ -288,7 +294,7 @@ final class NodeDraftsTest extends IntegrationTestCase
 		$this->assertSame('Changed', $this->draftTitle('drafts-hidden'));
 	}
 
-	public function testWithdrawingKeepsTheWorkingCopy(): void
+	public function testGoingOfflineMakesTheWorkingCopyMain(): void
 	{
 		$this->createPage('drafts-withdrawn', 'Main');
 		$this->store->draft(
@@ -298,53 +304,152 @@ final class NodeDraftsTest extends IntegrationTestCase
 			Actor::system(),
 		);
 
-		$this->store->published($this->node('drafts-withdrawn'), false, Actor::system());
+		$this->store->published($this->node('drafts-withdrawn'), false, $this->locales(), Actor::system());
 
 		$this->assertFalse((bool) $this->row('publications', 'drafts-withdrawn')['published']);
-		$this->assertSame('Main', $this->liveTitle('drafts-withdrawn'));
-		$this->assertSame('Pending', $this->draftTitle('drafts-withdrawn'));
+		$this->assertSame('Pending', $this->liveTitle('drafts-withdrawn'));
+		$this->assertFalse($this->hasDraft('drafts-withdrawn'));
 	}
 
-	public function testAnUnpublishedNodeKeepsItsChangesInAWorkingCopy(): void
+	public function testALockedNodeWithAWorkingCopyStaysOnline(): void
+	{
+		$this->createPage('drafts-locked-online', 'Main');
+		$this->store->draft(
+			$this->node('drafts-locked-online'),
+			$this->payload('drafts-locked-online', 'Pending'),
+			$this->locales(),
+			Actor::system(),
+		);
+		$this->db()->execute('UPDATE cms.nodes SET locked = true WHERE uid = :uid', [
+			'uid' => 'drafts-locked-online',
+		])->run();
+
+		$refused = false;
+
+		try {
+			$this->store->published($this->node('drafts-locked-online'), false, $this->locales(), Actor::system());
+		} catch (HttpBadRequest) {
+			$refused = true;
+		}
+
+		$this->assertTrue($refused);
+
+		$this->assertTrue((bool) $this->row('publications', 'drafts-locked-online')['published']);
+		$this->assertSame('Pending', $this->draftTitle('drafts-locked-online'));
+	}
+
+	public function testAnUnpublishedNodeHoldsNoWorkingCopy(): void
 	{
 		$this->createPage('drafts-unpublished', 'Created', published: false);
 
-		$this->store->draft(
+		$this->assertFalse($this->store->holdsDrafts($this->node('drafts-unpublished')));
+
+		$this->store->amend(
 			$this->node('drafts-unpublished'),
-			$this->payload('drafts-unpublished', 'Written'),
+			['title' => ['type' => Text::class, 'value' => ['en' => 'Written']]],
 			$this->locales(),
 			Actor::system(),
 		);
 
-		$this->assertSame('Created', $this->liveTitle('drafts-unpublished'));
-		$this->assertSame('Written', $this->draftTitle('drafts-unpublished'));
+		$this->assertSame('Written', $this->liveTitle('drafts-unpublished'));
+		$this->assertFalse($this->hasDraft('drafts-unpublished'));
+		$this->expectException(RuntimeException::class);
+		$this->store->draft(
+			$this->node('drafts-unpublished'),
+			$this->payload('drafts-unpublished', 'Drafted'),
+			$this->locales(),
+			Actor::system(),
+		);
 	}
 
-	public function testApplyingPublishesOnlyWhenAsked(): void
+	public function testAWorkingCopyLeftOnAnUnpublishedNodeIsAppliedAndPublishedOnlyWhenAsked(): void
 	{
-		$this->createPage('drafts-applied', 'Created', published: false);
+		$this->createPage('drafts-applied', 'Created');
 		$this->store->draft(
 			$this->node('drafts-applied'),
 			$this->payload('drafts-applied', 'First'),
 			$this->locales(),
 			Actor::system(),
 		);
+		// As nodes kept working copies while unpublished before.
+		$this->unpublishInPlace('drafts-applied');
 
-		$this->store->applyDraft($this->node('drafts-applied'), $this->locales(), Actor::system());
+		$this->assertTrue($this->store->applyDraft($this->node('drafts-applied'), $this->locales(), Actor::system()));
 
 		$this->assertSame('First', $this->liveTitle('drafts-applied'));
+		$this->assertFalse($this->hasDraft('drafts-applied'));
 		$this->assertFalse((bool) $this->row('publications', 'drafts-applied')['published']);
 
+		$this->store->published($this->node('drafts-applied'), true, $this->locales(), Actor::system());
 		$this->store->draft(
 			$this->node('drafts-applied'),
 			$this->payload('drafts-applied', 'Second'),
 			$this->locales(),
 			Actor::system(),
 		);
+		$this->unpublishInPlace('drafts-applied');
 		$this->store->applyDraft($this->node('drafts-applied'), $this->locales(), Actor::system(), publish: true);
 
 		$this->assertSame('Second', $this->liveTitle('drafts-applied'));
 		$this->assertTrue((bool) $this->row('publications', 'drafts-applied')['published']);
+	}
+
+	public function testTheMigrationAppliesTheWorkingCopiesOfUnpublishedNodes(): void
+	{
+		$this->createPage('drafts-migrated', 'Created');
+		$this->store->draft(
+			$this->node('drafts-migrated'),
+			$this->payload('drafts-migrated', 'Pending'),
+			$this->locales(),
+			Actor::system(),
+		);
+		$this->unpublishInPlace('drafts-migrated');
+		$this->createPage('drafts-online', 'Online');
+		$this->store->draft(
+			$this->node('drafts-online'),
+			$this->payload('drafts-online', 'Waiting'),
+			$this->locales(),
+			Actor::system(),
+		);
+		$class = 'Quma\\Migrations\\M261127_224809_ApplyUnpublishedDrafts\\Migration';
+
+		if (!class_exists($class)) {
+			require self::root() . '/db/migrations/update/261127-224809-apply-unpublished-drafts.php';
+		}
+
+		new $class($this->context, $this->cms, $this->types)->run(new Environment($this->conn()));
+
+		$this->assertSame('Pending', $this->liveTitle('drafts-migrated'));
+		$this->assertFalse($this->hasDraft('drafts-migrated'));
+		$this->assertFalse((bool) $this->row('publications', 'drafts-migrated')['published']);
+		$this->assertSame('Online', $this->liveTitle('drafts-online'));
+		$this->assertSame('Waiting', $this->draftTitle('drafts-online'));
+	}
+
+	public function testSavingAPublishedNodeOfflineIsRefusedWhileItHoldsAWorkingCopy(): void
+	{
+		$this->createPage('drafts-guarded', 'Main');
+		$this->store->draft(
+			$this->node('drafts-guarded'),
+			$this->payload('drafts-guarded', 'Pending'),
+			$this->locales(),
+			Actor::system(),
+		);
+		$payload = $this->payload('drafts-guarded', 'Main');
+		$payload['published'] = false;
+
+		$refused = false;
+
+		try {
+			$this->store->save($this->node('drafts-guarded'), $payload, $this->locales(), Actor::system());
+		} catch (HttpConflict) {
+			$refused = true;
+		}
+
+		$this->assertTrue($refused);
+
+		$this->assertTrue((bool) $this->row('publications', 'drafts-guarded')['published']);
+		$this->assertSame('Pending', $this->draftTitle('drafts-guarded'));
 	}
 
 	public function testApplyDraftReportsWhetherThereWasOne(): void
@@ -491,6 +596,14 @@ final class NodeDraftsTest extends IntegrationTestCase
 		return \Cosray\Node\Wrapper::unwrap($node);
 	}
 
+	private function unpublishInPlace(string $uid): void
+	{
+		$this->db()->execute(
+			'UPDATE cms.publications SET published = false WHERE node = (SELECT node FROM cms.nodes WHERE uid = :uid)',
+			['uid' => $uid],
+		)->run();
+	}
+
 	private function locales(): \Cosray\Locales
 	{
 		return $this->context->locales();
@@ -509,6 +622,16 @@ final class NodeDraftsTest extends IntegrationTestCase
 	}
 
 	/** @return array<string, mixed> */
+	private function hasDraft(string $uid): bool
+	{
+		return (
+			$this->db()->execute(
+				'SELECT 1 FROM cms.drafts d JOIN cms.nodes n ON n.node = d.node WHERE n.uid = :uid',
+				['uid' => $uid],
+			)->first() !== null
+		);
+	}
+
 	private function draft(string $uid): array
 	{
 		$row = $this->db()->execute(

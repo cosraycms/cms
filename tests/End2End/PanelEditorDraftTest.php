@@ -159,7 +159,7 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		);
 	}
 
-	public function testThePublicationSwitchActsAtOnceAndKeepsTheWorkingCopy(): void
+	public function testTakingANodeOfflineMakesItsWorkingCopyMain(): void
 	{
 		$this->createPage('draft-withdrawn', 'Main', published: true);
 		$this->save('draft-withdrawn', ['content' => ['title' => ['value' => ['en' => 'Pending']]]]);
@@ -169,15 +169,8 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertResponseOk($response);
 		$this->assertStringContainsString('data-toast="success"', $this->getHtmlResponse($response));
 		$this->assertFalse((bool) $this->nodeRow('draft-withdrawn')['published']);
-		$this->assertSame('Main', $this->liveTitle('draft-withdrawn'));
-		$this->assertSame('Pending', $this->draftTitle('draft-withdrawn'));
-
-		// Published again, visitors get the main version while the draft waits.
-		$response = $this->visibility('draft-withdrawn', ['published' => '1', 'listed' => '1']);
-
-		$this->assertStringContainsString('data-toast="info"', $this->getHtmlResponse($response));
-		$this->assertTrue((bool) $this->nodeRow('draft-withdrawn')['published']);
-		$this->assertSame('Pending', $this->draftTitle('draft-withdrawn'));
+		$this->assertSame('Pending', $this->liveTitle('draft-withdrawn'));
+		$this->assertFalse($this->hasDraft('draft-withdrawn'));
 	}
 
 	public function testTheHeadsPublishButtonPublishesTheMainVersion(): void
@@ -224,14 +217,14 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		);
 	}
 
-	public function testAnUnpublishedNodeKeepsItsChangesInAWorkingCopy(): void
+	public function testAnUnpublishedNodeSavesItsMainVersion(): void
 	{
 		$this->createPage('draft-unpublished', 'Created', published: false);
 
 		$this->save('draft-unpublished', ['content' => ['title' => ['value' => ['en' => 'Written']]]]);
 
-		$this->assertSame('Created', $this->liveTitle('draft-unpublished'));
-		$this->assertSame('Written', $this->draftTitle('draft-unpublished'));
+		$this->assertSame('Written', $this->liveTitle('draft-unpublished'));
+		$this->assertFalse($this->hasDraft('draft-unpublished'));
 	}
 
 	public function testANodeWithoutATemplateHoldsAWorkingCopyToo(): void
@@ -464,6 +457,11 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertNotNull($row);
 
 		return json_decode((string) $row['content'], true);
+	}
+
+	private function hasDraft(string $uid): bool
+	{
+		return $this->draftRow($uid) !== null;
 	}
 
 	private function draftTitle(string $uid): string

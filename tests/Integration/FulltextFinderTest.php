@@ -85,7 +85,7 @@ final class FulltextFinderTest extends FulltextTestCase
 		$this->page('fts-unpublished', 'Needle');
 		$this->page('fts-deleted', 'Needle');
 		$this->store->hide($this->node('fts-hidden'), true, Actor::system());
-		$this->store->published($this->node('fts-unpublished'), false, Actor::system());
+		$this->store->published($this->node('fts-unpublished'), false, $this->context->locales(), Actor::system());
 		// Leave a stale derived row to test the query boundary independently of synchronization.
 		$this->sql('deleted', ['uid' => 'fts-deleted'])->run();
 		$this->writer->create(
