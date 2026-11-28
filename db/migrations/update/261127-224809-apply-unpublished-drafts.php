@@ -61,7 +61,6 @@ final class Migration implements Contract\Migration
 			echo 'Kept the draft of ' . count($kept) . " unpublished nodes:\n  " . implode("\n  ", $kept) . "\n";
 		}
 	}
-
 }
 
 return Migration::class;

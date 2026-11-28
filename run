@@ -6,6 +6,8 @@ require __DIR__ . '/vendor/autoload.php';
 
 use Celema\Console\Runner;
 use Celema\Container\Container;
+use Celema\Core\Factory\Factory;
+use Celema\Core\Factory\Nyholm;
 use Celema\Quma\Commands as QumaCommands;
 use Celema\Quma\Connection;
 use Celema\Quma\Delimiters;
@@ -18,9 +20,13 @@ use Cosray\Block\Registry as BlockRegistry;
 use Cosray\Commands\RecreateDb;
 use Cosray\Commands\References;
 use Cosray\Config;
+use Cosray\Field\Schema\Registry as FieldSchemas;
+use Cosray\Field\Services;
 use Cosray\I18n\SchemaScanner;
+use Cosray\Locales;
 use Cosray\Migration\Schemas;
 use Cosray\MigrationFactory;
+use Cosray\Node\Types;
 use Cosray\Plugin\Namespaces;
 
 $env = static function (string $key, string $default): string {
@@ -38,6 +44,16 @@ $dsn = "pgsql:host={$host};dbname={$database};user={$username};password={$passwo
 $config = new Config(__DIR__, ['db.dsn' => $dsn]);
 $container = new Container();
 $container->add($config::class, $config);
+
+// Update migrations written in PHP get a console command's services; without
+// a site, these are the default node types and a single locale.
+$locales = new Locales();
+$locales->add('en', title: 'English');
+$types = new Types();
+$container->add(Factory::class, new Nyholm());
+$container->add(Locales::class, $locales);
+$container->add(Types::class, $types);
+$container->add(Services::class, new Services(FieldSchemas::withDefaults(), $types));
 
 // The namespaces match Bootstrap's, as sites and the seed record update
 // migrations as `cms:<file>`; `db:add-migration` writes into the first one.
