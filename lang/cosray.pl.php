@@ -253,7 +253,6 @@ return [
 		'editor:tab-status' => 'Status',
 		'editor:type' => 'Typ',
 		'editor:unlisted-done' => 'Nie jest już wyświetlane na listach',
-		'editor:unsaved-changes' => 'Niezapisane zmiany',
 		'field:add' => 'Dodaj',
 		'field:add-block' => 'Dodaj blok',
 		'field:add-block-here' => 'Dodaj blok tutaj',

@@ -79,7 +79,7 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 						<span class="cms-stage-mark" data-stage="mine" data-state="present"><?= \Cosray\Panel\Icon::render(
 							\Cosray\Panel\NodeStatus::icon('mine'),
 						) ?></span>
-						<?= escape(__('editor:unsaved-changes')) ?>
+						<?= escape(__('status:mine')) ?>
 					</span>
 				<?php endif ?>
 			</div>

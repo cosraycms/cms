@@ -49,7 +49,7 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 					<span class="cms-stage-mark" data-stage="mine" data-state="present"><?= \Cosray\Panel\Icon::render(
 						\Cosray\Panel\NodeStatus::icon('mine'),
 					) ?></span>
-					<?= escape(__('editor:unsaved-changes')) ?>
+					<?= escape(__('status:mine')) ?>
 				</span>
 			</div>
 		</div>

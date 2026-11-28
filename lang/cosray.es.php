@@ -239,7 +239,6 @@ return [
 		'editor:tab-status' => 'Estado',
 		'editor:type' => 'Tipo',
 		'editor:unlisted-done' => 'Ya no se muestra en los listados',
-		'editor:unsaved-changes' => 'Cambios sin guardar',
 		'field:add' => 'Añadir',
 		'field:add-block' => 'Añadir bloque',
 		'field:add-block-here' => 'Añadir un bloque aquí',

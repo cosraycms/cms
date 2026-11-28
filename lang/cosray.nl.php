@@ -242,7 +242,6 @@ return [
 		'editor:tab-status' => 'Status',
 		'editor:type' => 'Type',
 		'editor:unlisted-done' => 'Wordt niet meer in overzichten getoond',
-		'editor:unsaved-changes' => 'Niet-opgeslagen wijzigingen',
 		'field:add' => 'Toevoegen',
 		'field:add-block' => 'Blok toevoegen',
 		'field:add-block-here' => 'Blok hier invoegen',

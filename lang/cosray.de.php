@@ -242,7 +242,6 @@ return [
 		'editor:tab-status' => 'Status',
 		'editor:type' => 'Typ',
 		'editor:unlisted-done' => 'Wird in Listen nicht mehr angezeigt',
-		'editor:unsaved-changes' => 'Ungespeicherte Änderungen',
 		'field:add' => 'Hinzufügen',
 		'field:add-block' => 'Block hinzufügen',
 		'field:add-block-here' => 'Block hier einfügen',

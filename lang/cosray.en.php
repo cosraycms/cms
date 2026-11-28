@@ -239,7 +239,6 @@ return [
 		'editor:tab-status' => 'Status',
 		'editor:type' => 'Type',
 		'editor:unlisted-done' => 'No longer shown in listings',
-		'editor:unsaved-changes' => 'Unsaved changes',
 		'field:add' => 'Add',
 		'field:add-block' => 'Add block',
 		'field:add-block-here' => 'Add block here',
