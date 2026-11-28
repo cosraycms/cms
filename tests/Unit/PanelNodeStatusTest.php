@@ -6,6 +6,8 @@ namespace Cosray\Tests\Unit;
 
 use Cosray\Panel\NodeStatus;
 use Cosray\Tests\TestCase;
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -111,7 +113,20 @@ final class PanelNodeStatusTest extends TestCase
 		$this->assertFalse($status->draft, 'a working copy left over is not shown');
 		$this->assertSame('present', $status->mine);
 		$this->assertSame('status:offline', $stages[0]['name']);
-		$this->assertSame('status:version-by', $stages[0]['text']);
+		$this->assertSame(self::CHANGED . ' · Ada', $stages[0]['text']);
+	}
+
+	public function testTimesAreAsShortAsTheyStayClear(): void
+	{
+		$berlin = new DateTimeZone('Europe/Berlin');
+		$date = NodeStatus::dates('de', $berlin, new DateTimeImmutable('2026-11-28 20:10', $berlin));
+
+		$this->assertSame('heute, 19:46', $date('2026-11-28 18:46:00+00', true));
+		$this->assertSame('gestern, 08:00', $date('2026-11-27 07:00:00+00', true));
+		$this->assertSame('26.11., 12:02', $date('2026-11-26 11:02:00+00', true));
+		$this->assertSame('26.11.2025, 12:02', $date('2025-11-26 11:02:00+00', true));
+		$this->assertSame('26.11.', $date('2026-11-26 11:02:00+00', false));
+		$this->assertSame('', $date('not a time', true));
 	}
 
 	public function testTheSentenceNamesEveryStage(): void

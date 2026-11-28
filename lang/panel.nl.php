@@ -167,7 +167,7 @@ return [
 		'status:mine-conflict' => 'Conflict: gebaseerd op een oudere versie',
 		'status:mine-error' => 'niet bewaard – controleer de verbinding',
 		'status:mine-none' => 'geen openstaande wijzigingen',
-		'status:mine-present' => 'automatisch bewaard om :time',
+		'status:mine-present' => 'bewaard :time · alleen voor mij',
 		'status:mine-saving' => 'wordt bewaard …',
 		'upload:allowed-extensions' => 'Toegestane bestandsextensies:',
 		'upload:choose-file' => 'upload een bestand vanaf dit apparaat',

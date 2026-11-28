@@ -602,10 +602,7 @@ final class Editor extends Panel
 			autosave: $autosave === null ? null : ['changed' => $autosave['changed'], 'base' => $autosave['base']],
 			revision: is_int($data['revision'] ?? null) ? $data['revision'] : null,
 		);
-		$dates = fn(string $value, bool $time): string => (
-			$this->displayDate($value, $time ? IntlDateFormatter::SHORT : IntlDateFormatter::NONE) ?? ''
-		);
-		$stages = $status->stages($dates);
+		$stages = $status->stages(NodeStatus::dates($this->formatLocale(), $this->timezone()));
 		$editor = match (true) {
 			$draft === null => is_string($data['applier'] ?? null) ? $data['applier'] : null,
 			is_string($draft['editorName'] ?? null) => $draft['editorName'],

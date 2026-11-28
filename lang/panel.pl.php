@@ -184,7 +184,7 @@ return [
 		'status:mine-conflict' => 'Konflikt: oparte na starszej wersji',
 		'status:mine-error' => 'nie zachowano – sprawdź połączenie',
 		'status:mine-none' => 'brak oczekujących zmian',
-		'status:mine-present' => 'zachowano automatycznie o :time',
+		'status:mine-present' => 'zachowano :time · tylko dla mnie',
 		'status:mine-saving' => 'zachowywanie …',
 		'upload:allowed-extensions' => 'Dozwolone rozszerzenia plików:',
 		'upload:choose-file' => 'prześlij plik z urządzenia',

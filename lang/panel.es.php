@@ -173,7 +173,7 @@ return [
 		'status:mine-conflict' => 'Conflicto: se basa en una versión anterior',
 		'status:mine-error' => 'no guardado: comprueba la conexión',
 		'status:mine-none' => 'sin cambios pendientes',
-		'status:mine-present' => 'guardado automáticamente a las :time',
+		'status:mine-present' => 'guardado :time · solo para mí',
 		'status:mine-saving' => 'guardando …',
 		'upload:allowed-extensions' => 'Extensiones de archivo permitidas:',
 		'upload:choose-file' => 'subir un archivo desde el dispositivo',

@@ -167,7 +167,7 @@ return [
 		'status:mine-conflict' => 'Conflito: baseia-se numa versão anterior',
 		'status:mine-error' => 'não guardado – verifique a ligação',
 		'status:mine-none' => 'sem alterações pendentes',
-		'status:mine-present' => 'guardado automaticamente às :time',
+		'status:mine-present' => 'guardado :time · só para mim',
 		'status:mine-saving' => 'a guardar …',
 		'upload:allowed-extensions' => 'Extensões de ficheiro permitidas:',
 		'upload:choose-file' => 'carregar um ficheiro do dispositivo',

@@ -164,7 +164,7 @@ return [
 		'status:mine-conflict' => 'Conflict: based on an older version',
 		'status:mine-error' => 'not kept – check the connection',
 		'status:mine-none' => 'no pending changes',
-		'status:mine-present' => 'kept automatically at :time',
+		'status:mine-present' => 'kept :time · only for me',
 		'status:mine-saving' => 'keeping …',
 		'upload:allowed-extensions' => 'Allowed file extensions:',
 		'upload:choose-file' => 'upload a file from your device',

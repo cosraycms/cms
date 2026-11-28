@@ -6,10 +6,11 @@ use Cosray\Panel\NodeStatus;
 use function Cosray\escape;
 
 // The inspector's status tab: the node's marks as in the editor head, top to
-// bottom and joined by a line, each with what it holds, the notes sites and
-// plugins add below the status, and what changes the node's visibility at
-// once. The unsaved mark stays in the markup while there are none, as
-// status.js shows it between saves. The controls below belong to the editor's
+// bottom and joined by a line, each with its name over when and by whom and
+// a quiet discard beside it, the notes sites and plugins add below the
+// status, and what changes the node's visibility at once.
+// The unsaved mark stays in the markup while there are none, as status.js
+// shows it between saves. The controls below belong to the editor's
 // visibility form, outside the editor form, and act at once;
 // data-editor-state keeps the listing switch from marking the editor as
 // edited. Rendered with the editor and again, out of band, after every save
@@ -43,49 +44,53 @@ $drafted = $draft && isset($stages['draft']);
 	<ol class="cms-status-summary-marks">
 		<li class="cms-status-summary-item" data-stage="<?= escape((string) $main['key']) ?>" data-state="<?= escape((string) $main['state']) ?>">
 			<?= $mark((string) $main['key'], (string) $main['state']) ?>
-			<div class="cms-status-summary-body">
-				<p class="cms-status-summary-text"><strong><?= escape((string) $main['name']) ?></strong> · <?= escape((string) $main['text']) ?></p>
-				<?= $drafted ? '' : $notes ?>
-			</div>
+			<p class="cms-status-summary-body">
+				<span class="cms-status-summary-name"><?= escape((string) $main['name']) ?></span>
+				<span class="cms-status-summary-meta"><?= escape((string) $main['text']) ?></span>
+			</p>
+			<?= $drafted ? '' : $notes ?>
 		</li>
 		<?php if ($drafted): ?>
 			<li class="cms-status-summary-item" data-stage="draft" data-state="present">
 				<?= $mark('draft', 'present') ?>
-				<div class="cms-status-summary-body">
-					<p class="cms-status-summary-text"><strong><?= escape((string) $stages['draft']['name']) ?></strong> · <?= escape((string) $stages['draft']['text']) ?></p>
-					<p class="cms-status-summary-actions">
-						<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-draft">
-							<?= escape(__('status:discard-draft')) ?>
-						</button>
-					</p>
-					<?= $notes ?>
-				</div>
+				<p class="cms-status-summary-body">
+					<span class="cms-status-summary-name"><?= escape((string) $stages['draft']['name']) ?></span>
+					<span class="cms-status-summary-meta"><?= escape((string) $stages['draft']['text']) ?></span>
+				</p>
+				<button
+					type="button"
+					class="cms-status-summary-discard"
+					popovertarget="editor-discard-draft"
+					aria-label="<?= escape(__('status:discard-draft')) ?>">
+					<?= escape(__('status:discard')) ?>
+				</button>
+				<?= $notes ?>
 			</li>
 		<?php endif ?>
 		<li class="cms-status-summary-item cms-status-summary-mine" data-stage="mine" data-state="<?= escape($mine) ?>" <?= $mine === 'none' ? 'hidden' : '' ?>>
 			<?= $mark('mine', $mine) ?>
-			<div class="cms-status-summary-body">
-				<p class="cms-status-summary-text">
-					<strong><?= escape(__('status:mine')) ?></strong>
-					· <span data-stage-text><?= escape((string) $mineStage['text']) ?></span>
-				</p>
-				<?php if ($autosave): ?>
-					<p class="cms-status-summary-actions">
-						<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-mine">
-							<?= escape(__('status:discard-mine')) ?>
-						</button>
-					</p>
-				<?php endif ?>
-				<?php if ($conflict !== null): ?>
-					<div class="cms-status-summary-notice">
-						<?= Icon::render('exclamation-triangle') ?>
-						<p><?= escape(__('editor:conflict-help', [
-							'editor' => $conflict['editor'] !== '' ? $conflict['editor'] : __('editor:conflict-someone'),
-							'time' => $conflict['time'],
-						])) ?></p>
-					</div>
-				<?php endif ?>
-			</div>
+			<p class="cms-status-summary-body">
+				<span class="cms-status-summary-name"><?= escape(__('status:mine')) ?></span>
+				<span class="cms-status-summary-meta" data-stage-text><?= escape((string) $mineStage['text']) ?></span>
+			</p>
+			<?php if ($autosave): ?>
+				<button
+					type="button"
+					class="cms-status-summary-discard"
+					popovertarget="editor-discard-mine"
+					aria-label="<?= escape(__('status:discard-mine')) ?>">
+					<?= escape(__('status:discard')) ?>
+				</button>
+			<?php endif ?>
+			<?php if ($conflict !== null): ?>
+				<div class="cms-status-summary-notice">
+					<?= Icon::render('exclamation-triangle') ?>
+					<p><?= escape(__('editor:conflict-help', [
+						'editor' => $conflict['editor'] !== '' ? $conflict['editor'] : __('editor:conflict-someone'),
+						'time' => $conflict['time'],
+					])) ?></p>
+				</div>
+			<?php endif ?>
 		</li>
 	</ol>
 	<?php if ($autosave): ?>

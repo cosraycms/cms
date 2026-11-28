@@ -8,6 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use IntlDateFormatter;
+use IntlDatePatternGenerator;
 use Throwable;
 
 /**
@@ -105,7 +106,7 @@ final readonly class NodeStatus
 	 */
 	public function stages(Closure $date): array
 	{
-		$version = self::by('status:version-at', 'status:version-by', $date($this->edited, true), $this->editor);
+		$version = self::meta($date($this->edited, true), $this->editor);
 		$stages = [[
 			'key' => $this->publication ? 'main' : 'saved',
 			'state' => $this->main,
@@ -123,7 +124,7 @@ final readonly class NodeStatus
 				'state' => $this->draft ? 'present' : 'none',
 				'name' => __('status:draft'),
 				'text' => $this->draft
-					? self::by('status:saved-at', 'status:saved-by', $date($this->saved ?? '', true), $this->savedBy)
+					? self::meta($date($this->saved ?? '', true), $this->savedBy)
 					: __('status:draft-none'),
 			];
 		}
@@ -142,37 +143,57 @@ final readonly class NodeStatus
 		return $stages;
 	}
 
-	private static function by(string $at, string $by, string $date, ?string $editor): string
+	/** When and by whom: the line below a mark's name. */
+	private static function meta(string $date, ?string $editor): string
 	{
-		return (
-			$editor !== null && $editor !== ''
-				? __($by, ['date' => $date, 'editor' => $editor])
-				: __($at, ['date' => $date])
-		);
+		return $editor !== null && $editor !== '' ? "{$date} · {$editor}" : $date;
 	}
 
 	/**
-	 * Formats stored times for stages(), in a locale and time zone.
+	 * Formats a stored time for the marks as short as it stays clear: today
+	 * and yesterday by name, a day of this year without the year.
 	 *
-	 * @return Closure(string, bool): string
+	 * @return Closure(string, bool): string with the time of day or not
 	 */
-	public static function dates(string $locale, DateTimeZone $timezone): Closure
+	public static function dates(string $locale, DateTimeZone $timezone, ?DateTimeImmutable $now = null): Closure
 	{
-		return static function (string $value, bool $time) use ($locale, $timezone): string {
+		return static function (string $value, bool $time) use ($locale, $timezone, $now): string {
 			try {
-				$date = new DateTimeImmutable($value, $timezone);
+				$date = new DateTimeImmutable($value, $timezone)->setTimezone($timezone);
 			} catch (Throwable) {
 				return '';
 			}
 
-			$formatted = new IntlDateFormatter(
+			$today = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone)->setTime(0, 0);
+			$day = $date->setTime(0, 0);
+			$stamp = $date->getTimestamp();
+			$formatter = static fn(
+				int $dateType,
+				int $timeType,
+				?string $pattern = null,
+			): string => (string) new IntlDateFormatter(
 				$locale,
-				IntlDateFormatter::MEDIUM,
-				$time ? IntlDateFormatter::SHORT : IntlDateFormatter::NONE,
+				$dateType,
+				$timeType,
 				$timezone,
-			)->format($date->getTimestamp());
+				null,
+				$pattern,
+			)->format($stamp);
+			$clock = $time ? ', ' . $formatter(IntlDateFormatter::NONE, IntlDateFormatter::SHORT) : '';
 
-			return $formatted === false ? '' : $formatted;
+			if ($day == $today || $day == $today->modify('-1 day')) {
+				return $formatter(IntlDateFormatter::RELATIVE_MEDIUM, IntlDateFormatter::NONE) . $clock;
+			}
+
+			if ($day->format('Y') === $today->format('Y')) {
+				$pattern = IntlDatePatternGenerator::create($locale)?->getBestPattern('ddMM');
+
+				if (is_string($pattern)) {
+					return $formatter(IntlDateFormatter::NONE, IntlDateFormatter::NONE, $pattern) . $clock;
+				}
+			}
+
+			return $formatter(IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE) . $clock;
 		};
 	}
 

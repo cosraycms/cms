@@ -39,16 +39,28 @@ function text(state) {
 		case 'conflict':
 			return __('status:mine-conflict');
 		case 'present':
-			return __('status:mine-present', {
-				time: new Date().toLocaleTimeString(document.documentElement.lang || undefined, {
-					hour: '2-digit',
-					minute: '2-digit',
-					timeZone: document.documentElement.dataset.timezone || undefined,
-				}),
-			});
+			return __('status:mine-present', { time: now() });
 		default:
 			return __('status:mine-none');
 	}
+}
+
+/**
+ * The time of day after the word for today, as the server writes a time of
+ * today in the status: "heute, 20:05".
+ *
+ * @returns {string}
+ */
+function now() {
+	const lang = document.documentElement.lang || undefined;
+	const today = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'day');
+	const time = new Date().toLocaleTimeString(lang, {
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: document.documentElement.dataset.timezone || undefined,
+	});
+
+	return `${today}, ${time}`;
 }
 
 /**

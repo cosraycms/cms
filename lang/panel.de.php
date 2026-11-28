@@ -173,7 +173,7 @@ return [
 		'status:mine-conflict' => 'Konflikt: beruht auf einer älteren Version',
 		'status:mine-error' => 'nicht gesichert – Verbindung prüfen',
 		'status:mine-none' => 'keine offenen Änderungen',
-		'status:mine-present' => 'automatisch gesichert um :time',
+		'status:mine-present' => 'gesichert :time · nur für mich',
 		'status:mine-saving' => 'wird gesichert …',
 		'upload:allowed-extensions' => 'Erlaubte Dateiendungen:',
 		'upload:choose-file' => 'Datei vom Gerät hochladen',

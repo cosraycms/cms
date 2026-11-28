@@ -405,11 +405,12 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 }
 
-/* The inspector's status tab: the head's marks top to bottom, each joined
-   to the next shown one by a line that keeps clear of the rings, and the
-   controls that change the visibility at once. */
+/* The inspector's status tab: the head's marks top to bottom at the head's
+   size, each joined to the next shown one by a line that keeps clear of the
+   rings, its name over when and by whom, and the controls that change the
+   visibility at once. */
 .cms-status-summary {
-	--size: 1.75rem;
+	--size: var(--cms-stage-mark-size);
 	display: flex;
 	flex-direction: column;
 	gap: var(--cms-space-3);
@@ -437,10 +438,10 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	& .cms-status-summary-item {
 		position: relative;
 		display: grid;
-		grid-template-columns: var(--size) minmax(0, 1fr);
+		grid-template-columns: var(--size) minmax(0, 1fr) auto;
 		align-items: start;
-		column-gap: var(--cms-space-3);
-		padding-bottom: calc(var(--cms-space-3) + 2 * var(--reach));
+		column-gap: var(--cms-space-2-5);
+		padding-bottom: calc(var(--cms-space-2-5) + 2 * var(--reach));
 
 		&[hidden] {
 			display: none;
@@ -468,31 +469,38 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	& .cms-status-summary-body {
 		display: flex;
 		flex-direction: column;
-		gap: var(--cms-space-2);
 		min-width: 0;
+		margin: 0;
 	}
 
-	/* Its first line is centred on the mark. */
-	& .cms-status-summary-text {
-		margin: 0;
-		padding-block: calc((var(--size) - 1.4em) / 2);
+	/* One line, as tall as the mark it stands beside. */
+	& .cms-status-summary-name {
 		font-size: var(--cms-font-size-sm);
-		line-height: 1.4;
+		font-weight: 600;
+		line-height: var(--size);
+	}
+
+	& .cms-status-summary-meta {
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+		line-height: 1rem;
 	}
 
 	& .cms-status-summary-mine:is([data-state='conflict'], [data-state='error']) [data-stage-text] {
 		color: var(--cms-color-danger-text);
 	}
 
+	/* Below the name and the meta, past the mark. */
+	& :is(.cms-status-summary-note, .cms-status-summary-notice) {
+		grid-column: 2 / -1;
+		margin-top: var(--cms-space-2);
+	}
+
 	& .cms-status-summary-note {
-		margin: 0;
+		margin-bottom: 0;
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
 		line-height: 1.4;
-	}
-
-	& .cms-status-summary-actions {
-		margin: 0;
 	}
 
 	& .cms-status-summary-notice {
@@ -518,20 +526,23 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 
 	& .cms-status-summary-discard {
-		padding: 0 var(--cms-space-1-5);
-		border: 1px solid var(--cms-color-danger-border-soft);
+		padding: 0 var(--cms-space-0-5);
+		border: 0;
 		border-radius: var(--cms-radius-sm);
-		background: transparent;
-		color: var(--cms-color-danger-text);
+		background: none;
+		color: var(--cms-color-text-muted);
 		font: inherit;
-		font-size: 0.6875rem;
-		font-weight: 500;
-		line-height: 1.125rem;
+		font-size: var(--cms-font-size-xs);
+		line-height: var(--size);
+		text-decoration: underline;
+		text-decoration-color: var(--cms-color-stage-empty);
+		text-underline-offset: 0.1875rem;
 		white-space: nowrap;
 		cursor: pointer;
 
 		&:hover {
-			background: color-mix(in oklab, var(--cms-color-danger), transparent 92%);
+			color: var(--cms-color-danger-text);
+			text-decoration-color: currentcolor;
 		}
 
 		&:focus-visible {
