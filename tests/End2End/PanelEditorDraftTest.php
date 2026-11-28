@@ -395,7 +395,10 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertHtmlNodeExists($this->stage('main', 'unpublished'), $editor);
 		$this->assertHtmlNodeMissing("//*[@id='editor-status-dots']/*[@data-stage='draft']", $editor);
 		$this->assertHtmlNodeExists('//*[@id="editor-actions"]//button[@data-publish]', $editor);
-		$this->assertHtmlNodeExists('//*[@class="cms-inspector-title"][normalize-space()="Offline"]', $editor);
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-status-panel"]//*[@class="cms-status-summary-name"][normalize-space()="Offline"]',
+			$editor,
+		);
 
 		$saved = $this->save('draft-setting', ['content' => ['title' => ['value' => ['zxx' => 'Edited']]]]);
 

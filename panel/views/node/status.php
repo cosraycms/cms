@@ -7,11 +7,11 @@ use function Cosray\escape;
 
 // The inspector's status tab: the node's marks as in the editor head, top to
 // bottom and joined by a line, each with its name over when and by whom and
-// a quiet discard beside it, the notes sites and plugins add below the
-// status, and what changes the node's visibility at once.
+// a quiet action beside it (taking the node offline, discarding), the notes
+// sites and plugins add below the status, and the listing switch.
 // The unsaved mark stays in the markup while there are none, as status.js
-// shows it between saves. The controls below belong to the editor's
-// visibility form, outside the editor form, and act at once;
+// shows it between saves. Taking offline and the listing switch belong to
+// the editor's visibility form, outside the editor form, and act at once;
 // data-editor-state keeps the listing switch from marking the editor as
 // edited. Rendered with the editor and again, out of band, after every save
 // and switch.
@@ -48,6 +48,15 @@ $drafted = $draft && isset($stages['draft']);
 				<span class="cms-status-summary-name"><?= escape((string) $main['name']) ?></span>
 				<span class="cms-status-summary-meta"><?= escape((string) $main['text']) ?></span>
 			</p>
+			<?php if ($published): ?>
+				<button
+					class="cms-status-summary-action"
+					<?= $draft
+						? 'type="button" popovertarget="editor-offline-confirm"'
+						: 'type="submit" form="node-editor-visibility" name="offline" value="1"' ?>>
+					<?= escape(__($draft ? 'editor:offline-ask' : 'editor:offline')) ?>
+				</button>
+			<?php endif ?>
 			<?= $drafted ? '' : $notes ?>
 		</li>
 		<?php if ($drafted): ?>
@@ -59,7 +68,7 @@ $drafted = $draft && isset($stages['draft']);
 				</p>
 				<button
 					type="button"
-					class="cms-status-summary-discard"
+					class="cms-status-summary-action"
 					popovertarget="editor-discard-draft"
 					aria-label="<?= escape(__('status:discard-draft')) ?>">
 					<?= escape(__('status:discard')) ?>
@@ -76,7 +85,7 @@ $drafted = $draft && isset($stages['draft']);
 			<?php if ($autosave): ?>
 				<button
 					type="button"
-					class="cms-status-summary-discard"
+					class="cms-status-summary-action"
 					popovertarget="editor-discard-mine"
 					aria-label="<?= escape(__('status:discard-mine')) ?>">
 					<?= escape(__('status:discard')) ?>
@@ -99,43 +108,22 @@ $drafted = $draft && isset($stages['draft']);
 		</p>
 	<?php endif ?>
 	<?php if ($visibility !== null): ?>
-		<div class="cms-status-summary-visibility">
-			<div class="cms-status-summary-bar">
-				<h3 class="cms-status-summary-heading"><?= escape(__('status:visibility')) ?></h3>
-				<span class="cms-status-summary-instant"><?= Icon::render('lightning') ?><?= escape(__('status:instant')) ?></span>
-			</div>
-			<div class="cms-inspector-toggle">
-				<span class="cms-inspector-copy">
-					<span class="cms-inspector-title"><?= escape(__($published ? 'status:online' : 'status:offline')) ?></span>
-					<span class="cms-inspector-help"><?= escape(__($published ? 'status:online-help' : 'status:offline-help')) ?></span>
-				</span>
-				<?php if ($published): ?>
-					<button
-						class="cms-button cms-button-secondary cms-button-small"
-						<?= $draft
-							? 'type="button" popovertarget="editor-offline-confirm"'
-							: 'type="submit" form="node-editor-visibility" name="offline" value="1"' ?>>
-						<?= escape(__($draft ? 'editor:offline-ask' : 'editor:offline')) ?>
-					</button>
-				<?php endif ?>
-			</div>
-			<label class="cms-inspector-toggle">
-				<span class="cms-inspector-copy">
-					<span class="cms-inspector-title" id="editor-listed-title"><?= escape(__('editor:listed-label')) ?></span>
-					<span class="cms-inspector-help" id="editor-listed-help"><?= escape(__('editor:listed-help')) ?></span>
-				</span>
-				<input
-					type="checkbox"
-					role="switch"
-					class="cms-switch"
-					aria-labelledby="editor-listed-title"
-					aria-describedby="editor-listed-help"
-					form="node-editor-visibility"
-					name="listed"
-					value="1"
-					data-editor-state
-					<?= $visibility['hidden'] ? '' : 'checked' ?> />
-			</label>
-		</div>
+		<label class="cms-inspector-toggle cms-status-summary-listed">
+			<span class="cms-inspector-copy">
+				<span class="cms-inspector-title" id="editor-listed-title"><?= escape(__('editor:listed-label')) ?></span>
+				<span class="cms-inspector-help" id="editor-listed-help"><?= escape(__('editor:listed-help')) ?></span>
+			</span>
+			<input
+				type="checkbox"
+				role="switch"
+				class="cms-switch"
+				aria-labelledby="editor-listed-title"
+				aria-describedby="editor-listed-help"
+				form="node-editor-visibility"
+				name="listed"
+				value="1"
+				data-editor-state
+				<?= $visibility['hidden'] ? '' : 'checked' ?> />
+		</label>
 	<?php endif ?>
 </div>
