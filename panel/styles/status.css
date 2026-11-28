@@ -405,8 +405,9 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 }
 
-/* The inspector's status tab: the status in one line, the user's unsaved
-   edits below it, and the controls that change the visibility at once. */
+/* The inspector's status tab: the head's marks top to bottom, each joined
+   to the next shown one by a line that keeps clear of the rings, and the
+   controls that change the visibility at once. */
 .cms-status-summary {
 	--size: 1.75rem;
 	display: flex;
@@ -422,37 +423,69 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		text-transform: uppercase;
 	}
 
-	& .cms-status-summary-line {
-		display: grid;
-		grid-template-columns: var(--size) minmax(0, 1fr);
-		align-items: center;
-		column-gap: var(--cms-space-3);
-		margin: 0;
-	}
-
-	& .cms-status-summary-text {
-		font-size: var(--cms-font-size-sm);
-		line-height: 1.4;
-	}
-
-	& .cms-status-summary-mine {
+	& .cms-status-summary-marks {
+		--reach: calc(
+			round(calc(var(--size) * var(--cms-stage-halo)), 1px) + var(--cms-stage-halo-gap)
+		);
 		display: flex;
 		flex-direction: column;
-		gap: var(--cms-space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .cms-status-summary-item {
+		position: relative;
+		display: grid;
+		grid-template-columns: var(--size) minmax(0, 1fr);
+		align-items: start;
+		column-gap: var(--cms-space-3);
+		padding-bottom: calc(var(--cms-space-3) + 2 * var(--reach));
 
 		&[hidden] {
 			display: none;
 		}
 
-		&:is([data-state='conflict'], [data-state='error']) [data-stage-text] {
-			color: var(--cms-color-danger-text);
+		&::before {
+			position: absolute;
+			top: calc(var(--size) + var(--reach));
+			bottom: var(--reach);
+			left: calc(var(--size) / 2 - 0.5px);
+			width: 1px;
+			background: var(--cms-color-stage-empty);
+			content: '';
+		}
+
+		&:not(:has(~ .cms-status-summary-item:not([hidden]))) {
+			padding-bottom: 0;
+
+			&::before {
+				content: none;
+			}
 		}
 	}
 
-	/* Below the line's text, past its mark. */
+	& .cms-status-summary-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-2);
+		min-width: 0;
+	}
+
+	/* Its first line is centred on the mark. */
+	& .cms-status-summary-text {
+		margin: 0;
+		padding-block: calc((var(--size) - 1.4em) / 2);
+		font-size: var(--cms-font-size-sm);
+		line-height: 1.4;
+	}
+
+	& .cms-status-summary-mine:is([data-state='conflict'], [data-state='error']) [data-stage-text] {
+		color: var(--cms-color-danger-text);
+	}
+
 	& .cms-status-summary-note {
 		margin: 0;
-		padding-left: calc(var(--size) + var(--cms-space-3));
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
 		line-height: 1.4;
@@ -460,7 +493,6 @@ button.cms-status-dots .cms-status-dots-tooltip {
 
 	& .cms-status-summary-actions {
 		margin: 0;
-		padding-left: calc(var(--size) + var(--cms-space-3));
 	}
 
 	& .cms-status-summary-notice {

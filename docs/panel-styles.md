@@ -67,7 +67,7 @@ Depth uses the `--cms-shadow-*`, `--cms-gradient-raised`, and `--cms-pane-shadow
 
 ### Stage marks
 
-A node's status marks (online or offline, the editorial draft, the user's unsaved changes) appear as icons or dots in the editor head, filters, and the status tab, and in lists without the unsaved changes, which lists show as a badge; the head and lists join them by lines. Each icon is a `cms-stage-mark` ([status.css](../panel/styles/status.css)), sized by the `--size` of whatever holds it. The `--cms-color-stage-*` tokens colour them everywhere:
+A node's status marks (online or offline, the editorial draft, the user's unsaved changes) appear as icons or dots in the editor head, filters, and the status tab, and in lists without the unsaved changes, which lists show as a badge; the head, lists and the status tab join them by lines. Each icon is a `cms-stage-mark` ([status.css](../panel/styles/status.css)), sized by the `--size` of whatever holds it. The `--cms-color-stage-*` tokens colour them everywhere:
 
 - `main`, `draft`, `mine`, and `problem` colour a stage that holds something.
 - `idle` colours an empty stage's icon, `offline` the ring with a slash of a main version that is not published, grey like `idle` unless a theme sets it. Dots show the latter as a ring.

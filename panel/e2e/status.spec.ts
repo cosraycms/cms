@@ -20,7 +20,7 @@ test('a published node saves a draft, discards it from the publish menu and publ
 	const idle = panel.locator('[data-idle-hint]');
 	const publish = head(page).getByRole('button', { name: /^Publish( changes)?$/ });
 
-	await expect(panel.locator('.cms-status-summary-line[data-stage="main"]')).toContainText(
+	await expect(panel.locator('.cms-status-summary-item[data-stage="main"]')).toContainText(
 		/Online · Version of/,
 	);
 	await expect(draft).toBeHidden();
@@ -36,7 +36,7 @@ test('a published node saves a draft, discards it from the publish menu and publ
 
 	await head(page).getByRole('button', { name: 'Save as draft' }).click();
 	await expect(draft).toHaveAttribute('data-state', 'present');
-	await expect(panel.locator('.cms-status-summary-line[data-stage="draft"]')).toContainText(
+	await expect(panel.locator('.cms-status-summary-item[data-stage="draft"]')).toContainText(
 		/Draft · saved/,
 	);
 	await expect(unsaved).toBeHidden();
