@@ -76,6 +76,9 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 				<?php if ($embed !== null): ?>
 					<?php // The embedding frame learns about unsaved edits from this pill. ?>
 					<span id="editor-dirty" class="cms-status is-unsaved" hidden>
+						<span class="cms-stage-mark" data-stage="mine" data-state="present"><?= \Cosray\Panel\Icon::render(
+							\Cosray\Panel\NodeStatus::icon('mine'),
+						) ?></span>
 						<?= escape(__('editor:unsaved-changes')) ?>
 					</span>
 				<?php endif ?>

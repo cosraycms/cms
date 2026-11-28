@@ -46,6 +46,9 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 					<span class="cms-status is-unpublished"><?= escape(__('user:inactive')) ?></span>
 				<?php endif ?>
 				<span id="editor-dirty" class="cms-status is-unsaved" hidden>
+					<span class="cms-stage-mark" data-stage="mine" data-state="present"><?= \Cosray\Panel\Icon::render(
+						\Cosray\Panel\NodeStatus::icon('mine'),
+					) ?></span>
 					<?= escape(__('editor:unsaved-changes')) ?>
 				</span>
 			</div>
