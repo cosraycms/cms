@@ -309,19 +309,25 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* The title shares its line with the control; the help runs below both. */
 	& .cms-inspector-toggle {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--cms-space-3);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--cms-space-3);
 		cursor: pointer;
+
+		& > :not(.cms-inspector-copy) {
+			grid-area: 1 / 2;
+		}
+
+		& .cms-inspector-help {
+			grid-column: 1 / -1;
+		}
 	}
 
 	& .cms-inspector-copy {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 auto;
-		min-width: 0;
+		display: contents;
 	}
 
 	& .cms-inspector-title {
