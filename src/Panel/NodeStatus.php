@@ -95,30 +95,6 @@ final readonly class NodeStatus
 		);
 	}
 
-	/** The status in a word or two: online, offline, online with a draft, or saved. */
-	public function label(): string
-	{
-		return __(match (true) {
-			$this->main === 'saved' => 'status:saved',
-			$this->main === 'unpublished' => 'status:offline',
-			$this->draft => 'status:online-draft',
-			default => 'status:online',
-		});
-	}
-
-	/**
-	 * What the status holds: the draft's date and author, or the main
-	 * version's.
-	 *
-	 * @param Closure(string, bool): string $date formats a stored time, with the time of day or not
-	 */
-	public function summary(Closure $date): string
-	{
-		return $this->draft
-			? self::by('status:draft-at', 'status:draft-by', $date($this->saved ?? '', true), $this->savedBy)
-			: self::by('status:version-at', 'status:version-by', $date($this->edited, true), $this->editor);
-	}
-
 	/**
 	 * The marks in their order, each with its state, name and text: the
 	 * publication, or a record's saved state, the draft of a type with

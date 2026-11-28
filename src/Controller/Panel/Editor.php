@@ -616,8 +616,6 @@ final class Editor extends Panel
 			'drafts' => $drafts,
 			'publication' => $publication,
 			'published' => $published,
-			'label' => $status->label(),
-			'summary' => $status->summary($dates),
 			'stages' => $stages,
 			'sentence' => NodeStatus::sentence(array_values(array_filter(
 				$stages,

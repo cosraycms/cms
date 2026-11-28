@@ -96,33 +96,6 @@ final class PanelNodeStatusTest extends TestCase
 		$this->assertSame(['saved', 'mine'], array_column($status->stages($this->date(...)), 'key'));
 	}
 
-	public function testTheLabelSaysOnlineOrOfflineAndWhetherADraftWaits(): void
-	{
-		$this->assertSame('status:online', $this->derive(['published' => true])->label());
-		$this->assertSame('status:offline', $this->derive(['published' => false])->label());
-		$this->assertSame(
-			'status:online-draft',
-			$this->derive([
-				'published' => true,
-				'draft' => ['changed' => self::AFTER, 'editorName' => 'Grace', 'revision' => 2],
-			])->label(),
-		);
-		$this->assertSame('status:saved', $this->derive(['record' => true])->label());
-	}
-
-	public function testTheSummaryNamesTheDraftWhileThereIsOneAndElseTheVersion(): void
-	{
-		$drafted = $this->derive([
-			'published' => true,
-			'editor' => 'Ada',
-			'draft' => ['changed' => self::AFTER, 'editorName' => 'Grace', 'revision' => 2],
-		]);
-		$online = $this->derive(['published' => true]);
-
-		$this->assertSame('status:draft-by', $drafted->summary($this->date(...)));
-		$this->assertSame('status:version-at', $online->summary($this->date(...)));
-	}
-
 	public function testATypeWithoutDraftsSavesToItsMainVersion(): void
 	{
 		$status = $this->derive([

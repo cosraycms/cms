@@ -5,9 +5,9 @@ use Cosray\Panel\NodeStatus;
 
 use function Cosray\escape;
 
-// The inspector's status tab: the node's status in one line, the notes
-// sites and plugins add to it, the user's unsaved edits below, and what
-// changes the node's visibility at once.
+// The inspector's status tab: the node's marks as in the editor head, a row
+// each with what it holds, the notes sites and plugins add to the status,
+// and what changes the node's visibility at once.
 // The unsaved line stays in the markup while there are none, as status.js
 // shows it between saves. The controls below belong to the editor's
 // visibility form, outside the editor form, and act at once;
@@ -19,8 +19,17 @@ use function Cosray\escape;
 $status = (array) u($status);
 $oob = (bool) (u($oob ?? null) ?? false);
 $stages = array_column((array) ($status['stages'] ?? []), null, 'key');
-$main = $stages['main'] ?? $stages['saved'] ?? ['key' => 'saved', 'state' => 'saved'];
+$main = $stages['main'] ?? $stages['saved'] ?? ['key' => 'saved', 'state' => 'saved', 'name' => '', 'text' => ''];
 $mineStage = $stages['mine'] ?? ['state' => 'none', 'text' => ''];
+$row = static fn(array $stage): string => (
+	'<p class="cms-status-summary-line" data-stage="' . escape((string) $stage['key']) . '">'
+	. '<span class="cms-stage-mark" data-stage="' . escape((string) $stage['key']) . '" data-state="' . escape((string) $stage['state']) . '">'
+	. Icon::render(NodeStatus::icon((string) $stage['key'], (string) $stage['state']))
+	. '</span>'
+	. '<span class="cms-status-summary-text"><strong>' . escape((string) $stage['name']) . '</strong> · '
+	. escape((string) $stage['text']) . '</span>'
+	. '</p>'
+);
 $visibility = is_array($status['visibility'] ?? null) ? $status['visibility'] : null;
 $conflict = is_array($status['conflict'] ?? null) ? $status['conflict'] : null;
 $mine = (string) ($status['mine'] ?? 'none');
@@ -30,25 +39,18 @@ $published = (bool) ($visibility['published'] ?? false);
 ?>
 <div id="editor-status-panel" class="cms-status-summary" <?= $oob ? 'hx-swap-oob="true"' : '' ?>>
 	<h2 class="cms-status-summary-heading"><?= escape(__('status:heading')) ?></h2>
-	<p class="cms-status-summary-line">
-		<span class="cms-stage-mark" data-stage="<?= escape((string) $main['key']) ?>" data-state="<?= escape((string) $main['state']) ?>">
-			<?= Icon::render(NodeStatus::icon((string) $main['key'], (string) $main['state'])) ?>
-		</span>
-		<span class="cms-status-summary-text">
-			<strong><?= escape((string) ($status['label'] ?? '')) ?></strong>
-			· <?= escape((string) ($status['summary'] ?? '')) ?>
-		</span>
-	</p>
-	<?php foreach ((array) ($status['notes'] ?? []) as $note): ?>
-		<p class="cms-status-summary-note"><?= escape((string) $note) ?></p>
-	<?php endforeach ?>
-	<?php if ($draft): ?>
+	<?= $row($main) ?>
+	<?php if ($draft && isset($stages['draft'])): ?>
+		<?= $row($stages['draft']) ?>
 		<p class="cms-status-summary-actions">
 			<button type="button" class="cms-status-summary-discard" popovertarget="editor-discard-draft">
 				<?= escape(__('status:discard-draft')) ?>
 			</button>
 		</p>
 	<?php endif ?>
+	<?php foreach ((array) ($status['notes'] ?? []) as $note): ?>
+		<p class="cms-status-summary-note"><?= escape((string) $note) ?></p>
+	<?php endforeach ?>
 	<div class="cms-status-summary-mine" data-stage="mine" data-state="<?= escape($mine) ?>" <?= $mine === 'none' ? 'hidden' : '' ?>>
 		<p class="cms-status-summary-line">
 			<span class="cms-stage-mark" data-stage="mine" data-state="<?= escape($mine) ?>">
