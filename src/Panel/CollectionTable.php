@@ -412,8 +412,8 @@ final class CollectionTable
 	 * up to the last that holds something unless fixed. A record's saved
 	 * state fills the publication's slot; the draft slot, which a type
 	 * without drafts lacks, stays empty and out of the sentence. The user's
-	 * unsaved edits are a badge, not a mark: the status is the same for every
-	 * user, and the edits belong to one.
+	 * unsaved edits are a badge holding their mark, not a slot: the status is
+	 * the same for every user, and the edits belong to one.
 	 *
 	 * @param array{label: string, name: string, url: ?string, class: string, kind: string, ariaSort: ?string, lead: bool, stages: list<string>, look: string, fixed: bool, badges: bool, searched: bool} $header
 	 * @param list<array{key: string, state: string, name: string, text: string}> $stages

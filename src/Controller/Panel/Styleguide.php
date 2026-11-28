@@ -1494,7 +1494,7 @@ final class Styleguide extends Panel
 	private function rows(): array
 	{
 		$dates = NodeStatus::dates($this->formatLocale(), $this->timezone());
-		// Lists show the user's unsaved edits as a badge, not a mark.
+		// Lists show the user's unsaved edits as a badge holding their mark, not a slot.
 		$dots = static function (bool $published, ?string $draft) use ($dates): array {
 			$stages = NodeStatus::of(
 				drafts: true,

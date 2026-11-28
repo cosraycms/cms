@@ -79,9 +79,18 @@ $value = static fn(array $cell): string => is_array($cell['marks'] ?? null)
 						]) ?>
 					<?php endif ?>
 					<?php foreach ($cell['status']['badges'] as $badge): ?>
-						<span class="cms-status is-<?= escape((string) $badge['kind']) ?>"><?= escape(
-							(string) $badge['label'],
-						) ?></span>
+						<?php if ($badge['kind'] === 'unsaved'): ?>
+							<span class="cms-status is-unsaved is-<?= escape((string) $cell['status']['look']) ?>">
+								<span class="cms-stage-mark" data-stage="mine" data-state="present"><?= \Cosray\Panel\Icon::render(
+									\Cosray\Panel\NodeStatus::icon('mine'),
+								) ?></span>
+								<?= escape((string) $badge['label']) ?>
+							</span>
+						<?php else: ?>
+							<span class="cms-status is-<?= escape((string) $badge['kind']) ?>"><?= escape(
+								(string) $badge['label'],
+							) ?></span>
+						<?php endif ?>
 					<?php endforeach ?>
 				</div>
 			<?php elseif ($isLead && ($showChildren || $snippet !== [])): ?>

@@ -49,6 +49,54 @@
 	}
 }
 
+/* The user's unsaved edits in a list's status column: their mark in a pill
+   of its colour, which stands in for the mark's halo, so the pill is as tall
+   as the marks before it, and joined to them by the same line. */
+.cms-list-status > .cms-status.is-unsaved {
+	--size: var(--cms-stage-mark-size-sm);
+	--reach: calc(round(calc(var(--size) * var(--cms-stage-halo)), 1px) + var(--cms-stage-halo-gap));
+	position: relative;
+	gap: var(--cms-space-1-5);
+	padding: calc(var(--reach) - 1px) var(--cms-space-2-5) calc(var(--reach) - 1px)
+		calc(var(--reach) - 1px);
+	border-color: color-mix(in oklab, var(--cms-color-stage-mine), transparent 70%);
+	background: color-mix(in oklab, var(--cms-color-stage-mine), var(--cms-color-surface) 88%);
+	color: color-mix(in oklab, var(--cms-color-stage-mine), var(--cms-color-shade) 20%);
+
+	&::before {
+		content: none;
+	}
+
+	& > .cms-stage-mark {
+		outline: none;
+	}
+
+	/* Dots instead of icons: a solid dot of a dot's size. */
+	&.is-dots {
+		padding-left: var(--cms-space-2);
+
+		& > .cms-stage-mark {
+			--size: var(--cms-stage-dot-size);
+			--fill: var(--tone);
+
+			& > .cms-icon {
+				display: none;
+			}
+		}
+	}
+}
+
+.cms-status-dots + .cms-status.is-unsaved::after {
+	position: absolute;
+	top: 50%;
+	right: 100%;
+	width: calc(var(--cms-space-2) + 1px);
+	height: 1px;
+	background: var(--cms-color-stage-empty);
+	translate: 0 -50%;
+	content: '';
+}
+
 .cms-count {
 	display: inline-flex;
 	align-items: center;
