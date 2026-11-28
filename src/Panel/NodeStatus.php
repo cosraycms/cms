@@ -164,8 +164,8 @@ final readonly class NodeStatus
 				return '';
 			}
 
-			$today = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone)->setTime(0, 0);
-			$day = $date->setTime(0, 0);
+			$today = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone);
+			$day = $date->format('Y-m-d');
 			$stamp = $date->getTimestamp();
 			$formatter = static fn(
 				int $dateType,
@@ -181,11 +181,11 @@ final readonly class NodeStatus
 			)->format($stamp);
 			$clock = $time ? ', ' . $formatter(IntlDateFormatter::NONE, IntlDateFormatter::SHORT) : '';
 
-			if ($day == $today || $day == $today->modify('-1 day')) {
+			if ($day === $today->format('Y-m-d') || $day === $today->modify('-1 day')->format('Y-m-d')) {
 				return $formatter(IntlDateFormatter::RELATIVE_MEDIUM, IntlDateFormatter::NONE) . $clock;
 			}
 
-			if ($day->format('Y') === $today->format('Y')) {
+			if ($date->format('Y') === $today->format('Y')) {
 				$pattern = IntlDatePatternGenerator::create($locale)?->getBestPattern('ddMM');
 
 				if (is_string($pattern)) {
