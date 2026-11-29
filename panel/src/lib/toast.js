@@ -4,8 +4,9 @@
 // of band as a plain `<div data-toast="error">message</div>` appended to the
 // region; install() turns those into toasts after every swap. A full page
 // load leaves them in their out-of-band wrapper, which install() empties
-// into the region. A modal dialog makes the region inert, so toasts raised
-// while one is open wait until the last one closes.
+// into the region; so does a response that sends htmx elsewhere with
+// HX-Location, of which htmx swaps nothing. A modal dialog makes the region
+// inert, so toasts raised while one is open wait until the last one closes.
 
 import { __ } from './locale.js';
 
@@ -157,6 +158,27 @@ function release() {
 	}
 }
 
+/**
+ * @param {Event} event
+ */
+function relocated(event) {
+	const ctx = /** @type {CustomEvent<{ ctx?: { hx?: { location?: string }, text?: string } }>} */ (
+		event
+	).detail?.ctx;
+
+	if (!ctx?.hx?.location || !ctx.text) {
+		return;
+	}
+
+	const page = new DOMParser().parseFromString(ctx.text, 'text/html');
+
+	for (const item of page.querySelectorAll(`[hx-swap-oob="beforeend:#${REGION}"] > [data-toast]`)) {
+		if (item instanceof HTMLElement) {
+			show(/** @type {HTMLElement} */ (document.adoptNode(item)));
+		}
+	}
+}
+
 /** @param {FocusEvent} event */
 function remember(event) {
 	const from = event.relatedTarget;
@@ -181,12 +203,14 @@ export function install() {
 
 	settle();
 	document.addEventListener('htmx:after:swap', settle);
+	document.addEventListener('htmx:after:request', relocated);
 	// close does not bubble.
 	document.addEventListener('close', release, true);
 	document.addEventListener('focusin', remember);
 
 	return () => {
 		document.removeEventListener('htmx:after:swap', settle);
+		document.removeEventListener('htmx:after:request', relocated);
 		document.removeEventListener('close', release, true);
 		document.removeEventListener('focusin', remember);
 		held.length = 0;

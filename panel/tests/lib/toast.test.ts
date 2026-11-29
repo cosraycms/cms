@@ -81,6 +81,22 @@ describe('toasts', () => {
 		expect(document.querySelector('[hx-swap-oob]')).toBeNull();
 	});
 
+	it('shows the toasts of a response that sends htmx elsewhere, which swaps none of it', () => {
+		const text =
+			'<div hx-swap-oob="beforeend:#cms-toasts" hidden><div data-toast="success">Loaded</div></div>';
+
+		document.dispatchEvent(
+			new CustomEvent('htmx:after:request', { detail: { ctx: { hx: { location: '/x' }, text } } }),
+		);
+		document.dispatchEvent(
+			new CustomEvent('htmx:after:request', { detail: { ctx: { hx: {}, text } } }),
+		);
+
+		expect(toasts().map((item) => item.querySelector('.cms-toasts-message')?.textContent)).toEqual([
+			'Loaded',
+		]);
+	});
+
 	it('holds toasts while a modal dialog is open and shows them once it closes', () => {
 		document.body.insertAdjacentHTML('beforeend', '<dialog open></dialog>');
 		const dialog = document.querySelector('dialog')!;
