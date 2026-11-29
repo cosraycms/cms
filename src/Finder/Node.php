@@ -8,8 +8,10 @@ use Celema\Core\Exception\HttpBadRequest;
 use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Node\Diff;
 use Cosray\Node\Factory;
 use Cosray\Node\History;
+use Cosray\Node\History\Change;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
 
@@ -88,6 +90,21 @@ class Node
 	public function history(string $uid): ?History
 	{
 		return History::of($this->context->db, $uid);
+	}
+
+	/**
+	 * How two states of a node differ, keyed by field, as `History::changes()`
+	 * tells it for revisions. A state is an array with `content` and
+	 * `settings` (handle and paths), as a snapshot or a user's unsaved edits
+	 * hold them. It checks no permissions.
+	 *
+	 * @param array<mixed> $before
+	 * @param array<mixed> $after
+	 * @return array<string, Change>
+	 */
+	public function diff(array $before, array $after): array
+	{
+		return new Diff()->states($before, $after);
 	}
 
 	/**

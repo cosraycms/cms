@@ -52,7 +52,7 @@ final readonly class NodeVersions
 			$last !== null
 			&& $last->revision !== null
 			&& $main !== null
-			&& $history->changes($last->revision, $main) !== []
+			&& $history->changes($last->revision, $main, detail: false) !== []
 				? $last->revision
 				: null;
 

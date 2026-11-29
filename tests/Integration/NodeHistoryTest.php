@@ -11,6 +11,9 @@ use Cosray\Context;
 use Cosray\Field\Services;
 use Cosray\Field\Text;
 use Cosray\Field\Textarea;
+use Cosray\Node\Diff\Segment;
+use Cosray\Node\Diff\Values;
+use Cosray\Node\Diff\Words;
 use Cosray\Node\History;
 use Cosray\Node\History\Change;
 use Cosray\Node\History\Entry;
@@ -445,7 +448,7 @@ final class NodeHistoryTest extends IntegrationTestCase
 				'content' => new Change('content', Change::REMOVED),
 				History::HANDLE => new Change(History::HANDLE, Change::ADDED),
 			],
-			$history->changes($first, $second),
+			$history->changes($first, $second, detail: false),
 		);
 		$this->assertSame(
 			['content', History::HANDLE],
@@ -460,6 +463,43 @@ final class NodeHistoryTest extends IntegrationTestCase
 
 		$this->expectException(HttpBadRequest::class);
 		$history->changes($first, $this->mainRevision('history-other'));
+	}
+
+	public function testChangesTellHowEachFieldDiffers(): void
+	{
+		$this->create('history-detail', 'The first title', ['content' => 'Body'], published: false);
+		$first = $this->mainRevision('history-detail');
+		$this->save('history-detail', 'The second title', published: false, handle: 'detail');
+		$changes = $this->history('history-detail')->changes($first, $this->mainRevision('history-detail'));
+
+		$this->assertEquals(
+			new Words('The first title', 'The second title', [
+				new Segment(Segment::EQUAL, 'The '),
+				new Segment(Segment::REMOVED, 'first'),
+				new Segment(Segment::ADDED, 'second'),
+				new Segment(Segment::EQUAL, ' title'),
+			]),
+			$changes['title']->locales['en'],
+		);
+		$this->assertEquals(
+			['en' => new Words('Body', null, [new Segment(Segment::REMOVED, 'Body')])],
+			$changes['content']->locales,
+		);
+		$this->assertEquals(['zxx' => new Values(null, 'detail')], $changes[History::HANDLE]->locales);
+
+		$snapshot = $this->history('history-detail')->snapshot($first);
+		$this->assertNotNull($snapshot);
+		$this->assertEquals(
+			$changes,
+			$this->cms->node->diff(
+				['content' => $snapshot->content, 'settings' => $snapshot->settings],
+				[
+					'content' => $this->content('The second title'),
+					'settings' => ['handle' => 'detail', 'paths' => []],
+				],
+			),
+			'two states compare as two revisions do',
+		);
 	}
 
 	public function testChangedPathsAreMarked(): void

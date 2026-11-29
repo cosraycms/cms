@@ -219,12 +219,14 @@ final class History
 
 	/**
 	 * The fields that differ between two revisions of this node, keyed by
-	 * field, with History::HANDLE and History::PATHS. A revision of
-	 * another node is refused.
+	 * field, with History::HANDLE and History::PATHS, each with how it
+	 * differs as `Node\Diff` compares states. Without `$detail`, a change
+	 * names only its field and kind, which is cheap. A revision of another
+	 * node is refused.
 	 *
 	 * @return array<string, Change>
 	 */
-	public function changes(int $from, int $to): array
+	public function changes(int $from, int $to, bool $detail = true): array
 	{
 		if (!isset($this->revisions[$from], $this->revisions[$to])) {
 			throw new HttpBadRequest(payload: ['message' => __('node:unknown-revision')]);
@@ -232,7 +234,7 @@ final class History
 
 		$this->load([$from, $to]);
 
-		return self::diff($this->states[$from], $this->states[$to]);
+		return self::diff($this->states[$from], $this->states[$to], $detail);
 	}
 
 	/** What the revision holds, or null for a revision of another node. */
@@ -602,7 +604,7 @@ final class History
 				kind: $revision === null ? null : $this->kinds[$revision] ?? null,
 				changed: $revision === null || $previous === null
 					? null
-					: array_keys(self::diff($this->states[$previous], $this->states[$revision])),
+					: array_keys(self::diff($this->states[$previous], $this->states[$revision], false)),
 				online: $revision === null ? [] : $this->online[$revision] ?? [],
 			);
 		}, $items);
@@ -639,44 +641,12 @@ final class History
 	}
 
 	/** @return array<string, Change> */
-	private static function diff(Snapshot $from, Snapshot $to): array
+	private static function diff(Snapshot $from, Snapshot $to, bool $detail): array
 	{
-		$changes = [];
-
-		foreach (array_keys($to->content + $from->content) as $field) {
-			$kind = self::kind($from->content[$field] ?? null, $to->content[$field] ?? null);
-
-			if ($kind !== null) {
-				$changes[(string) $field] = new Change((string) $field, $kind);
-			}
-		}
-
-		// Revisions from before the history kept them have no handle and paths to tell.
-		foreach ([self::HANDLE => 'handle', self::PATHS => 'paths'] as $marker => $key) {
-			if (!array_key_exists($key, $from->settings) || !array_key_exists($key, $to->settings)) {
-				continue;
-			}
-
-			$kind = self::kind($from->settings[$key], $to->settings[$key]);
-
-			if ($kind !== null) {
-				$changes[$marker] = new Change($marker, $kind);
-			}
-		}
-
-		return $changes;
-	}
-
-	private static function kind(mixed $from, mixed $to): ?string
-	{
-		$from = Essence::of($from);
-		$to = Essence::of($to);
-
-		return match (true) {
-			$from === $to => null,
-			$from === null => Change::ADDED,
-			$to === null => Change::REMOVED,
-			default => Change::CHANGED,
-		};
+		return new Diff()->states(
+			['content' => $from->content, 'settings' => $from->settings],
+			['content' => $to->content, 'settings' => $to->settings],
+			$detail,
+		);
 	}
 }
