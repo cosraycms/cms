@@ -47,21 +47,20 @@ function text(state) {
 }
 
 /**
- * The time of day after the word for today, as the server writes a time of
- * today in the status: "heute, 20:05".
+ * Now as the server writes a time of today in the status: the word for
+ * today, the day and month, and the time of day, "heute, 29.11., 20:05".
  *
  * @returns {string}
  */
 function now() {
 	const lang = document.documentElement.lang || undefined;
+	const timeZone = document.documentElement.dataset.timezone || undefined;
+	const date = new Date();
 	const today = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'day');
-	const time = new Date().toLocaleTimeString(lang, {
-		hour: '2-digit',
-		minute: '2-digit',
-		timeZone: document.documentElement.dataset.timezone || undefined,
-	});
+	const day = date.toLocaleDateString(lang, { day: '2-digit', month: '2-digit', timeZone });
+	const time = date.toLocaleTimeString(lang, { timeStyle: 'short', timeZone });
 
-	return `${today}, ${time}`;
+	return `${today}, ${day}, ${time}`;
 }
 
 /**

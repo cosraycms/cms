@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activate } from '@celema/verba';
 import { EVENT } from '../../src/behaviors/autosave';
 import { install } from '../../src/behaviors/status';
@@ -99,6 +99,24 @@ describe('status', () => {
 		expect(mine()).toBe('none');
 		expect(disabled('save')).toBe(true);
 		expect(disabled('publish')).toBe(true);
+	});
+
+	it('words the time the edits were kept as the server words a time of today', () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-11-29T12:35:00Z'));
+		document.documentElement.lang = 'de';
+		document.documentElement.dataset.timezone = 'Europe/Berlin';
+		document.body.insertAdjacentHTML('beforeend', head('none') + summary());
+		uninstall.push(install());
+
+		autosave('kept');
+
+		expect(document.querySelector('#mine-line [data-stage-text]')?.textContent).toContain(
+			'heute, 29.11., 13:35',
+		);
+		vi.useRealTimers();
+		document.documentElement.lang = '';
+		delete document.documentElement.dataset.timezone;
 	});
 
 	it('lets an unpublished node be published without edits', () => {

@@ -121,12 +121,20 @@ final class PanelNodeStatusTest extends TestCase
 		$berlin = new DateTimeZone('Europe/Berlin');
 		$date = NodeStatus::dates('de', $berlin, new DateTimeImmutable('2026-11-28 20:10', $berlin));
 
-		$this->assertSame('heute, 19:46', $date('2026-11-28 18:46:00+00', true));
-		$this->assertSame('gestern, 08:00', $date('2026-11-27 07:00:00+00', true));
+		$this->assertSame('heute, 28.11., 19:46', $date('2026-11-28 18:46:00+00', true));
+		$this->assertSame('heute, 28.11.', $date('2026-11-28 18:46:00+00', false));
+		$this->assertSame('gestern, 27.11., 08:00', $date('2026-11-27 07:00:00+00', true));
 		$this->assertSame('26.11., 12:02', $date('2026-11-26 11:02:00+00', true));
 		$this->assertSame('26.11.2025, 12:02', $date('2025-11-26 11:02:00+00', true));
 		$this->assertSame('26.11.', $date('2026-11-26 11:02:00+00', false));
 		$this->assertSame('', $date('not a time', true));
+
+		$newYear = NodeStatus::dates('en', $berlin, new DateTimeImmutable('2027-01-01 10:00', $berlin));
+		$this->assertSame(
+			"yesterday, 12/31, 1:00\u{202F}PM",
+			$newYear('2026-12-31 12:00:00+00', true),
+			'the word names the year',
+		);
 
 		$plain = NodeStatus::dates('de', $berlin, new DateTimeImmutable('2026-11-28 20:10', $berlin), relative: false);
 

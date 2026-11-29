@@ -150,9 +150,9 @@ final readonly class NodeStatus
 	}
 
 	/**
-	 * Formats a stored time for the marks as short as it stays clear: today
-	 * and yesterday by name, unless `$relative` is off for a time that follows
-	 * a word like "of", and a day of this year without the year.
+	 * Formats a stored time for the marks as short as it stays clear: a day
+	 * of this year without the year, today and yesterday also by name before
+	 * it, unless `$relative` is off for a time that follows a word like "of".
 	 *
 	 * @return Closure(string, bool): string with the time of day or not
 	 */
@@ -194,27 +194,25 @@ final readonly class NodeStatus
 					default => null,
 				};
 
-			if ($ago !== null) {
-				// ICU words a day against the real clock, whatever day counts as today here.
-				$word = new IntlDateFormatter(
+			// ICU words a day against the real clock, whatever day counts as today here.
+			$word = $ago === null
+				? ''
+				: new IntlDateFormatter(
 					$locale,
 					IntlDateFormatter::RELATIVE_MEDIUM,
 					IntlDateFormatter::NONE,
 					$timezone,
-				)->format(new DateTimeImmutable("{$ago} noon", $timezone)->getTimestamp());
+				)->format(new DateTimeImmutable("{$ago} noon", $timezone)->getTimestamp()) . ', ';
+			// The word names the year too, as yesterday may lie in the last one.
+			$pattern =
+				$ago !== null || $date->format('Y') === $today->format('Y')
+					? IntlDatePatternGenerator::create($locale)?->getBestPattern('ddMM')
+					: null;
+			$days = is_string($pattern)
+				? $formatter(IntlDateFormatter::NONE, IntlDateFormatter::NONE, $pattern)
+				: $formatter(IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE);
 
-				return $word . $clock;
-			}
-
-			if ($date->format('Y') === $today->format('Y')) {
-				$pattern = IntlDatePatternGenerator::create($locale)?->getBestPattern('ddMM');
-
-				if (is_string($pattern)) {
-					return $formatter(IntlDateFormatter::NONE, IntlDateFormatter::NONE, $pattern) . $clock;
-				}
-			}
-
-			return $formatter(IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE) . $clock;
+			return $word . $days . $clock;
 		};
 	}
 
