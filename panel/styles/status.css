@@ -455,8 +455,9 @@ button.cms-status-dots .cms-status-dots-tooltip {
    keeps clear of their rings: the status tab's stages and history and the
    history dialog's entries. Each item is the mark's column, as wide as
    what holds the list sets --size, its text and an optional action; the
-   items' --timeline-gap spaces them and --timeline-offset moves the marks
-   down to a first line that does not start at the top. */
+   items' --timeline-gap spaces them, --timeline-offset moves an item's mark
+   down to a first line that does not start at the top, and --timeline-next
+   says the next item's, where it differs, for the line to reach it. */
 .cms-timeline {
 	--reach: calc(round(calc(var(--size) * var(--cms-stage-halo)), 1px) + var(--cms-stage-halo-gap));
 	display: flex;
@@ -480,7 +481,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		&::before {
 			position: absolute;
 			top: calc(var(--timeline-offset, 0px) + var(--size) + var(--reach));
-			bottom: calc(var(--reach) - var(--timeline-offset, 0px));
+			bottom: calc(var(--reach) - var(--timeline-next, var(--timeline-offset, 0px)));
 			left: calc(var(--size) / 2 - 0.5px);
 			width: 1px;
 			background: var(--cms-color-stage-empty);
@@ -797,16 +798,28 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		}
 	}
 
-	/* The marks sit on the tabs' first line; the tabs space the rows. The
-	   selection fills the tab only, so the line beside it runs on. */
+	/* An entry that can be chosen is a card, its mark level with the card's
+	   first line; a status change alone a single quiet line, its mark on
+	   that line and its text in line with the cards'. */
 	& .cms-history-list {
-		--timeline-gap: var(--cms-space-0-5);
-		--timeline-offset: var(--cms-space-2);
+		--card: calc(1px + var(--cms-space-2));
+		--status: calc(var(--cms-space-1) + 0.5rem - var(--size) / 2);
+		--timeline-gap: 0.125rem;
 		padding-inline-start: var(--cms-space-1);
 
 		& .cms-timeline-item {
+			--timeline-offset: var(--card);
+			--timeline-next: var(--card);
 			grid-template-columns: var(--size) minmax(0, 1fr);
-			column-gap: var(--cms-space-1-5);
+			column-gap: var(--cms-space-2-5);
+
+			&[data-row='status'] {
+				--timeline-offset: var(--status);
+			}
+
+			&:has(+ [data-row='status']) {
+				--timeline-next: var(--status);
+			}
 		}
 	}
 
@@ -814,44 +827,64 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		margin-top: var(--timeline-offset, 0px);
 	}
 
+	/* Chosen: the border in the accent and doubled by a ring, so the card
+	   keeps its size; hover tints it and focus rings it apart. */
 	& .cms-history-tab {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		width: 100%;
-		padding: var(--cms-space-2) var(--cms-space-2-5);
-		border: 0;
+		padding: var(--cms-space-2) var(--cms-space-3);
+		border: 1px solid var(--cms-color-border-control);
 		border-radius: var(--cms-radius-md);
-		background: none;
+		background: var(--cms-color-surface);
+		box-shadow: var(--cms-shadow-raised);
 		color: var(--cms-color-text);
 		font: inherit;
 		text-align: start;
 		cursor: pointer;
 
 		&:hover {
+			border-color: var(--cms-color-border-strong);
 			background: var(--cms-color-hover);
 		}
 
 		&[aria-selected='true'] {
-			background: var(--cms-color-selected);
+			border-color: var(--cms-color-accent);
+			background: var(--cms-color-surface-sunken);
+			box-shadow: 0 0 0 1px var(--cms-color-accent);
 		}
 
 		&:focus-visible {
 			outline: var(--cms-focus-outline);
-			outline-offset: calc(-1 * var(--cms-focus-offset));
+			outline-offset: var(--cms-focus-offset);
 		}
 
-		/* A status change alone: a quieter line of the list, not a choice. */
+		/* A status change alone: what, when and who on one line, as small as
+		   a card's second; the separator stays out of its name. */
 		&[aria-disabled='true'] {
+			display: block;
+			padding: var(--cms-space-1) calc(1px + var(--cms-space-3));
+			border: 0;
+			background: none;
+			box-shadow: none;
 			color: var(--cms-color-text-muted);
+			font-size: var(--cms-font-size-xs);
+			line-height: 1rem;
 			cursor: default;
 
 			&:hover {
 				background: none;
 			}
 
-			& .cms-history-what {
+			& :is(.cms-history-what, .cms-history-meta) {
+				font-size: inherit;
 				font-weight: 400;
+				line-height: inherit;
+			}
+
+			& .cms-history-meta::before {
+				content: ' · ' / '';
 			}
 		}
 	}
@@ -889,7 +922,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	/* Below the timeline, in line with its text. */
 	& .cms-history-more {
 		padding-inline-start: calc(
-			var(--cms-space-1) + var(--size) + var(--cms-space-1-5) + var(--cms-space-2-5)
+			var(--cms-space-1) + var(--size) + var(--cms-space-2-5) + 1px + var(--cms-space-3)
 		);
 	}
 

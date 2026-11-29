@@ -6,7 +6,8 @@ use function Cosray\escape;
 // the node, newest first and a page at a time, as a vertical list of tabs
 // (tabs.js) on a timeline, each with its marker (node/history-marker), beside
 // the chosen entry's detail, a place of its own. An entry with a revision
-// can be chosen; a status change alone is a quieter line that cannot. With `page`, only the next page, which the open dialog appends
+// can be chosen and is a card; a status change alone is a single quiet line
+// that cannot. With `page`, only the next page, which the open dialog appends
 // out of band. Once the oldest entries are shown, a line says when earlier
 // status changes went unrecorded.
 // Receives: title, entries (HistoryEntries rows with `load`), chosen (the
@@ -30,7 +31,7 @@ $tabs = function () use ($entries, $chosen, $focusable, $page): void {
 			? "{$entry['when']} · {$entry['actor']}"
 			: (string) $entry['when'];
 		?>
-		<li role="presentation" class="cms-timeline-item cms-history-item">
+		<li role="presentation" class="cms-timeline-item cms-history-item" <?= $entry['revision'] === null ? 'data-row="status"' : '' ?>>
 			<?php $this->include('node/history-marker', ['marker' => $entry['marker']]) ?>
 			<?php if ($entry['revision'] !== null): ?>
 				<button
