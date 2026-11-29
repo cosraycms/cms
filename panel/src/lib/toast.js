@@ -2,7 +2,8 @@
 // own on the page, like a finished upload or a refused action. They gather
 // in the document's #cms-toasts live region. A server response adds one out
 // of band as a plain `<div data-toast="error">message</div>` appended to the
-// region; install() turns those into toasts after every swap. A full page
+// region; install() turns those into toasts after every swap. A button or
+// link inside it becomes the toast's one action. A full page
 // load leaves them in their out-of-band wrapper, which install() empties
 // into the region; so does a response that sends htmx elsewhere with
 // HX-Location, of which htmx swaps nothing. A modal dialog makes the region
@@ -47,11 +48,12 @@ function blocked() {
 
 /**
  * Where focus goes when the focused toast closes: the next toast, else the
- * place it came from.
+ * place it came from, which a used action goes back to straight away.
  *
  * @param {HTMLElement} item
+ * @param {boolean} [back]
  */
-function dismiss(item) {
+function dismiss(item, back = false) {
 	const focused = item.contains(document.activeElement);
 	const items = Array.from(region().querySelectorAll('.cms-toasts-item'));
 	const index = items.indexOf(item);
@@ -63,7 +65,7 @@ function dismiss(item) {
 		return;
 	}
 
-	const target = next?.querySelector('button') ?? returnTo;
+	const target = back ? returnTo : (next?.querySelector('button') ?? returnTo);
 
 	if (target instanceof HTMLElement && target.isConnected) {
 		target.focus({ preventScroll: true });
@@ -99,6 +101,8 @@ function upgrade(item) {
 	const kind = /** @type {Kind} */ (
 		KINDS.includes(item.dataset.toast ?? '') ? item.dataset.toast : 'info'
 	);
+	const action = item.querySelector(':scope > button, :scope > a[href]');
+	action?.remove();
 	const message = document.createElement('p');
 	message.className = 'cms-toasts-message';
 	message.textContent = (item.textContent ?? '').trim();
@@ -111,12 +115,19 @@ function upgrade(item) {
 
 	delete item.dataset.toast;
 	item.className = `cms-toasts-item is-${kind}`;
-	item.replaceChildren(message, close);
+	item.replaceChildren(message, ...(action instanceof HTMLElement ? [action] : []), close);
+
+	if (action instanceof HTMLElement) {
+		action.classList.add('cms-toasts-action');
+		// Its own handler, on the document, still sees the click.
+		action.addEventListener('click', () => dismiss(item, true));
+	}
 
 	// Errors and warnings stay until closed and interrupt; the rest is polite.
+	// A toast with an action stays too, as long as anyone needs to reach it.
 	if (kind === 'error' || kind === 'warning') {
 		item.setAttribute('role', 'alert');
-	} else {
+	} else if (!action) {
 		linger(item);
 	}
 }

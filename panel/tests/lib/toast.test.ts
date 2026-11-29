@@ -67,6 +67,34 @@ describe('toasts', () => {
 		expect(item.hasAttribute('data-toast')).toBe(false);
 	});
 
+	it('keeps a toast with an action until it is used, then returns focus where it came from', () => {
+		document.body.insertAdjacentHTML('afterbegin', '<button id="origin">Origin</button>');
+		const origin = document.getElementById('origin')!;
+		document
+			.getElementById('cms-toasts')!
+			.insertAdjacentHTML(
+				'beforeend',
+				'<div data-toast="success">Offline<button type="button" data-open="x">Last online version</button></div>',
+			);
+		document.dispatchEvent(new Event('htmx:after:swap'));
+		const [item] = toasts();
+		const action = item.querySelector<HTMLButtonElement>('.cms-toasts-action')!;
+
+		expect(item.querySelector('.cms-toasts-message')?.textContent).toBe('Offline');
+		expect(action.textContent).toBe('Last online version');
+		expect(item.getAttribute('role')).toBeNull();
+
+		vi.advanceTimersByTime(60000);
+		expect(toasts()).toHaveLength(1);
+
+		origin.focus();
+		action.focus();
+		action.click();
+
+		expect(toasts()).toHaveLength(0);
+		expect(document.activeElement).toBe(origin);
+	});
+
 	it('moves the toasts a full page rendered out of band into the region', () => {
 		uninstall?.();
 		document.body.insertAdjacentHTML(

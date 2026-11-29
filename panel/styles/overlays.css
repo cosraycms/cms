@@ -486,6 +486,30 @@
 		overflow-wrap: anywhere;
 	}
 
+	& .cms-toasts-action {
+		flex: none;
+		padding: 0 var(--cms-space-1);
+		border: 0;
+		border-radius: var(--cms-radius-sm);
+		background: none;
+		color: var(--cms-color-text);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.1875rem;
+		white-space: nowrap;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--cms-color-hover);
+		}
+
+		&:focus-visible {
+			outline: var(--cms-focus-outline);
+			outline-offset: var(--cms-focus-offset);
+		}
+	}
+
 	& .cms-toasts-close {
 		flex: none;
 		padding: 0 var(--cms-space-1-5);
