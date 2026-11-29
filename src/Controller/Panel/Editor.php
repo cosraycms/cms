@@ -28,6 +28,7 @@ use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
 use Cosray\Panel\CollectionQuery;
 use Cosray\Panel\CollectionUrls;
+use Cosray\Panel\Comparison;
 use Cosray\Panel\FieldNames;
 use Cosray\Panel\FormPatch;
 use Cosray\Panel\HistoryEntries;
@@ -498,6 +499,14 @@ final class Editor extends Panel
 			? $target ?? array_find($entries, static fn(Entry $entry): bool => $entry->revision !== null)?->id
 			: null;
 
+		$working = $this->workingRevision($data);
+		// The online version differs from the current state only while a draft waits.
+		$main = $data['revision'] ?? null;
+		$online = (bool) ($data['published'] ?? false) && $this->draftOf($data) !== null && is_int($main)
+			? $main
+			: null;
+		$against = $this->stringParam('against', $this->request->params());
+
 		return [
 			'uid' => $node,
 			'title' => __('history:heading'),
@@ -505,15 +514,108 @@ final class Editor extends Panel
 				static fn(Entry $entry): array => [
 					...$view->row($entry),
 					'load' => $entry->revision === null ? null : $links->loadVersion($node, $entry->revision),
+					'diff' => $entry->revision === null ? null : $links->versionDiff($node, $entry->revision),
+					'baselines' => array_filter(
+						['previous' => $entry->previous, 'online' => $online, 'current' => $working],
+						static fn(?int $revision): bool => $revision !== null,
+					),
 				],
 				$entries,
 			),
+			'against' => in_array($against, ['previous', 'online', 'current'], true) ? $against : null,
 			'chosen' => $chosen,
 			'page' => $before !== null,
 			'more' => $more ? $links->history($node, before: $after) : null,
 			'complete' => $history->complete(),
 			'loads' => $this->loads($context, $data),
 			'asks' => new Edits($context->db)->get($this->nodeId($nodeObj), $this->actor()->id) !== null,
+		];
+	}
+
+	/**
+	 * How a revision of the node differs from another, its baseline in
+	 * `against`, for the history dialog's detail: the changed fields as the
+	 * editor words them. Both must be the node's revisions.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function versionDiff(Context $context, Cms $cms, string $node, string $revision): array
+	{
+		$result = $this->origin()['embed'] === null ? $cms->node->working($node) : null;
+		$history = $result === null ? null : $cms->node->history($node);
+
+		if ($result === null || $history === null) {
+			throw new HttpNotFound($this->request);
+		}
+
+		$against = $this->stringParam('against', $this->request->params());
+		$after = $history->snapshot((int) $revision);
+		$before = ctype_digit($against) ? $history->snapshot((int) $against) : null;
+
+		if ($after === null || $before === null) {
+			throw new HttpBadRequest($this->request, payload: ['message' => __('node:unknown-revision')]);
+		}
+
+		$nodeObj = Wrapper::unwrap($result);
+		$serializer = $this->serializer($context, $cms);
+		$data = $serializer->read($nodeObj, NodeFactory::dataFor($nodeObj), NodeFactory::fieldNamesFor($nodeObj));
+		$changes = $before->revision === $after->revision ? [] : $history->changes($before->revision, $after->revision);
+		$assets = $serializer->assetMap($before->content) + $serializer->assetMap($after->content);
+		$titles = [];
+		$wrappers = [];
+		$locales = [];
+
+		foreach ($context->locales() as $locale) {
+			$locales[$locale->id] = $locale->title;
+		}
+
+		$comparison = new Comparison(
+			is_array($data['fields'] ?? null) ? array_values($data['fields']) : [],
+			$locales,
+			$this->formatDay(...),
+			fn(string $value): ?string => $this->displayDate($value, IntlDateFormatter::SHORT),
+			static function (string $uid) use ($assets): ?array {
+				$asset = $assets[$uid] ?? null;
+
+				if ($asset === null) {
+					return null;
+				}
+
+				$image = is_string($asset['mime'] ?? null) && str_starts_with($asset['mime'], 'image/');
+
+				return [
+					'name' => (string) ($asset['filename'] ?? $uid),
+					'thumb' => $image && is_string($asset['thumbUrl'] ?? null) ? $asset['thumbUrl'] : null,
+				];
+			},
+			static function (string $uid) use ($cms, $serializer, &$titles): ?string {
+				if (!array_key_exists($uid, $titles)) {
+					$found = $cms->node->byUid($uid, published: null);
+					$titles[$uid] = $found === null ? null : $serializer->resolveTitle(Wrapper::unwrap($found));
+				}
+
+				return $titles[$uid];
+			},
+			static function (string $field) use ($cms, $before, $after, &$wrappers): ?array {
+				$output = [];
+
+				foreach ([$before->revision, $after->revision] as $id) {
+					$wrappers[$id] ??= $cms->node->revision($id) ?? false;
+
+					try {
+						$output[] = $wrappers[$id] === false ? null : (string) $wrappers[$id]->{$field};
+					} catch (Throwable) {
+						return null;
+					}
+				}
+
+				return $output[0] === $output[1] ? null : [$output[0], $output[1]];
+			},
+		);
+
+		return [
+			'fields' => $comparison->fields($changes),
+			'same' => $changes === [],
 		];
 	}
 
@@ -824,6 +926,14 @@ final class Editor extends Panel
 			'loads' => $this->loads($context, $data),
 			'versions' => $this->versions($cms, $data),
 			'history' => $this->origin()['links']->history((string) ($data['uid'] ?? '')),
+			// The draft against the version online, which only a published node holds beside it.
+			'compare' => $published && is_int($draft['revision'] ?? null)
+				? $this->origin()['links']->history(
+					(string) ($data['uid'] ?? ''),
+					revision: $draft['revision'],
+					against: 'online',
+				)
+				: null,
 			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
 		];
 	}
@@ -842,6 +952,25 @@ final class Editor extends Panel
 				'data-history-title' => __('history:heading'),
 			],
 		];
+	}
+
+	/** A stored date without a time of day, `Y-m-d`, in the panel's words. */
+	private function formatDay(string $value): ?string
+	{
+		try {
+			$date = new DateTimeImmutable($value, new \DateTimeZone('UTC'));
+		} catch (Throwable) {
+			return null;
+		}
+
+		$formatted = new IntlDateFormatter(
+			$this->formatLocale(),
+			IntlDateFormatter::MEDIUM,
+			IntlDateFormatter::NONE,
+			'UTC',
+		)->format($date);
+
+		return $formatted === false ? null : $formatted;
 	}
 
 	/** When a version was written, as "the version of" names it. */

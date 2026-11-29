@@ -553,6 +553,14 @@ class Routes
 					->middleware($panelAuth)
 					->after($renderers->get('node-history'));
 				$panel
+					->get(
+						'/node/{node:[A-Za-z0-9-_.]{1,64}}/history/{revision:[0-9]{1,18}}/diff',
+						[Panel\Editor::class, 'versionDiff'],
+						'editor.history.diff',
+					)
+					->middleware($panelAuth)
+					->after($renderers->get('node-history-diff'));
+				$panel
 					->post(
 						'/node/{node:[A-Za-z0-9-_.]{1,64}}/history/{revision:[0-9]{1,18}}/load',
 						[Panel\Editor::class, 'loadVersion'],

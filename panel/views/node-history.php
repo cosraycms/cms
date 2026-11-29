@@ -10,9 +10,12 @@ use function Cosray\escape;
 // that cannot. With `page`, only the next page, which the open dialog appends
 // out of band. Once the oldest entries are shown, a line says when earlier
 // status changes went unrecorded.
-// Receives: title, entries (HistoryEntries rows with `load`), chosen (the
-// entry's id), page, more (the next page's address), complete, loads (the
-// user may load a version), asks (the user holds unsaved edits).
+// The detail of an entry with a revision offers the baselines to compare it
+// with and loads the comparison (versions.js, node-history-diff).
+// Receives: title, entries (HistoryEntries rows with `load`, `diff` and
+// `baselines`), chosen (the entry's id), page, more (the next page's
+// address), complete, loads (the user may load a version), asks (the user
+// holds unsaved edits), against (the baseline asked for).
 
 $entries = (array) u($entries);
 $chosen = u($chosen ?? null);
@@ -22,6 +25,7 @@ $complete = (bool) u($complete);
 $loads = (bool) u($loads);
 $asks = (bool) u($asks);
 $title = (string) u($title);
+$against = u($against ?? null);
 $focusable = $chosen ?? (array_find($entries, static fn(array $entry): bool => $entry['revision'] !== null)['id'] ?? null);
 
 $tabs = function () use ($entries, $chosen, $focusable, $page): void {
@@ -86,17 +90,62 @@ $details = function () use ($entries, $chosen, $loads, $asks): void {
 						<p class="cms-history-detail-meta"><?= escape($entry['saved']) ?></p>
 					<?php endif ?>
 				</div>
+				<?php if ($loads && is_string($entry['load'])): ?>
+					<div class="cms-history-detail-actions">
+						<?php $this->include('node/load-version', [
+							'url' => $entry['load'],
+							'date' => (string) $entry['date'],
+							'question' => 'cms-history-load-' . $id,
+							'asks' => $asks,
+							'class' => 'cms-button cms-button-secondary',
+							'label' => __('history:load-confirm-button'),
+						]) ?>
+					</div>
+				<?php endif ?>
 			</div>
-			<?php if ($entry['changes'] !== []): ?>
-				<h4 class="cms-history-detail-heading"><?= escape(__('history:changed-fields')) ?></h4>
-				<ul class="cms-history-detail-list">
-					<?php foreach ($entry['changes'] as $name): ?>
-						<li><?= escape((string) $name) ?></li>
-					<?php endforeach ?>
-				</ul>
-			<?php elseif (is_string($entry['note'])): ?>
-				<p class="cms-history-detail-note"><?= escape($entry['note']) ?></p>
+			<?php if ($entry['baselines'] !== []): ?>
+				<div class="cms-diff-against">
+					<span class="cms-diff-against-label" id="cms-history-against-<?= escape($id) ?>"><?= escape(__('history:against')) ?></span>
+					<div class="cms-diff-switch" role="group" aria-labelledby="cms-history-against-<?= escape($id) ?>">
+						<?php foreach ($entry['baselines'] as $kind => $revision): ?>
+							<button
+								type="button"
+								class="cms-diff-switch-option"
+								aria-pressed="false"
+								data-against="<?= escape((string) $kind) ?>"
+								data-revision="<?= (int) $revision ?>">
+								<?= escape(match ($kind) {
+									'previous' => __('history:against-previous'),
+									'online' => __('history:against-online'),
+									default => __('history:against-current'),
+								}) ?>
+							</button>
+						<?php endforeach ?>
+					</div>
+				</div>
 			<?php endif ?>
+			<?php // What changed by name, at once; the comparison replaces it once loaded. ?>
+			<div
+				class="cms-history-detail-changes"
+				<?= is_string($entry['diff']) && $entry['baselines'] !== [] ? 'data-diff="' . escape($entry['diff']) . '"' : '' ?>
+				data-diff-failed="<?= escape(__('history:diff-failed')) ?>">
+				<?php if ($entry['changes'] !== []): ?>
+					<h4 class="cms-history-detail-heading"><?= escape(__('history:changed-fields')) ?></h4>
+					<ul class="cms-history-detail-list">
+						<?php foreach ($entry['changes'] as $name): ?>
+							<li><?= escape((string) $name) ?></li>
+						<?php endforeach ?>
+					</ul>
+				<?php elseif (is_string($entry['note'])): ?>
+					<p class="cms-history-detail-note"><?= escape($entry['note']) ?></p>
+				<?php endif ?>
+			</div>
+			<p
+				class="cms-sr-only"
+				role="status"
+				data-diff-status
+				data-loading="<?= escape(__('history:diff-loading')) ?>"
+				data-loaded="<?= escape(__('history:diff-loaded')) ?>"></p>
 			<?php if ($entry['online'] !== []): ?>
 				<h4 class="cms-history-detail-heading"><?= escape(__('status:online')) ?></h4>
 				<ul class="cms-history-detail-list">
@@ -104,18 +153,6 @@ $details = function () use ($entries, $chosen, $loads, $asks): void {
 						<li><?= escape((string) $period) ?></li>
 					<?php endforeach ?>
 				</ul>
-			<?php endif ?>
-			<?php if ($loads && is_string($entry['load'])): ?>
-				<div class="cms-history-detail-actions">
-					<?php $this->include('node/load-version', [
-						'url' => $entry['load'],
-						'date' => (string) $entry['date'],
-						'question' => 'cms-history-load-' . $id,
-						'asks' => $asks,
-						'class' => 'cms-button cms-button-secondary',
-						'label' => __('history:load-confirm-button'),
-					]) ?>
-				</div>
 			<?php endif ?>
 		</section>
 		<?php
@@ -142,7 +179,7 @@ $footer = function () use ($more, $complete, $page): void {
 	<?php $footer() ?>
 <?php else: ?>
 	<?php $this->include('component/modal-header', ['title' => $title]) ?>
-	<div class="cms-modal-body cms-history" data-tabs data-history>
+	<div class="cms-modal-body cms-history" data-tabs data-history <?= is_string($against) ? 'data-history-against="' . escape($against) . '"' : '' ?>>
 		<div class="cms-history-entries">
 			<ol id="cms-history-list" class="cms-timeline cms-history-list" role="tablist" aria-orientation="vertical" aria-label="<?= escape($title) ?>">
 				<?php $tabs() ?>

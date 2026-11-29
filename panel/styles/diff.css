@@ -1,0 +1,306 @@
+/* How a version differs from its baseline, in the history dialog's detail
+   (node-history-diff): one column like a document, each changed field a
+   section with its label above and a thin divider. Removed and added text
+   is struck through and underlined, a second cue besides its colour. */
+.cms-diff {
+	display: flex;
+	flex-direction: column;
+	font-size: var(--cms-font-size-sm);
+	line-height: 1.5;
+
+	& .cms-diff-field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-1-5);
+		padding-block: var(--cms-space-3-5);
+		border-top: 1px solid var(--cms-color-border);
+	}
+
+	& .cms-diff-label {
+		margin: 0;
+		font-size: var(--cms-font-size-sm);
+		font-weight: 600;
+	}
+
+	& .cms-diff-locale {
+		margin: var(--cms-space-1) 0 0;
+		color: var(--cms-color-text-subtle);
+		font-size: var(--cms-font-size-xs);
+		font-weight: 600;
+	}
+
+	& :is(.cms-diff-values, .cms-diff-text, .cms-diff-line, .cms-diff-note, .cms-diff-same) {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	& .cms-diff-text[data-block] {
+		white-space: pre-wrap;
+	}
+
+	& .cms-diff-line-label {
+		color: var(--cms-color-text-muted);
+	}
+
+	& del,
+	& .cms-diff-mark:is(del) {
+		color: var(--cms-color-danger-text);
+		text-decoration: line-through;
+	}
+
+	& ins,
+	& .cms-diff-mark:is(ins) {
+		color: var(--cms-color-success-text);
+		text-decoration: underline;
+		text-underline-offset: 0.1875rem;
+	}
+
+	& .cms-diff-mark {
+		padding: 0 0.125rem;
+		border-radius: var(--cms-radius-sm);
+
+		&:is(del) {
+			background: var(--cms-color-danger-surface);
+		}
+
+		&:is(ins) {
+			background: var(--cms-color-success-surface);
+		}
+	}
+
+	& .cms-diff-arrow {
+		color: var(--cms-color-text-subtle);
+	}
+
+	& :is(.cms-diff-empty, .cms-diff-gone) {
+		color: var(--cms-color-text-subtle);
+		font-style: italic;
+	}
+
+	& .cms-diff-swatch {
+		display: inline-block;
+		width: 0.75rem;
+		height: 0.75rem;
+		margin-inline-end: var(--cms-space-1);
+		border: 1px solid var(--cms-color-border-strong);
+		border-radius: var(--cms-radius-sm);
+		vertical-align: -0.0625rem;
+	}
+
+	& code {
+		font-family: ui-monospace, monospace;
+		font-size: var(--cms-font-size-xs);
+	}
+
+	/* A run of unchanged parts or rows: its count between two lines. */
+	& .cms-diff-run {
+		display: flex;
+		align-items: center;
+		gap: var(--cms-space-2);
+		margin: 0;
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+
+		&::before,
+		&::after {
+			flex: 1;
+			height: 1px;
+			background: var(--cms-color-border);
+			content: '';
+		}
+	}
+
+	& .cms-diff-document {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-2);
+	}
+
+	/* What a part is, without rebuilding the document. */
+	& .cms-diff-part {
+		display: flex;
+		align-items: baseline;
+		gap: var(--cms-space-2);
+
+		&[data-type='heading'] {
+			font-weight: 600;
+		}
+
+		&[data-level='1'] {
+			font-size: var(--cms-font-size-lg);
+		}
+
+		&[data-level='2'] {
+			font-size: var(--cms-font-size-base);
+		}
+
+		&[data-quote] {
+			padding-inline-start: var(--cms-space-3);
+			border-inline-start: 2px solid var(--cms-color-border-strong);
+		}
+
+		&[data-type='codeBlock'] .cms-diff-part-text {
+			font-family: ui-monospace, monospace;
+			font-size: var(--cms-font-size-xs);
+			white-space: pre-wrap;
+		}
+
+		&[data-type='horizontalRule'] {
+			align-items: center;
+		}
+	}
+
+	& .cms-diff-part-text {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	& .cms-diff-bullet {
+		flex: none;
+		min-width: 1rem;
+		color: var(--cms-color-text-muted);
+	}
+
+	& .cms-diff-rule {
+		flex: 1;
+		height: 0;
+		border-top: 1px solid var(--cms-color-border-strong);
+
+		&:is(del) {
+			border-top: 2px dashed var(--cms-color-danger-text);
+		}
+
+		&:is(ins) {
+			border-top: 2px solid var(--cms-color-success-text);
+		}
+	}
+
+	& .cms-diff-inline-image {
+		height: 2.5rem;
+		border-radius: var(--cms-radius);
+		vertical-align: middle;
+	}
+
+	& .cms-diff-chip {
+		flex: none;
+		padding: 0 0.375rem;
+		border-radius: var(--cms-radius);
+		background: var(--cms-color-surface-sunken);
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+		font-weight: 500;
+		line-height: 1.25rem;
+		white-space: nowrap;
+
+		&[data-tone='added'] {
+			background: var(--cms-color-success-surface);
+			color: var(--cms-color-success-text);
+		}
+
+		&[data-tone='removed'] {
+			background: var(--cms-color-danger-surface);
+			color: var(--cms-color-danger-text);
+		}
+	}
+
+	& .cms-diff-items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--cms-space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .cms-diff-item {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-1);
+		max-width: 100%;
+	}
+
+	& .cms-diff-item-name {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-1);
+		font-size: var(--cms-font-size-xs);
+	}
+
+	& .cms-diff-thumb {
+		width: 8.25rem;
+		height: 5.25rem;
+		border: 1px solid var(--cms-color-border);
+		border-radius: var(--cms-radius-md);
+		background: var(--cms-color-surface-sunken);
+		object-fit: cover;
+	}
+
+	& ins .cms-diff-thumb {
+		border-color: var(--cms-color-success-text);
+	}
+
+	& del .cms-diff-thumb {
+		border-color: var(--cms-color-danger-text);
+		opacity: 0.75;
+	}
+
+	& .cms-diff-rows {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-1-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .cms-diff-row {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-1-5);
+		padding: var(--cms-space-2) var(--cms-space-2-5);
+		border: 1px solid var(--cms-color-border);
+		border-radius: var(--cms-radius-md);
+
+		/* A row's own fields, one level in: lighter than the node's. */
+		& .cms-diff-field {
+			padding-block: var(--cms-space-1);
+			border-top: 0;
+		}
+
+		& .cms-diff-label {
+			color: var(--cms-color-text-muted);
+			font-size: var(--cms-font-size-xs);
+		}
+
+		&[data-kind='removed'] .cms-diff-row-name {
+			color: var(--cms-color-text-muted);
+			text-decoration: line-through;
+		}
+	}
+
+	& .cms-diff-row-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--cms-space-2);
+	}
+
+	& summary.cms-diff-row-head {
+		cursor: pointer;
+	}
+
+	& .cms-diff-row-name {
+		font-weight: 600;
+	}
+
+	& .cms-diff-row-note {
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+	}
+
+	& .cms-diff-same {
+		padding-block: var(--cms-space-3-5);
+		border-top: 1px solid var(--cms-color-border);
+		color: var(--cms-color-text-muted);
+	}
+}

@@ -55,13 +55,24 @@ final class NodeUrls
 	}
 
 	/** The history dialog, at the page after an entry or reaching a revision's entry. */
-	public function history(string $uid, ?string $before = null, ?int $revision = null): string
-	{
+	public function history(
+		string $uid,
+		?string $before = null,
+		?int $revision = null,
+		?string $against = null,
+	): string {
 		return $this->url($this->path($uid) . '/history', [
 			...$this->origin(),
 			'before' => $before,
 			'revision' => $revision,
+			'against' => $against,
 		]);
+	}
+
+	/** How a revision differs from another, which the address gains as `against`. */
+	public function versionDiff(string $uid, int $revision): string
+	{
+		return $this->url($this->path($uid) . '/history/' . $revision . '/diff', $this->origin());
 	}
 
 	public function loadVersion(string $uid, int $revision): string
