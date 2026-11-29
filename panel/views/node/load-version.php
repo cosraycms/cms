@@ -22,6 +22,7 @@ $asks = (bool) u($asks);
 	formaction="<?= escape($url) ?>"
 	popovertarget="<?= escape($question) ?>"
 	aria-label="<?= escape(__('history:load-label', ['date' => $date])) ?>"
+	data-asks-mine
 	data-history-load>
 	<?= escape((string) u($label)) ?>
 </button>

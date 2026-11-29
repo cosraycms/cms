@@ -304,6 +304,8 @@ final class Editor extends Panel
 
 		// Publishing takes the latest state, the user's edits included, into the main version and online.
 		$publishes = ($form['apply'] ?? null) === 'publish';
+		$replaced = NodeFactory::meta($nodeObj, 'revision');
+		$replaced = is_int($replaced) || is_string($replaced) && ctype_digit($replaced) ? (int) $replaced : null;
 		$drafting = !$publishes && $store->holdsDrafts($nodeObj);
 		$wasPublished = (bool) NodeFactory::meta($nodeObj, 'published');
 
@@ -352,6 +354,15 @@ final class Editor extends Panel
 				$wasPublished => 'editor:saved-online',
 				default => 'editor:saved',
 			}),
+			// The version a publication put in another's place, which a first one has none of.
+			'action' =>
+				$publishes
+				&& $replaced !== null
+				&& $savedData !== null
+				&& $savedData['revision'] !== $replaced
+				&& $this->origin()['embed'] === null
+					? $this->historyAction(__('history:previous-version'), $node, $replaced)
+					: null,
 			'status' =>
 				$savedData === null || $this->origin()['embed'] !== null
 					? null
@@ -396,11 +407,21 @@ final class Editor extends Panel
 			// The edits the user keeps go on from the main version.
 			$edits->rebase($this->nodeId($nodeObj), $this->actor()->id, $dropped, $main);
 		}
-		$response = Response::create($factory);
 
 		if (!$this->request->hasHeader('HX-Request')) {
-			return $response->redirect($links->edit($node), 303);
+			return Response::create($factory)->redirect($links->edit($node), 303);
 		}
+
+		$response = $this->render(
+			$factory,
+			'toast',
+			[
+				'kind' => 'success',
+				'message' => __('editor:draft-discarded'),
+				'action' => $dropped === null ? null : $this->historyAction(__('history:discarded'), $node, $dropped),
+			],
+			200,
+		);
 
 		return self::reloadTo($response, $links->edit($node));
 	}
@@ -682,11 +703,18 @@ final class Editor extends Panel
 		$hidden = ($form['listed'] ?? null) !== '1';
 		$kind = 'success';
 		$message = null;
+		$action = null;
 
 		if (($form['offline'] ?? null) === '1' && (bool) NodeFactory::meta($nodeObj, 'published')) {
+			$folds = $store->holdsDrafts($nodeObj) && NodeFactory::meta($nodeObj, 'draft') !== null;
+
 			try {
 				$store->published($nodeObj, false, $context->locales(), $actor);
-				$message = __('editor:offline-done');
+				$message = $folds ? __('editor:offline-draft-done') : __('editor:offline-done');
+				$online = $folds ? $cms->node->history($node)?->lastOnline()?->revision : null;
+				$action = $online === null
+					? null
+					: $this->historyAction(__('history:last-online-version'), $node, $online);
 			} catch (HttpBadRequest $e) {
 				$payload = $e->payload();
 				$kind = 'error';
@@ -712,6 +740,7 @@ final class Editor extends Panel
 		return [
 			'kind' => $kind,
 			'message' => $message,
+			'action' => $action,
 			'status' => $this->statusView($context, $cms, $data, $saved, !(bool) ($data['locked'] ?? false)),
 		];
 	}
@@ -809,6 +838,22 @@ final class Editor extends Panel
 			'versions' => $this->versions($cms, $data),
 			'history' => $this->origin()['links']->history((string) ($data['uid'] ?? '')),
 			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
+		];
+	}
+
+	/**
+	 * A toast's action that opens the node's history at a revision's entry.
+	 *
+	 * @return array{label: string, attributes: array<string, string>}
+	 */
+	private function historyAction(string $label, string $uid, int $revision): array
+	{
+		return [
+			'label' => $label,
+			'attributes' => [
+				'data-history-open' => $this->origin()['links']->history($uid, revision: $revision),
+				'data-history-title' => __('history:heading'),
+			],
 		];
 	}
 

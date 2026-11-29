@@ -35,7 +35,11 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 	<?= $toast ? 'hidden' : '' ?>
 	hx-swap-oob="true"><?= !$toast && ($saved || $issues === []) ? escape($message) : '' ?></output>
 <?php if ($toast && ($saved || $issues === []) && $message !== ''): ?>
-	<?php $this->include('component/toast', ['kind' => $saved ? 'success' : 'error', 'message' => $message]) ?>
+	<?php $this->include('component/toast', [
+		'kind' => $saved ? 'success' : 'error',
+		'message' => $message,
+		'action' => $action ?? null,
+	]) ?>
 <?php endif ?>
 <?php // errors.js turns the issues into the jump chips, the field messages and
 

@@ -5,8 +5,8 @@
 // kept once the server holds it, error when it failed. The head's buttons
 // follow: saving needs edits of the user's, and publishing a published
 // node needs them or a draft. The inspector shows the unsaved line only
-// while it holds something, and loading an earlier version asks first only
-// then. Forms marked data-done-toast say they
+// while it holds something, and loading an earlier version or discarding
+// the draft asks first only then. Forms marked data-done-toast say they
 // succeeded in a toast, which outlives the editor they reload.
 
 /** @import { Context } from './dialogs.js' */
@@ -159,20 +159,37 @@ function follow() {
 	}
 
 	discardMineToo(state);
-	askBeforeLoading(state);
+	askWhileMine(state);
 }
 
 /**
- * Loading an earlier version replaces the user's edits, so its buttons
- * open their question while there are some and submit at once otherwise:
- * a submit button opens no popover.
+ * Actions that ask first only while there are edits of the user's, as
+ * loading a version replaces them and discarding the draft may keep them,
+ * open their question then and submit at once otherwise: a submit button
+ * opens no popover. Their words follow, without the ellipsis of a question.
  *
  * @param {string} state
  */
-function askBeforeLoading(state) {
-	document.querySelectorAll('[data-history-load]').forEach((button) => {
-		if (button instanceof HTMLButtonElement) {
-			button.type = state === 'none' ? 'submit' : 'button';
+function askWhileMine(state) {
+	const asks = state !== 'none';
+
+	document.querySelectorAll('[data-asks-mine]').forEach((button) => {
+		if (!(button instanceof HTMLButtonElement)) {
+			return;
+		}
+
+		const { nameAsks, nameNow, labelAsks, labelNow } = button.dataset;
+		const name = asks ? nameAsks : nameNow;
+		const text = asks ? labelAsks : labelNow;
+		const label = button.querySelector('[data-label]');
+		button.type = asks ? 'button' : 'submit';
+
+		if (name !== undefined) {
+			button.setAttribute('aria-label', name);
+		}
+
+		if (label && text !== undefined) {
+			label.textContent = text;
 		}
 	});
 }

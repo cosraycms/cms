@@ -54,7 +54,7 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$html = $this->getHtmlResponse($response);
 		$this->assertHtmlNodeExists($this->stage('draft', 'present'), $html);
 		$this->assertHtmlNodeExists(
-			'//*[@id="editor-status-panel" and @hx-swap-oob="true"]//button[@popovertarget="editor-discard-draft"]',
+			'//*[@id="editor-status-panel" and @hx-swap-oob="true"]//button[@form="node-editor-discard"]',
 			$html,
 		);
 		$this->assertHtmlNodeExists(
@@ -89,10 +89,7 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertSame('Live', $this->liveTitle('draft-reverted'));
 		$html = $this->getHtmlResponse($response);
 		$this->assertHtmlNodeExists($this->stage('draft', 'none'), $html);
-		$this->assertHtmlNodeMissing(
-			'//*[@id="editor-status-panel"]//button[@popovertarget="editor-discard-draft"]',
-			$html,
-		);
+		$this->assertHtmlNodeMissing('//*[@id="editor-status-panel"]//button[@form="node-editor-discard"]', $html);
 	}
 
 	public function testTheEditorShowsTheWorkingCopy(): void
@@ -159,7 +156,25 @@ final class PanelEditorDraftTest extends End2EndTestCase
 		$this->assertTrue((bool) $this->nodeRow('draft-private')['published']);
 		$html = $this->getHtmlResponse($response);
 		$this->assertHtmlNodeExists('//*[@data-toast="success"][contains(., "Published")]', $html);
+		$this->assertHtmlNodeMissing('//*[@data-toast]/button', $html);
 		$this->assertHtmlNodeExists('//*[@id="editor-actions" and @data-published="true"]', $html);
+	}
+
+	public function testPublishedChangesLeadToTheVersionTheyReplaced(): void
+	{
+		$this->createPage('draft-replaced', 'Live', published: true);
+		$live = (int) $this->nodeRow('draft-replaced')['revision'];
+
+		$response = $this->save('draft-replaced', [
+			'content' => ['title' => ['value' => ['en' => 'Changed']]],
+			'apply' => 'publish',
+		]);
+
+		$this->assertHtmlNodeExists(
+			'//*[@data-toast="success"]/button[.="Previous version"]'
+				. "[@data-history-open='/panel/node/draft-replaced/history?revision={$live}']",
+			$this->getHtmlResponse($response),
+		);
 	}
 
 	public function testTakingANodeOfflineMakesItsWorkingCopyMain(): void
@@ -169,17 +184,25 @@ final class PanelEditorDraftTest extends End2EndTestCase
 
 		$editor = $this->getHtmlResponse($this->makeRequest('GET', '/panel/node/draft-withdrawn'));
 
+		// It asks nothing: the history keeps the version visitors saw.
 		$this->assertHtmlNodeExists(
-			'//*[@id="editor-offline-item"]//button[@popovertarget="editor-offline-confirm"]',
+			'//*[@id="editor-offline-item"]/button[@type="submit"][@form="node-editor-visibility"][@name="offline"]',
 			$editor,
 		);
-		$this->assertHtmlNodeExists('//*[@id="editor-offline-confirm"]//button[@name="offline"]', $editor);
+		$this->assertHtmlNodeMissing('//*[@popovertarget="editor-offline-confirm"]', $editor);
 
 		$response = $this->visibility('draft-withdrawn', ['offline' => '1', 'listed' => '1']);
+		$lastOnline = (int) $this->db()->execute(
+			"SELECT r.revision FROM cms.revisions r JOIN cms.nodes n ON n.node = r.node
+				WHERE n.uid = 'draft-withdrawn' AND r.content->'title'->'value'->>'en' = 'Main'",
+		)->one()['revision'];
 
 		$this->assertResponseOk($response);
 		$this->assertHtmlNodeExists(
-			'//*[@data-toast="success"][contains(., "Offline")]',
+			'//*[@data-toast="success"][contains(., "the draft is now the version")]'
+				. '/button[.="Last online version"][@data-history-open="/panel/node/draft-withdrawn/history?revision='
+				. $lastOnline
+				. '"]',
 			$this->getHtmlResponse($response),
 		);
 		$this->assertFalse((bool) $this->nodeRow('draft-withdrawn')['published']);
@@ -312,6 +335,11 @@ final class PanelEditorDraftTest extends End2EndTestCase
 			$location['path'] ?? null,
 		);
 		$this->assertSame('#main', $location['target'] ?? null);
+		$this->assertHtmlNodeExists(
+			'//*[@data-toast="success"][starts-with(., "Draft discarded")]'
+				. '/button[.="Discarded draft"][contains(@data-history-open, "/panel/node/draft-discard/history?")]',
+			$this->getHtmlResponse($response),
+		);
 		$this->assertNull($this->draftRow('draft-discard'));
 		$this->assertSame('Live', $this->liveTitle('draft-discard'));
 

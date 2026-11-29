@@ -336,7 +336,6 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 				hx-swap="none"
 				data-dirty-bypass
 				data-autosave-drop
-				data-done-toast="<?= escape(__('editor:draft-discarded')) ?>"
 				hidden><?php $this->include('component/csrf') ?></form>
 		<?php endif ?>
 	<?php endif ?>

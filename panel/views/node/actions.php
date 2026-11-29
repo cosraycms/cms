@@ -87,9 +87,16 @@ $menu = $draft || $options !== [];
 						</button>
 					<?php endforeach ?>
 					<?php if ($draft): ?>
-						<button type="button" class="cms-action-menu-danger" popovertarget="editor-discard-draft">
+						<button
+							type="<?= $mine === 'none' ? 'submit' : 'button' ?>"
+							class="cms-action-menu-danger"
+							form="node-editor-discard"
+							popovertarget="editor-discard-draft"
+							data-asks-mine
+							data-label-asks="<?= escape(__('status:discard-draft')) ?>"
+							data-label-now="<?= escape(__('editor:discard-draft')) ?>">
 							<?= Icon::render('trash3') ?>
-							<?= escape(__('status:discard-draft')) ?>
+							<span data-label><?= escape(__($mine === 'none' ? 'editor:discard-draft' : 'status:discard-draft')) ?></span>
 						</button>
 					<?php endif ?>
 				</div>

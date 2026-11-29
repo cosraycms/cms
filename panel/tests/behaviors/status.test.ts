@@ -139,24 +139,33 @@ describe('status', () => {
 		expect(form.hasAttribute('data-autosave-drop')).toBe(true);
 	});
 
-	it('asks before loading an earlier version only while there are edits', () => {
-		document.body.insertAdjacentHTML('beforeend', head('none') + summary());
-		document
-			.getElementById('editor-status-panel')!
-			.insertAdjacentHTML(
-				'beforeend',
-				'<button id="load" type="button" form="history" popovertarget="ask" data-history-load>Load</button>',
-			);
+	it('asks before loading a version or discarding the draft only while there are edits', () => {
+		document.body.insertAdjacentHTML('beforeend', head('none', true) + summary());
+		document.getElementById('editor-status-panel')!.insertAdjacentHTML(
+			'beforeend',
+			`<button id="load" type="button" form="history" popovertarget="ask" data-asks-mine>Load</button>
+			<button id="discard" type="button" form="node-editor-discard" popovertarget="ask" data-asks-mine
+				data-name-asks="Discard draft…" data-name-now="Discard draft"
+				data-label-asks="Discard…" data-label-now="Discard"><span data-label>Discard…</span></button>`,
+		);
 		uninstall.push(install());
 		const load = document.querySelector<HTMLButtonElement>('#load')!;
+		const discard = document.querySelector<HTMLButtonElement>('#discard')!;
 
 		expect(load.type).toBe('submit');
+		expect(discard.type).toBe('submit');
+		expect(discard.textContent).toBe('Discard');
+		expect(discard.getAttribute('aria-label')).toBe('Discard draft');
 
 		autosave('pending');
 		expect(load.type).toBe('button');
+		expect(discard.type).toBe('button');
+		expect(discard.textContent).toBe('Discard…');
+		expect(discard.getAttribute('aria-label')).toBe('Discard draft…');
 
 		autosave('dropped');
 		expect(load.type).toBe('submit');
+		expect(discard.textContent).toBe('Discard');
 	});
 
 	it('keeps a conflict, saves only anyway and never publishes', () => {

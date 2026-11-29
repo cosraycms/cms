@@ -7,7 +7,8 @@ use function Cosray\escape;
 
 // The inspector's status tab: the node's marks as in the editor head, top to
 // bottom and joined by a line, each with its name over when and by whom and
-// a quiet action beside it (taking the node offline, discarding), the notes
+// a quiet action beside it (taking the node offline, discarding the draft,
+// which asks only while there are unsaved edits it may take along), the notes
 // sites and plugins add below the status, the listing switch, and the
 // earlier versions (node/versions).
 // The unsaved mark stays in the markup while there are none, as status.js
@@ -52,10 +53,11 @@ $drafted = $draft && isset($stages['draft']);
 			<?php if ($published): ?>
 				<button
 					class="cms-status-summary-action"
-					<?= $draft
-						? 'type="button" popovertarget="editor-offline-confirm"'
-						: 'type="submit" form="node-editor-visibility" name="offline" value="1"' ?>>
-					<?= escape(__($draft ? 'editor:offline-ask' : 'editor:offline')) ?>
+					type="submit"
+					form="node-editor-visibility"
+					name="offline"
+					value="1">
+					<?= escape(__('editor:offline')) ?>
 				</button>
 			<?php endif ?>
 			<?= $drafted ? '' : $notes ?>
@@ -68,11 +70,17 @@ $drafted = $draft && isset($stages['draft']);
 					<span class="cms-status-summary-meta"><?= escape((string) $stages['draft']['text']) ?></span>
 				</p>
 				<button
-					type="button"
+					type="<?= $mine === 'none' ? 'submit' : 'button' ?>"
 					class="cms-status-summary-action"
+					form="node-editor-discard"
 					popovertarget="editor-discard-draft"
-					aria-label="<?= escape(__('status:discard-draft')) ?>">
-					<?= escape(__('status:discard')) ?>
+					aria-label="<?= escape(__($mine === 'none' ? 'editor:discard-draft' : 'status:discard-draft')) ?>"
+					data-asks-mine
+					data-name-asks="<?= escape(__('status:discard-draft')) ?>"
+					data-name-now="<?= escape(__('editor:discard-draft')) ?>"
+					data-label-asks="<?= escape(__('status:discard')) ?>"
+					data-label-now="<?= escape(__('editor:mine-discard')) ?>">
+					<span data-label><?= escape(__($mine === 'none' ? 'editor:mine-discard' : 'status:discard')) ?></span>
 				</button>
 				<?= $notes ?>
 			</li>
