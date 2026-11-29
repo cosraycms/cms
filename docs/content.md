@@ -453,7 +453,7 @@ foreach ($history->entries(limit: 50, before: $entryId) as $entry) {
 $history->versions(limit: 5);     // earlier versions, newest first
 $history->lastOnline();           // the version visitors last saw, while the node is offline
 $history->entry($revision);       // the write that made a revision a version
-$history->changes($from, $to);    // the fields that differ, keyed by field
+$history->changes($from, $to);    // how the fields differ, keyed by field
 $history->snapshot($revision);    // content, handle and paths of a revision
 $history->complete();             // whether the events account for the publication
 
@@ -465,6 +465,28 @@ An entry is one write: the events that share a time and actor, with the revision
 The panel words an entry's cause from its `source`: a restored version and a content migration in its own words, any other source by the message `{source}:history-cause` in that source's catalog, such as a plugin's, and by the source's name without one.
 
 A content migration that changes the shape of stored content rewrites every revision, the main versions they materialize and the users' unsaved edits together, through the internal [Migration\Content](../src/Migration/Content.php) helper, which keeps the dates and records no event. Nodes are created through the store, which writes the revision, the publication row and the event a raw `INSERT` would miss.
+
+#### Comparing states
+
+`$history->changes($from, $to)` tells how two revisions of the node differ, and `$cms->node->diff($before, $after)` how any two states do, such as a revision and a user's unsaved edits; a state is an array of `content` and `settings`, the handle and paths. Both return a `History\Change` per field that differs, keyed by field, and check no permissions. The comparison resolves nothing: uids, stored option values and field names come back as stored, and titles, thumbnails and labels are the caller's. Pass `detail: false` to `changes()` for the field names alone, as `changed` lists them.
+
+```php
+foreach ($history->changes($entry->previous, $entry->revision) as $field => $change) {
+    $change->kind;                  // Change::ADDED, REMOVED or CHANGED
+    $change->type;                  // the field class as stored
+    foreach ($change->locales as $locale => $detail) {
+        // Diff\Values: before and after, such as a number or an option
+        // Diff\Words: a text's segments, each EQUAL, REMOVED or ADDED
+        // Diff\Document: rich text as parts, each a block UNCHANGED, ADDED,
+        //   REMOVED, CHANGED (with word segments) or FORMATTED
+        // Diff\Items: images, files, videos or references by uid
+        // Diff\Rows: block and entry rows by uid, each with its own field changes
+    }
+    $change->meta;                  // the field's own values, such as a time zone
+}
+```
+
+Only the locales that differ are listed, `zxx` when neutral. A text compares by its words: printed in order, the segments read as one text with its removed and added words. A text whose changed part runs to more than about 350 words on each side is not compared by word but replaced whole, and says so in `whole`. Rich text compares by block: lists and quotes are flattened into the blocks they hold, which name them in `context`, consecutive unchanged parts form a run to collapse, and the same words with other marks are formatted, not compared mark by mark; an inline image is a segment of its own with its asset uid. Items and rows are matched by uid: a kept one may have moved, a kept block may have a new `layout` on the grid, and both are told apart from a change of its content. A changed row's `fields` are compared as a node's content. A field class the comparison does not know, from a site, a plugin or no longer present, compares as the class it extends, else by the shape of its value: a list of rows or items by uid, anything else as values before and after. Stored data it cannot read shows as stored.
 
 ## Reading and editing texts
 
