@@ -9,6 +9,7 @@ use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Node\Factory;
+use Cosray\Node\History;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
 
@@ -79,6 +80,68 @@ class Node
 		]);
 	}
 
+	/**
+	 * What the node had and what was done to it, null for an unknown node
+	 * or one in the trash. It checks no permissions: each caller checks
+	 * them for its user.
+	 */
+	public function history(string $uid): ?History
+	{
+		return History::of($this->context->db, $uid);
+	}
+
+	/**
+	 * The node as an earlier revision holds it: the revision's content,
+	 * handle and paths over the node, as `working()` lays its working copy
+	 * over it. Its `revision` meta names the revision and its editor the
+	 * revision's author. Null for an unknown revision or a node in the
+	 * trash. It is for reading and previewing, not for saving. It checks
+	 * no permissions.
+	 */
+	public function revision(int $id): ?Wrapper
+	{
+		$revision = $this->context->db->revisions->node(['revision' => $id])->first();
+
+		if (!$revision) {
+			return null;
+		}
+
+		$data = $this->context
+			->db
+			->nodes
+			->find(['uid' => $revision['uid'], 'published' => null, 'deleted' => false])
+			->first();
+
+		if (!$data) {
+			return null;
+		}
+
+		$settings = json_decode((string) $revision['settings'], true);
+		$settings = is_array($settings) ? $settings : [];
+		$data = [
+			...$data,
+			'revision' => (int) $revision['revision'],
+			'content' => $revision['content'],
+			// The stored title is the main version's; without one, labels resolve the revision's.
+			'title' => '{}',
+			'editor_usr' => $revision['editor_usr'],
+			'editor_uid' => $revision['editor_uid'],
+			'editor_email' => $revision['editor_email'],
+			'editor_username' => $revision['editor_username'],
+			'editor_data' => $revision['editor_data'],
+		];
+
+		if (array_key_exists('handle', $settings)) {
+			$data['handle'] = $settings['handle'];
+		}
+
+		if (is_array($settings['paths'] ?? null)) {
+			$data['paths'] = json_encode((object) $settings['paths']);
+		}
+
+		return $this->hydrate($data);
+	}
+
 	/** @param array<string, mixed> $params */
 	public function get(
 		array $params,
@@ -89,10 +152,12 @@ class Node
 			->find($params)
 			->first();
 
-		if (!$data) {
-			return null;
-		}
+		return $data ? $this->hydrate($data) : null;
+	}
 
+	/** @param array<string, mixed> $data a `nodes/find` row */
+	private function hydrate(array $data): Wrapper
+	{
 		$data['content'] = json_decode($data['content'], true);
 		$data['title'] = json_decode($data['title'], true);
 		$data['editor_data'] = json_decode((string) $data['editor_data'], true);
