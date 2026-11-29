@@ -49,7 +49,7 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 		$editor = $this->editor('history-list');
 
 		$this->assertHtmlNodeCount(2, self::ROWS, $editor);
-		$this->assertHtmlNodeExists(self::ROWS . '[1][contains(., "Title")]', $editor);
+		$this->assertHtmlNodeExists(self::ROWS . '[1][contains(., "Changed: Title")]', $editor);
 		$this->assertHtmlNodeExists(self::ROWS . '[2][contains(., "Created")]', $editor);
 		$this->assertHtmlNodeCount(
 			2,
@@ -112,7 +112,7 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 
 		$this->assertResponseOk($response);
 		$this->assertHtmlNodeExists(
-			'//*[@data-toast="success"][contains(., "not saved yet")]',
+			'//*[@data-toast="success"][starts-with(., "Version of ")][contains(., "not saved yet")]',
 			$this->getHtmlResponse($response),
 		);
 		$this->assertSame(
@@ -206,6 +206,9 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 
 		$this->assertSame(403, $response->getStatusCode());
 		$this->assertSame(0, $this->rows('edits', 'history-forbidden'));
+		$editor = $this->editor('history-forbidden');
+		$this->assertHtmlNodeCount(1, self::ROWS, $editor);
+		$this->assertHtmlNodeMissing('//button[@data-history-load]', $editor);
 	}
 
 	private function load(string $uid, int $revision): ResponseInterface

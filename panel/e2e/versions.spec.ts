@@ -32,7 +32,7 @@ test('a loaded version shows as unsaved changes until it is published', async ({
 	await history.getByRole('button', { name: LOAD }).click();
 	await opened;
 
-	await expect(page.locator('#cms-toasts')).toContainText('Version loaded – not saved yet');
+	await expect(page.locator('#cms-toasts')).toContainText(/Version of .+ loaded – not saved yet/);
 	await expect(page.getByLabel('Title')).toHaveValue('Loaded');
 	await expect(page.locator('.cms-field[data-field="title"] [data-restored-mark]')).toBeVisible();
 	await expect(mine(page)).toHaveAttribute('data-state', 'present');
@@ -71,7 +71,7 @@ test('loading asks first while there are unsaved changes', async ({ page }) => {
 	await question.getByRole('button', { name: 'Load version' }).click();
 	await opened;
 
-	await expect(page.locator('#cms-toasts')).toContainText('Version loaded – not saved yet');
+	await expect(page.locator('#cms-toasts')).toContainText(/Version of .+ loaded – not saved yet/);
 	await expect(page.getByLabel('Title')).toHaveValue('Asked');
 	await expect(mine(page)).toHaveAttribute('data-state', 'present');
 });

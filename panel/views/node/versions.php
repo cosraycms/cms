@@ -7,13 +7,14 @@ use function Cosray\escape;
 // action that loads it into the editor as the user's unsaved edits. With
 // unsaved edits of the user's the action asks first, as loading replaces
 // them: status.js makes it a button that opens the question while there are
-// some and a submit of #node-editor-history otherwise. A locked node lists
-// its versions without the action. Nothing renders without earlier versions.
+// some and a submit of #node-editor-history otherwise. A locked node, or a
+// user who may not change it, lists the versions without the action.
+// Nothing renders without earlier versions.
 // Receives: status (the editor's status view).
 
 $status = (array) u($status);
 $versions = (array) ($status['versions'] ?? []);
-$actions = !(bool) ($status['locked'] ?? false);
+$actions = (bool) ($status['loads'] ?? false);
 $asks = ($status['mine'] ?? 'none') !== 'none';
 ?>
 <?php if ($versions !== []): ?>

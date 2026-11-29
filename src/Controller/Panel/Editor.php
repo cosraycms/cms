@@ -462,8 +462,9 @@ final class Editor extends Panel
 		}
 
 		$snapshot = $history->snapshot((int) $revision);
+		$entry = $history->entry((int) $revision);
 
-		if ($snapshot === null) {
+		if ($snapshot === null || $entry === null) {
 			return $refuse(__('node:unknown-revision'), 400);
 		}
 
@@ -496,7 +497,7 @@ final class Editor extends Panel
 		$response = $this->render(
 			$factory,
 			'toast',
-			['kind' => 'success', 'message' => __('history:loaded')],
+			['kind' => 'success', 'message' => __('history:loaded', ['date' => $this->versionDate($entry->at)])],
 			200,
 		);
 
@@ -719,10 +720,37 @@ final class Editor extends Panel
 					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
-			'locked' => (bool) ($data['locked'] ?? false),
+			'loads' => $this->loads($context, $data),
 			'versions' => $this->versions($cms, $data),
 			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
 		];
+	}
+
+	/** When a version was written, as "the version of" names it. */
+	private function versionDate(DateTimeImmutable $at): string
+	{
+		return NodeStatus::dates($this->formatLocale(), $this->timezone(), relative: false)(
+			$at->format(DATE_ATOM),
+			true,
+		);
+	}
+
+	/**
+	 * Whether the user may load an earlier version into the editor: the
+	 * permission to change the node, which a locked node refuses anyway.
+	 *
+	 * @param array<string, mixed> $data the serialized working state
+	 */
+	private function loads(Context $context, array $data): bool
+	{
+		$class = is_array($data['type'] ?? null) ? $data['type']['class'] ?? null : null;
+
+		return (
+			!(bool) ($data['locked'] ?? false)
+				&& is_string($class)
+				&& class_exists($class)
+				&& $context->container->get(NodeAccess::class)->allows($this->currentUser(), NodeAccess::CHANGE, $class)
+		);
 	}
 
 	/**
@@ -755,9 +783,7 @@ final class Editor extends Panel
 		$rows = new NodeVersions(
 			$labels,
 			NodeStatus::dates($this->formatLocale(), $this->timezone()),
-			fn(DateTimeImmutable $at): string => (
-				$this->displayDate($at->format(DATE_ATOM), IntlDateFormatter::SHORT) ?? ''
-			),
+			$this->versionDate(...),
 		)->rows($history, is_int($data['revision'] ?? null) ? $data['revision'] : null);
 		$links = $this->origin()['links'];
 

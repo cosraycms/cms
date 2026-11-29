@@ -108,13 +108,13 @@ final readonly class NodeVersions
 
 		$names = array_map($this->name(...), $this->ordered($entry->changed));
 
-		if (count($names) <= (self::NAMED + 1)) {
-			return implode(', ', $names);
-		}
+		$fields = count($names) <= (self::NAMED + 1)
+			? implode(', ', $names)
+			: __n('history:more', 'history:more-plural', count($names) - self::NAMED, [
+				'fields' => implode(', ', array_slice($names, 0, self::NAMED)),
+			]);
 
-		return __n('history:more', 'history:more-plural', count($names) - self::NAMED, [
-			'fields' => implode(', ', array_slice($names, 0, self::NAMED)),
-		]);
+		return __('history:changed', ['fields' => $fields]);
 	}
 
 	/**

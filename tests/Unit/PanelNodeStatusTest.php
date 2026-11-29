@@ -127,6 +127,10 @@ final class PanelNodeStatusTest extends TestCase
 		$this->assertSame('26.11.2025, 12:02', $date('2025-11-26 11:02:00+00', true));
 		$this->assertSame('26.11.', $date('2026-11-26 11:02:00+00', false));
 		$this->assertSame('', $date('not a time', true));
+
+		$plain = NodeStatus::dates('de', $berlin, new DateTimeImmutable('2026-11-28 20:10', $berlin), relative: false);
+
+		$this->assertSame('28.11., 19:46', $plain('2026-11-28 18:46:00+00', true), 'after a word like "of"');
 	}
 
 	public function testTheSentenceNamesEveryStage(): void

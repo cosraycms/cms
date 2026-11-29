@@ -151,13 +151,18 @@ final readonly class NodeStatus
 
 	/**
 	 * Formats a stored time for the marks as short as it stays clear: today
-	 * and yesterday by name, a day of this year without the year.
+	 * and yesterday by name, unless `$relative` is off for a time that follows
+	 * a word like "of", and a day of this year without the year.
 	 *
 	 * @return Closure(string, bool): string with the time of day or not
 	 */
-	public static function dates(string $locale, DateTimeZone $timezone, ?DateTimeImmutable $now = null): Closure
-	{
-		return static function (string $value, bool $time) use ($locale, $timezone, $now): string {
+	public static function dates(
+		string $locale,
+		DateTimeZone $timezone,
+		?DateTimeImmutable $now = null,
+		bool $relative = true,
+	): Closure {
+		return static function (string $value, bool $time) use ($locale, $timezone, $now, $relative): string {
 			try {
 				$date = new DateTimeImmutable($value, $timezone)->setTimezone($timezone);
 			} catch (Throwable) {
@@ -181,11 +186,13 @@ final readonly class NodeStatus
 			)->format($stamp);
 			$clock = $time ? ', ' . $formatter(IntlDateFormatter::NONE, IntlDateFormatter::SHORT) : '';
 
-			$ago = match ($day) {
-				$today->format('Y-m-d') => 'today',
-				$today->modify('-1 day')->format('Y-m-d') => 'yesterday',
-				default => null,
-			};
+			$ago = !$relative
+				? null
+				: match ($day) {
+					$today->format('Y-m-d') => 'today',
+					$today->modify('-1 day')->format('Y-m-d') => 'yesterday',
+					default => null,
+				};
 
 			if ($ago !== null) {
 				// ICU words a day against the real clock, whatever day counts as today here.

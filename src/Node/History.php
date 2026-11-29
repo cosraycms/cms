@@ -229,6 +229,26 @@ final class History
 	}
 
 	/**
+	 * The entry of a revision: the latest write that made it a version, or
+	 * else the latest that wrote it, as a saved state of a working copy.
+	 * Null for a revision of another node.
+	 */
+	public function entry(int $revision): ?Entry
+	{
+		if (!isset($this->revisions[$revision])) {
+			return null;
+		}
+
+		$item = $this->making($revision)
+			?? array_find(
+				array_reverse($this->items),
+				static fn(array $item): bool => $item['revision'] === $revision,
+			);
+
+		return $item === null ? null : $this->build([$item])[0];
+	}
+
+	/**
 	 * Whether the recorded events account for the node's publication: a
 	 * node offline when created, or online with `published` in the same
 	 * write, whose recorded switches lead to its current state. Events

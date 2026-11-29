@@ -229,6 +229,24 @@ final class NodeHistoryTest extends IntegrationTestCase
 		$this->assertNull($this->history('history-folded')->lastOnline(), 'online again');
 	}
 
+	public function testARevisionsEntryIsTheWriteThatMadeItAVersion(): void
+	{
+		$this->create('history-entry', 'Live');
+		$this->draft('history-entry', 'Drafted');
+		$drafted = $this->draftRevision('history-entry');
+		$this->assertNotNull($drafted);
+
+		$this->assertSame(['drafted'], $this->history('history-entry')->entry($drafted)?->actions);
+
+		$this->store->applyDraft($this->node('history-entry'), $this->context->locales(), Actor::system());
+		$history = $this->history('history-entry');
+
+		$this->assertSame(['applied'], $history->entry($drafted)?->actions);
+		$this->assertSame($history->entries()[0]->id, $history->entry($drafted)?->id);
+		$this->create('history-entry-other', 'Other');
+		$this->assertNull($history->entry($this->mainRevision('history-entry-other')), 'another node');
+	}
+
 	public function testOnlineTimesFollowThePublishedVersions(): void
 	{
 		$this->create('history-online', 'One', published: false);
