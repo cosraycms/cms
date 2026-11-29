@@ -81,6 +81,9 @@ $details = function () use ($entries, $chosen, $loads, $asks): void {
 					<p class="cms-history-detail-meta"><?= escape(is_string($entry['actor']) && $entry['actor'] !== ''
 						? "{$entry['full']} · {$entry['actor']}"
 						: (string) $entry['full']) ?></p>
+					<?php if (is_string($entry['saved'])): ?>
+						<p class="cms-history-detail-meta"><?= escape($entry['saved']) ?></p>
+					<?php endif ?>
 				</div>
 			</div>
 			<?php if ($entry['changes'] !== []): ?>

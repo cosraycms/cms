@@ -315,6 +315,7 @@ return [
 		'history:incomplete' => 'Wcześniejsze zmiany statusu nie zostały zapisane.',
 		'history:last-online' => 'Ostatnio online',
 		'history:last-online-version' => 'Ostatnia wersja online',
+		'history:last-saved' => 'Ostatnio zapisano: :date',
 		'history:load' => 'Wczytaj',
 		'history:load-confirm' => 'Zastąpić niezapisane zmiany?',
 		'history:load-confirm-button' => 'Wczytaj wersję',

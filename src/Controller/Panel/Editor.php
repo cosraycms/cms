@@ -473,21 +473,6 @@ final class Editor extends Panel
 		$before = $before === '' ? null : $before;
 		$revision = $this->request->param('revision', null);
 		$target = is_string($revision) && ctype_digit($revision) ? $history->entry((int) $revision)?->id : null;
-		$entries = [];
-		$after = $before;
-
-		do {
-			$page = $history->entries(self::HISTORY_PAGE + 1, $after);
-			$more = count($page) > self::HISTORY_PAGE;
-			$page = array_slice($page, 0, self::HISTORY_PAGE);
-			$entries = [...$entries, ...$page];
-			$after = $page === [] ? $after : $page[array_key_last($page)]->id;
-		} while (
-			$more
-			&& $target !== null
-			&& !array_any($entries, static fn(Entry $entry): bool => $entry->id === $target)
-		);
-
 		$titles = [];
 		$view = new HistoryEntries(
 			$history,
@@ -506,6 +491,8 @@ final class Editor extends Panel
 				return $titles[$uid];
 			},
 		);
+		['entries' => $entries, 'more' => $more] = $view->page(self::HISTORY_PAGE, $before, $target);
+		$after = $entries === [] ? $before : $entries[array_key_last($entries)]->id;
 		$links = $this->origin()['links'];
 		$chosen = $before === null
 			? $target ?? array_find($entries, static fn(Entry $entry): bool => $entry->revision !== null)?->id

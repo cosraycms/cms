@@ -27,6 +27,7 @@ use DateTimeImmutable;
  *     what: string,
  *     marker: 'online'|'draft'|'created'|'version'|'offline'|'status',
  *     label: ?string,
+ *     saved: ?string,
  *     changes: list<string>,
  *     note: ?string,
  *     online: list<string>,
@@ -51,6 +52,49 @@ final readonly class HistoryEntries
 		private Closure $title,
 	) {
 		$this->lastOnline = $history->lastOnline()?->id;
+	}
+
+	/**
+	 * The entries the dialog lists, newest first and a page of `$size` at a
+	 * time after the entry `$before`, with whether older ones follow. A
+	 * discarded draft is one entry, its discard, which holds the draft's last
+	 * state: that state's own save is left out. With `$through`, the pages
+	 * reach that entry, however far back.
+	 *
+	 * @return array{entries: list<Entry>, more: bool}
+	 */
+	public function page(int $size, ?string $before = null, ?string $through = null): array
+	{
+		$listed = [];
+		$after = $before;
+		$wanted = $size;
+
+		do {
+			$chunk = $this->history->entries($size + 1, $after);
+			$exhausted = count($chunk) <= $size;
+			$after = $chunk === [] ? $after : $chunk[array_key_last($chunk)]->id;
+			$listed = [
+				...$listed,
+				...array_values(array_filter(
+					$chunk,
+					static fn(Entry $entry): bool => $entry->kind !== Entry::DISCARDED || $entry->has('discarded'),
+				)),
+			];
+			$at = $through === null
+				? null
+				: array_find_key($listed, static fn(Entry $entry): bool => $entry->id === $through);
+			// Whole pages up to the entry asked for, or on until it is found.
+			$wanted = match (true) {
+				$through === null => $size,
+				$at === null => PHP_INT_MAX,
+				default => (int) ceil(($at + 1) / $size) * $size,
+			};
+		} while (!$exhausted && count($listed) <= $wanted);
+
+		return [
+			'entries' => array_slice($listed, 0, $wanted === PHP_INT_MAX ? null : $wanted),
+			'more' => count($listed) > $wanted,
+		];
 	}
 
 	/** @return Row */
@@ -82,9 +126,9 @@ final readonly class HistoryEntries
 			'label' => match (true) {
 				$onlineNow => __('history:online-now'),
 				$lastOnline => __('history:last-online'),
-				$entry->kind === Entry::DISCARDED && !$entry->has('discarded') => __('history:discarded'),
 				default => null,
 			},
+			'saved' => $this->saved($entry),
 			'changes' => $names,
 			'note' => match (true) {
 				$entry->changed === [] => __('history:unchanged'),
@@ -93,6 +137,25 @@ final readonly class HistoryEntries
 			},
 			'online' => array_map($this->period(...), $entry->online),
 		];
+	}
+
+	/**
+	 * When and by whom a discarded draft's last state was saved, which its
+	 * discard, standing for both, would hide.
+	 */
+	private function saved(Entry $entry): ?string
+	{
+		$saved = $entry->revision !== null && $entry->has('discarded')
+			? $this->history->saved($entry->revision)
+			: null;
+
+		if ($saved === null) {
+			return null;
+		}
+
+		$when = __('history:last-saved', ['date' => ($this->full)($saved->at)]);
+
+		return $saved->actor === null || $saved->actor === '' ? $when : "{$when} · {$saved->actor}";
 	}
 
 	/**

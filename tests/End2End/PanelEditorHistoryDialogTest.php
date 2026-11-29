@@ -121,6 +121,50 @@ final class PanelEditorHistoryDialogTest extends End2EndTestCase
 		);
 	}
 
+	public function testADiscardedDraftIsOneEntryThatTellsItsLastSave(): void
+	{
+		$this->createPage('dialog-dropped', 'Live', published: true);
+		$this->save('dialog-dropped', 'First draft');
+		$this->save('dialog-dropped', 'Second draft');
+		$this->makeRequest('POST', '/panel/node/dialog-dropped/discard', ['headers' => ['HX-Request' => 'true']]);
+
+		$dialog = $this->dialog('dialog-dropped');
+
+		$this->assertSame(
+			['Draft discarded', 'Draft saved', 'Created'],
+			$this->texts(self::TABS . '/*[@class="cms-history-what"]', $dialog),
+		);
+		$this->assertHtmlNodeExists(
+			'//*[@role="tabpanel"][not(@hidden)][.//h3="Draft discarded"]//p[starts-with(., "Last saved: ")]',
+			$dialog,
+		);
+		$this->assertHtmlNodeMissing(
+			'//*[contains(., "Discarded draft")][contains(@class, "cms-history-label")]',
+			$dialog,
+		);
+	}
+
+	public function testADiscardedDraftStaysOneEntryAcrossPages(): void
+	{
+		$this->createPage('dialog-split', 'Live', published: true);
+		$this->save('dialog-split', 'Dropped');
+		$this->makeRequest('POST', '/panel/node/dialog-split/discard', ['headers' => ['HX-Request' => 'true']]);
+
+		// The discard ends the first page; the save it stands for would begin the next.
+		foreach (range(1, 49) as $n) {
+			$this->visibility('dialog-split', ($n % 2) === 1 ? [] : ['listed' => '1']);
+		}
+
+		$dialog = $this->dialog('dialog-split');
+		$more = $this->attribute('//*[@id="cms-history-more"]/*[@hx-get]/@hx-get', $dialog);
+		$page = (string) $this->makeRequest('GET', $more, ['headers' => ['HX-Request' => 'true']])->getBody();
+
+		$this->assertHtmlNodeCount(50, self::TABS, $dialog);
+		$this->assertSame('Draft discarded', $this->texts(self::TABS . '/*[@class="cms-history-what"]', $dialog)[49]);
+		$this->assertSame(['Created'], $this->texts('//*[@role="tab"]/*[@class="cms-history-what"]', $page));
+		$this->assertHtmlNodeExists('//*[@id="cms-history-more"][not(*[@hx-get])]', $page);
+	}
+
 	public function testAHistoryWhoseEventsBeganLaterSaysSo(): void
 	{
 		$this->createPage('dialog-incomplete', 'Online', published: true);

@@ -301,6 +301,7 @@ return [
 		'history:incomplete' => 'As alterações de estado anteriores não foram registadas.',
 		'history:last-online' => 'Última versão online',
 		'history:last-online-version' => 'Última versão online',
+		'history:last-saved' => 'Guardado pela última vez: :date',
 		'history:load' => 'Carregar',
 		'history:load-confirm' => 'Substituir as alterações não guardadas?',
 		'history:load-confirm-button' => 'Carregar versão',

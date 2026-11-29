@@ -249,6 +249,21 @@ final class History
 	}
 
 	/**
+	 * The latest write that saved a revision, rather than what made it a
+	 * version later or dropped it: the last save of a discarded working
+	 * copy, say. Null for a revision of another node.
+	 */
+	public function saved(int $revision): ?Entry
+	{
+		$item = array_find(
+			array_reverse($this->items),
+			static fn(array $item): bool => $item['revision'] === $revision && $item['action'] !== 'discarded',
+		);
+
+		return $item === null ? null : $this->build([$item])[0];
+	}
+
+	/**
 	 * Whether the recorded events account for the node's publication: a
 	 * node offline when created, or online with `published` in the same
 	 * write, whose recorded switches lead to its current state. Events

@@ -301,6 +301,7 @@ return [
 		'history:incomplete' => 'Les changements de statut antérieurs n’ont pas été enregistrés.',
 		'history:last-online' => 'Dernière version en ligne',
 		'history:last-online-version' => 'Dernière version en ligne',
+		'history:last-saved' => 'Dernier enregistrement : :date',
 		'history:load' => 'Charger',
 		'history:load-confirm' => 'Remplacer les modifications non enregistrées ?',
 		'history:load-confirm-button' => 'Charger la version',

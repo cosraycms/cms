@@ -304,6 +304,7 @@ return [
 		'history:incomplete' => 'Frühere Statusänderungen wurden nicht aufgezeichnet.',
 		'history:last-online' => 'Zuletzt online',
 		'history:last-online-version' => 'Letzte Online-Version',
+		'history:last-saved' => 'Zuletzt gespeichert: :date',
 		'history:load' => 'Laden',
 		'history:load-confirm' => 'Nicht gespeicherte Änderungen ersetzen?',
 		'history:load-confirm-button' => 'Version laden',

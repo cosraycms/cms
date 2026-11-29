@@ -301,6 +301,7 @@ return [
 		'history:incomplete' => 'Earlier status changes were not recorded.',
 		'history:last-online' => 'Last online',
 		'history:last-online-version' => 'Last online version',
+		'history:last-saved' => 'Last saved: :date',
 		'history:load' => 'Load',
 		'history:load-confirm' => 'Replace unsaved changes?',
 		'history:load-confirm-button' => 'Load version',

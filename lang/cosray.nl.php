@@ -304,6 +304,7 @@ return [
 		'history:incomplete' => 'Eerdere statuswijzigingen zijn niet vastgelegd.',
 		'history:last-online' => 'Laatst online',
 		'history:last-online-version' => 'Laatste onlineversie',
+		'history:last-saved' => 'Laatst opgeslagen: :date',
 		'history:load' => 'Laden',
 		'history:load-confirm' => 'Niet-opgeslagen wijzigingen vervangen?',
 		'history:load-confirm-button' => 'Versie laden',

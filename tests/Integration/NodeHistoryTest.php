@@ -247,6 +247,21 @@ final class NodeHistoryTest extends IntegrationTestCase
 		$this->assertNull($history->entry($this->mainRevision('history-entry-other')), 'another node');
 	}
 
+	public function testADiscardedDraftsLastStateWasSavedByItsDraft(): void
+	{
+		$this->create('history-saved', 'Live');
+		$this->draft('history-saved', 'Dropped');
+		$dropped = $this->draftRevision('history-saved');
+		$this->assertNotNull($dropped);
+		$this->store->discard($this->node('history-saved'), Actor::system());
+		$history = $this->history('history-saved');
+
+		$this->assertSame(['discarded'], $history->entry($dropped)?->actions);
+		$this->assertSame(['drafted'], $history->saved($dropped)?->actions);
+		$this->create('history-saved-other', 'Other');
+		$this->assertNull($history->saved($this->mainRevision('history-saved-other')), 'another node');
+	}
+
 	public function testOnlineTimesFollowThePublishedVersions(): void
 	{
 		$this->create('history-online', 'One', published: false);
