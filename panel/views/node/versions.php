@@ -4,12 +4,9 @@ use function Cosray\escape;
 
 // The status tab's history: the node's earlier versions, newest first, each
 // with when and by whom, its label and the fields it changed, and a quiet
-// action that loads it into the editor as the user's unsaved edits. With
-// unsaved edits of the user's the action asks first, as loading replaces
-// them: status.js makes it a button that opens the question while there are
-// some and a submit of #node-editor-history otherwise. A locked node, or a
-// user who may not change it, lists the versions without the action.
-// Nothing renders without earlier versions.
+// action that loads it into the editor (node/load-version). A locked node,
+// or a user who may not change it, lists the versions without the action.
+// Below, always, the button that opens the whole history in a dialog.
 // Receives: status (the editor's status view).
 
 $status = (array) u($status);
@@ -17,12 +14,11 @@ $versions = (array) ($status['versions'] ?? []);
 $actions = (bool) ($status['loads'] ?? false);
 $asks = ($status['mine'] ?? 'none') !== 'none';
 ?>
-<?php if ($versions !== []): ?>
-	<section class="cms-status-history" aria-labelledby="editor-history-title">
-		<h3 id="editor-history-title" class="cms-status-summary-heading"><?= escape(__('history:heading')) ?></h3>
+<section class="cms-status-history" aria-labelledby="editor-history-title">
+	<h3 id="editor-history-title" class="cms-status-summary-heading"><?= escape(__('history:heading')) ?></h3>
+	<?php if ($versions !== []): ?>
 		<ol class="cms-status-history-list">
 			<?php foreach ($versions as $version): ?>
-				<?php $question = 'editor-history-load-' . (int) $version['revision']; ?>
 				<li class="cms-status-history-item">
 					<p class="cms-status-history-body">
 						<span class="cms-status-history-when"><?= escape((string) $version['when']) ?></span>
@@ -32,42 +28,26 @@ $asks = ($status['mine'] ?? 'none') !== 'none';
 						<span class="cms-status-history-changes"><?= escape((string) $version['changes']) ?></span>
 					</p>
 					<?php if ($actions): ?>
-						<button
-							type="<?= $asks ? 'button' : 'submit' ?>"
-							class="cms-status-summary-action cms-status-history-load"
-							form="node-editor-history"
-							formaction="<?= escape((string) $version['load']) ?>"
-							popovertarget="<?= escape($question) ?>"
-							aria-label="<?= escape(__('history:load-label', ['date' => (string) $version['date']])) ?>"
-							data-history-load>
-							<?= escape(__('history:load')) ?>
-						</button>
-						<div
-							id="<?= escape($question) ?>"
-							class="cms-popconfirm"
-							popover="auto"
-							role="dialog"
-							aria-labelledby="<?= escape($question) ?>-title"
-							data-confirm
-							data-align="end">
-							<h2 id="<?= escape($question) ?>-title" class="cms-popconfirm-title"><?= escape(__('history:load-confirm')) ?></h2>
-							<p><?= escape(__('history:load-confirm-text', ['date' => (string) $version['date']])) ?></p>
-							<div class="cms-popconfirm-buttons">
-								<button type="button" class="cms-button cms-button-secondary" data-confirm-cancel data-confirm-focus>
-									<?= escape(__('editor:cancel')) ?>
-								</button>
-								<button
-									type="submit"
-									class="cms-button cms-button-primary"
-									form="node-editor-history"
-									formaction="<?= escape((string) $version['load']) ?>">
-									<?= escape(__('history:load-confirm-button')) ?>
-								</button>
-							</div>
-						</div>
+						<?php $this->include('node/load-version', [
+							'url' => (string) $version['load'],
+							'date' => (string) $version['date'],
+							'question' => 'editor-history-load-' . (int) $version['revision'],
+							'asks' => $asks,
+							'class' => 'cms-status-summary-action cms-status-history-load',
+							'label' => __('history:load'),
+						]) ?>
 					<?php endif ?>
 				</li>
 			<?php endforeach ?>
 		</ol>
-	</section>
-<?php endif ?>
+	<?php endif ?>
+	<?php if (is_string($status['history'] ?? null)): ?>
+		<button
+			type="button"
+			class="cms-button cms-button-secondary cms-button-small cms-status-history-all"
+			data-history-open="<?= escape($status['history']) ?>"
+			data-history-title="<?= escape(__('history:heading')) ?>">
+			<?= escape(__('history:all')) ?>
+		</button>
+	<?php endif ?>
+</section>

@@ -1,0 +1,145 @@
+<?php
+
+use function Cosray\escape;
+
+// The history dialog, loaded into a modal by versions.js: every entry of
+// the node, newest first and a page at a time, as a vertical list of tabs
+// (tabs.js) beside the chosen entry's detail, a place of its own. An entry
+// with a revision can be chosen; a status change alone is a line that
+// cannot. With `page`, only the next page, which the open dialog appends
+// out of band. Once the oldest entries are shown, a line says when earlier
+// status changes went unrecorded.
+// Receives: title, entries (HistoryEntries rows with `load`), chosen (the
+// entry's id), page, more (the next page's address), complete, loads (the
+// user may load a version), asks (the user holds unsaved edits).
+
+$entries = (array) u($entries);
+$chosen = u($chosen ?? null);
+$page = (bool) u($page);
+$more = u($more ?? null);
+$complete = (bool) u($complete);
+$loads = (bool) u($loads);
+$asks = (bool) u($asks);
+$title = (string) u($title);
+$focusable = $chosen ?? (array_find($entries, static fn(array $entry): bool => $entry['revision'] !== null)['id'] ?? null);
+
+$tabs = function () use ($entries, $chosen, $focusable, $page): void {
+	foreach ($entries as $index => $entry) {
+		$id = (string) $entry['id'];
+		$meta = is_string($entry['actor']) && $entry['actor'] !== ''
+			? "{$entry['when']} · {$entry['actor']}"
+			: (string) $entry['when'];
+		?>
+		<li role="presentation" class="cms-history-item">
+			<?php if ($entry['revision'] !== null): ?>
+				<button
+					type="button"
+					role="tab"
+					class="cms-history-tab"
+					id="cms-history-tab-<?= escape($id) ?>"
+					aria-controls="cms-history-entry-<?= escape($id) ?>"
+					aria-selected="<?= $id === $chosen ? 'true' : 'false' ?>"
+					tabindex="<?= $id === $focusable && !$page ? '0' : '-1' ?>"
+					<?= $page && $index === 0 ? 'data-history-page' : '' ?>>
+			<?php else: ?>
+				<div role="tab" class="cms-history-tab" aria-disabled="true">
+			<?php endif ?>
+				<span class="cms-history-what"><?= escape((string) $entry['what']) ?></span>
+				<span class="cms-history-meta"><?= escape($meta) ?></span>
+				<?php if (is_string($entry['label'])): ?>
+					<span class="cms-history-label"><?= escape($entry['label']) ?></span>
+				<?php endif ?>
+			<?= $entry['revision'] !== null ? '</button>' : '</div>' ?>
+		</li>
+		<?php
+	}
+};
+
+$details = function () use ($entries, $chosen, $loads, $asks): void {
+	foreach ($entries as $entry) {
+		if ($entry['revision'] === null) {
+			continue;
+		}
+
+		$id = (string) $entry['id'];
+		?>
+		<section
+			role="tabpanel"
+			class="cms-history-detail"
+			id="cms-history-entry-<?= escape($id) ?>"
+			aria-labelledby="cms-history-tab-<?= escape($id) ?>"
+			<?= $id === $chosen ? '' : 'hidden' ?>>
+			<h3 class="cms-history-detail-title"><?= escape((string) $entry['what']) ?></h3>
+			<p class="cms-history-detail-meta">
+				<?= escape(is_string($entry['actor']) && $entry['actor'] !== ''
+					? "{$entry['full']} · {$entry['actor']}"
+					: (string) $entry['full']) ?>
+				<?php if (is_string($entry['label'])): ?>
+					<span class="cms-history-label"><?= escape($entry['label']) ?></span>
+				<?php endif ?>
+			</p>
+			<?php if ($entry['changes'] !== []): ?>
+				<h4 class="cms-history-detail-heading"><?= escape(__('history:changed-fields')) ?></h4>
+				<ul class="cms-history-detail-list">
+					<?php foreach ($entry['changes'] as $name): ?>
+						<li><?= escape((string) $name) ?></li>
+					<?php endforeach ?>
+				</ul>
+			<?php elseif (is_string($entry['note'])): ?>
+				<p class="cms-history-detail-note"><?= escape($entry['note']) ?></p>
+			<?php endif ?>
+			<?php if ($entry['online'] !== []): ?>
+				<h4 class="cms-history-detail-heading"><?= escape(__('status:online')) ?></h4>
+				<ul class="cms-history-detail-list">
+					<?php foreach ($entry['online'] as $period): ?>
+						<li><?= escape((string) $period) ?></li>
+					<?php endforeach ?>
+				</ul>
+			<?php endif ?>
+			<?php if ($loads && is_string($entry['load'])): ?>
+				<div class="cms-history-detail-actions">
+					<?php $this->include('node/load-version', [
+						'url' => $entry['load'],
+						'date' => (string) $entry['date'],
+						'question' => 'cms-history-load-' . $id,
+						'asks' => $asks,
+						'class' => 'cms-button cms-button-secondary',
+						'label' => __('history:load-confirm-button'),
+					]) ?>
+				</div>
+			<?php endif ?>
+		</section>
+		<?php
+	}
+};
+
+$footer = function () use ($more, $complete, $page): void {
+	?>
+	<div id="cms-history-more" class="cms-history-more" <?= $page ? 'hx-swap-oob="true"' : '' ?>>
+		<?php if (is_string($more)): ?>
+			<button type="button" class="cms-button cms-button-secondary cms-button-small" hx-get="<?= escape($more) ?>" hx-swap="none">
+				<?= escape(__('history:older')) ?>
+			</button>
+		<?php elseif (!$complete): ?>
+			<p class="cms-history-incomplete"><?= escape(__('history:incomplete')) ?></p>
+		<?php endif ?>
+	</div>
+	<?php
+};
+?>
+<?php if ($page): ?>
+	<div hx-swap-oob="beforeend:#cms-history-list"><?php $tabs() ?></div>
+	<div hx-swap-oob="beforeend:#cms-history-details"><?php $details() ?></div>
+	<?php $footer() ?>
+<?php else: ?>
+	<?php $this->include('component/modal-header', ['title' => $title]) ?>
+	<div class="cms-modal-body cms-history" data-tabs data-history>
+		<div class="cms-history-entries">
+			<ol id="cms-history-list" class="cms-history-list" role="tablist" aria-orientation="vertical" aria-label="<?= escape($title) ?>">
+				<?php $tabs() ?>
+			</ol>
+			<?php $footer() ?>
+		</div>
+		<div id="cms-history-details" class="cms-history-details"><?php $details() ?></div>
+	</div>
+<?php endif ?>

@@ -674,6 +674,10 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		line-height: 1rem;
 	}
 
+	& .cms-status-history-all {
+		align-self: flex-start;
+	}
+
 	/* Loading writes nothing, so it does not warn as discarding does. */
 	& .cms-status-history-load:hover {
 		color: var(--cms-color-text);
@@ -727,5 +731,168 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		color: var(--cms-color-text-subtle);
 		font-size: var(--cms-font-size-xs);
 		font-variant-numeric: tabular-nums;
+	}
+}
+
+/* The history dialog: its entries as a vertical list of tabs beside the
+   chosen entry's detail, each scrolling on its own; stacked when narrow.
+   It is the modal's body, whose padding and scrolling it takes over. */
+.cms-modal-body.cms-history {
+	display: grid;
+	grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+	padding: 0;
+	overflow: hidden;
+
+	@media (width < 48rem) {
+		grid-template-rows: minmax(0, 45dvh) auto;
+		grid-template-columns: minmax(0, 1fr);
+		overflow: auto;
+	}
+
+	& .cms-history-entries {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-3);
+		min-height: 0;
+		padding: var(--cms-space-3);
+		border-inline-end: 1px solid var(--cms-color-border);
+		overflow: auto;
+		overscroll-behavior: contain;
+
+		@media (width < 48rem) {
+			border-inline-end: 0;
+			border-bottom: 1px solid var(--cms-color-border);
+		}
+	}
+
+	& .cms-history-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-0-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .cms-history-tab {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--cms-space-0-5);
+		width: 100%;
+		padding: var(--cms-space-2) var(--cms-space-3);
+		border: 0;
+		border-radius: var(--cms-radius-md);
+		background: none;
+		color: var(--cms-color-text);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--cms-color-hover);
+		}
+
+		&[aria-selected='true'] {
+			background: var(--cms-color-selected);
+		}
+
+		&:focus-visible {
+			outline: var(--cms-focus-outline);
+			outline-offset: calc(-1 * var(--cms-focus-offset));
+		}
+
+		/* A status change alone: a line of the list, not a choice. */
+		&[aria-disabled='true'] {
+			padding-block: var(--cms-space-1);
+			color: var(--cms-color-text-muted);
+			cursor: default;
+
+			&:hover {
+				background: none;
+			}
+
+			& .cms-history-what {
+				font-weight: 400;
+			}
+		}
+	}
+
+	& .cms-history-what {
+		font-size: var(--cms-font-size-sm);
+		font-weight: 500;
+	}
+
+	& .cms-history-meta {
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+	}
+
+	& .cms-history-label {
+		padding: 0 var(--cms-space-1-5);
+		border-radius: var(--cms-radius-full);
+		background: var(--cms-color-surface-sunken);
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+		font-weight: 400;
+		line-height: 1.25rem;
+		white-space: nowrap;
+	}
+
+	& .cms-history-incomplete {
+		margin: 0;
+		padding: 0 var(--cms-space-3);
+		color: var(--cms-color-text-subtle);
+		font-size: var(--cms-font-size-xs);
+		line-height: 1.4;
+	}
+
+	& .cms-history-details {
+		min-height: 0;
+		padding: var(--cms-space-6);
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+
+	& .cms-history-detail-title {
+		margin: 0;
+		font-size: var(--cms-font-size-base);
+		font-weight: 600;
+	}
+
+	& .cms-history-detail-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--cms-space-2);
+		margin: var(--cms-space-1) 0 0;
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-sm);
+	}
+
+	& .cms-history-detail-heading {
+		margin: var(--cms-space-6) 0 var(--cms-space-2);
+		color: var(--cms-color-text-subtle);
+		font-size: var(--cms-font-size-xs);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	& .cms-history-detail-list {
+		margin: 0;
+		padding-inline-start: var(--cms-space-5);
+		font-size: var(--cms-font-size-sm);
+		line-height: 1.6;
+	}
+
+	& .cms-history-detail-note {
+		margin: var(--cms-space-6) 0 0;
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-sm);
+	}
+
+	& .cms-history-detail-actions {
+		margin-top: var(--cms-space-6);
 	}
 }

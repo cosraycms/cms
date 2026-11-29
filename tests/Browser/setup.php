@@ -86,6 +86,8 @@ foreach ([
 	'offline',
 	'loaded',
 	'asked',
+	'chronicle',
+	'archive',
 ] as $name) {
 	$node = $db->prepare(
 		'WITH n AS (

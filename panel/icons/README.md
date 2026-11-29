@@ -23,6 +23,8 @@ The masthead's theme toggle shows the current theme: `sun` for light, `moon` for
 
 The node inspector uses `layout-sidebar-inset-reverse` to collapse and expand, and its strip uses `toggles`, `link-45deg`, and `sliders` for the status, paths, and advanced tabs. Its status tab, the editor head and lists mark the stages from `Cosray\Panel\NodeStatus::icon()`: the main version and a record's saved state by their state, `check-lg` while online or saved and `slash-circle` while offline, and what waits by what it is, the draft with `file-earmark-text` and the user's own edits with `pencil`; its steps use `arrow-up` on the line and `arrow-bar-up` for applying, which the head's Apply shares, and `lightning` says the visibility switches act at once.
 
+The editor's menu opens the node's history with `clock-history`.
+
 The layout preview's width presets use `display`, `tablet-landscape`, `tablet`, and `phone`; its reload uses `arrow-clockwise`.
 
 Block defaults map RichText → `body-text`, Heading → `heading`, Image → `image`, Images → `images`, Video → `film`, Youtube → `play-btn`, and Iframe → `window`. Custom blocks without available artwork use `square`. These defaults are bundled and work without an Iconify request, including on a cold cache.

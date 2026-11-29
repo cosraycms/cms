@@ -127,6 +127,15 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 						<?php if ($status !== null): ?>
 							<?php $this->include('node/offline-item', ['status' => $status]) ?>
 						<?php endif ?>
+						<?php if (is_string($status['history'] ?? null)): ?>
+							<button
+								type="button"
+								data-history-open="<?= escape($status['history']) ?>"
+								data-history-title="<?= escape(__('history:heading')) ?>">
+								<?= Icon::render('clock-history') ?>
+								<?= escape(__('history:menu')) ?>
+							</button>
+						<?php endif ?>
 						<button type="submit" form="node-editor-duplicate">
 							<?= Icon::render('copy') ?>
 							<?= escape(__('editor:duplicate')) ?>

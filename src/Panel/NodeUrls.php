@@ -54,6 +54,16 @@ final class NodeUrls
 		return $this->url($this->path($uid) . '/autosave/discard', $this->origin());
 	}
 
+	/** The history dialog, at the page after an entry or reaching a revision's entry. */
+	public function history(string $uid, ?string $before = null, ?int $revision = null): string
+	{
+		return $this->url($this->path($uid) . '/history', [
+			...$this->origin(),
+			'before' => $before,
+			'revision' => $revision,
+		]);
+	}
+
 	public function loadVersion(string $uid, int $revision): string
 	{
 		return $this->url($this->path($uid) . '/history/' . $revision . '/load', $this->origin());

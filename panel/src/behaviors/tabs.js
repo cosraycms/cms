@@ -1,7 +1,9 @@
 // Tabs on a server-rendered screen. A [data-tabs] block holds a tablist of
 // [role="tab"] buttons, each naming its panel through aria-controls. The
 // markup arrives with one tab selected and the other panels hidden; the
-// behavior only moves the selection, with one tab stop and the arrow keys.
+// behavior only moves the selection, with one tab stop and the arrow keys,
+// which pass over a tab marked aria-disabled, as a line of the history
+// dialog that has no detail is.
 
 const ROOT = '[data-tabs]';
 const TAB = '[role="tab"]';
@@ -11,7 +13,11 @@ const TAB = '[role="tab"]';
  * @returns {HTMLElement[]}
  */
 function tabs(root) {
-	return Array.from(/** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(TAB)));
+	return Array.from(
+		/** @type {NodeListOf<HTMLElement>} */ (
+			root.querySelectorAll(`${TAB}:not([aria-disabled="true"])`)
+		),
+	);
 }
 
 /**
@@ -75,15 +81,18 @@ function click(event) {
 	const tab =
 		target instanceof Element ? /** @type {HTMLElement | null} */ (target.closest(TAB)) : null;
 
-	if (tab?.closest(ROOT)) {
+	if (tab?.closest(ROOT) && tab.getAttribute('aria-disabled') !== 'true') {
 		selectTab(tab);
 	}
 }
 
 /**
+ * Moves the selection with the keys; a modal dialog, which keeps its keys
+ * to itself, hands them over from within.
+ *
  * @param {KeyboardEvent} event
  */
-function keydown(event) {
+export function keydown(event) {
 	const target = event.target;
 
 	if (

@@ -32,12 +32,11 @@ final readonly class NodeVersions
 	private const int NAMED = 3;
 
 	/**
-	 * @param array<string, string> $labels the editor's field labels by field name, in form order
 	 * @param Closure(string, bool): string $short formats a stored time as the status marks do
-	 * @param Closure(DateTimeImmutable): string $long formats a time in full, for names that stand alone
+	 * @param Closure(DateTimeImmutable): string $long formats a time as "the version of" names it
 	 */
 	public function __construct(
-		private array $labels,
+		private FieldNames $fields,
 		private Closure $short,
 		private Closure $long,
 	) {}
@@ -106,7 +105,7 @@ final readonly class NodeVersions
 			return __('history:unchanged');
 		}
 
-		$names = array_map($this->name(...), $this->ordered($entry->changed));
+		$names = $this->fields->names($entry->changed);
 
 		$fields = count($names) <= (self::NAMED + 1)
 			? implode(', ', $names)
@@ -115,30 +114,5 @@ final readonly class NodeVersions
 			]);
 
 		return __('history:changed', ['fields' => $fields]);
-	}
-
-	/**
-	 * In the order of the form, fields the type no longer has after them,
-	 * then handle and paths.
-	 *
-	 * @param list<string> $changed
-	 * @return list<string>
-	 */
-	private function ordered(array $changed): array
-	{
-		$markers = [History::HANDLE, History::PATHS];
-		$known = array_values(array_intersect(array_keys($this->labels), $changed));
-		$gone = array_values(array_diff($changed, $known, $markers));
-
-		return [...$known, ...$gone, ...array_values(array_intersect($markers, $changed))];
-	}
-
-	private function name(string $field): string
-	{
-		return match ($field) {
-			History::HANDLE => __('editor:handle'),
-			History::PATHS => __('editor:paths'),
-			default => $this->labels[$field] ?? $field,
-		};
 	}
 }

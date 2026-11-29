@@ -67,7 +67,7 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 	{
 		$this->createPage('history-none', 'Only', published: false);
 
-		$this->assertHtmlNodeMissing('//section[h3="History"]', $this->editor('history-none'));
+		$this->assertHtmlNodeMissing(self::ROWS, $this->editor('history-none'));
 	}
 
 	public function testTheLastOnlineVersionStaysAmongTheRows(): void

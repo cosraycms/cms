@@ -170,7 +170,7 @@ function follow() {
  * @param {string} state
  */
 function askBeforeLoading(state) {
-	document.querySelectorAll(`#${PANEL} [data-history-load]`).forEach((button) => {
+	document.querySelectorAll('[data-history-load]').forEach((button) => {
 		if (button instanceof HTMLButtonElement) {
 			button.type = state === 'none' ? 'submit' : 'button';
 		}

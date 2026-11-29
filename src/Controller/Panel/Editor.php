@@ -20,6 +20,7 @@ use Cosray\Node\Duplicator;
 use Cosray\Node\Edits;
 use Cosray\Node\Essence;
 use Cosray\Node\Factory as NodeFactory;
+use Cosray\Node\History\Entry;
 use Cosray\Node\RoutePathGenerator;
 use Cosray\Node\Serializer;
 use Cosray\Node\Store;
@@ -27,7 +28,9 @@ use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
 use Cosray\Panel\CollectionQuery;
 use Cosray\Panel\CollectionUrls;
+use Cosray\Panel\FieldNames;
 use Cosray\Panel\FormPatch;
+use Cosray\Panel\HistoryEntries;
 use Cosray\Panel\Inspector;
 use Cosray\Panel\Inspector\Section;
 use Cosray\Panel\NodeStatus;
@@ -53,6 +56,7 @@ final class Editor extends Panel
 {
 	private const int LIMIT_DEFAULT = 50;
 	private const int LIMIT_MAX = 250;
+	private const int HISTORY_PAGE = 50;
 
 	/** @return array<string, mixed> */
 	public function edit(Context $context, Cms $cms, string $node): array
@@ -425,6 +429,87 @@ final class Editor extends Panel
 	}
 
 	/**
+	 * The node's whole history for the history dialog, newest first and a
+	 * page at a time: the dialog, or with `before` the page after that
+	 * entry, which the open dialog appends. With `revision` the dialog
+	 * reaches that version's entry, however far back, and chooses it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function history(Context $context, Cms $cms, string $node): array
+	{
+		$result = $this->origin()['embed'] === null ? $cms->node->working($node) : null;
+		$history = $result === null ? null : $cms->node->history($node);
+
+		if ($result === null || $history === null) {
+			throw new HttpNotFound($this->request);
+		}
+
+		$nodeObj = Wrapper::unwrap($result);
+		$serializer = $this->serializer($context, $cms);
+		$data = $serializer->read($nodeObj, NodeFactory::dataFor($nodeObj), NodeFactory::fieldNamesFor($nodeObj));
+		$before = $this->stringParam('before', $this->request->params());
+		$before = $before === '' ? null : $before;
+		$revision = $this->request->param('revision', null);
+		$target = is_string($revision) && ctype_digit($revision) ? $history->entry((int) $revision)?->id : null;
+		$entries = [];
+		$after = $before;
+
+		do {
+			$page = $history->entries(self::HISTORY_PAGE + 1, $after);
+			$more = count($page) > self::HISTORY_PAGE;
+			$page = array_slice($page, 0, self::HISTORY_PAGE);
+			$entries = [...$entries, ...$page];
+			$after = $page === [] ? $after : $page[array_key_last($page)]->id;
+		} while (
+			$more
+			&& $target !== null
+			&& !array_any($entries, static fn(Entry $entry): bool => $entry->id === $target)
+		);
+
+		$titles = [];
+		$view = new HistoryEntries(
+			$history,
+			FieldNames::of($data),
+			NodeStatus::dates($this->formatLocale(), $this->timezone()),
+			$this->versionDate(...),
+			fn(DateTimeImmutable $at): string => (
+				$this->displayDate($at->format(DATE_ATOM), IntlDateFormatter::SHORT) ?? ''
+			),
+			static function (string $uid) use ($cms, $serializer, &$titles): ?string {
+				if (!array_key_exists($uid, $titles)) {
+					$parent = $cms->node->byUid($uid, published: null);
+					$titles[$uid] = $parent === null ? null : $serializer->resolveTitle(Wrapper::unwrap($parent));
+				}
+
+				return $titles[$uid];
+			},
+		);
+		$links = $this->origin()['links'];
+		$chosen = $before === null
+			? $target ?? array_find($entries, static fn(Entry $entry): bool => $entry->revision !== null)?->id
+			: null;
+
+		return [
+			'uid' => $node,
+			'title' => __('history:heading'),
+			'entries' => array_map(
+				static fn(Entry $entry): array => [
+					...$view->row($entry),
+					'load' => $entry->revision === null ? null : $links->loadVersion($node, $entry->revision),
+				],
+				$entries,
+			),
+			'chosen' => $chosen,
+			'page' => $before !== null,
+			'more' => $more ? $links->history($node, before: $after) : null,
+			'complete' => $history->complete(),
+			'loads' => $this->loads($context, $data),
+			'asks' => new Edits($context->db)->get($this->nodeId($nodeObj), $this->actor()->id) !== null,
+		];
+	}
+
+	/**
 	 * Loads an earlier version into the editor as the user's unsaved edits,
 	 * in place of any they hold, as an autosave of it would keep them. It
 	 * writes nothing to the node: saving or publishing does, and discarding
@@ -722,6 +807,7 @@ final class Editor extends Panel
 				],
 			'loads' => $this->loads($context, $data),
 			'versions' => $this->versions($cms, $data),
+			'history' => $this->origin()['links']->history((string) ($data['uid'] ?? '')),
 			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
 		];
 	}
@@ -769,19 +855,8 @@ final class Editor extends Panel
 			return [];
 		}
 
-		$labels = [];
-
-		foreach (is_array($data['fields'] ?? null) ? $data['fields'] : [] as $field) {
-			$name = is_array($field) ? $field['name'] ?? null : null;
-
-			if (is_string($name)) {
-				$label = $field['label'] ?? null;
-				$labels[$name] = is_string($label) && $label !== '' ? $label : $name;
-			}
-		}
-
 		$rows = new NodeVersions(
-			$labels,
+			FieldNames::of($data),
 			NodeStatus::dates($this->formatLocale(), $this->timezone()),
 			$this->versionDate(...),
 		)->rows($history, is_int($data['revision'] ?? null) ? $data['revision'] : null);

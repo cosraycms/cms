@@ -80,6 +80,18 @@ describe('tabs', () => {
 		expect(document.activeElement).toBe(tab('tab-c'));
 	});
 
+	it('passes over a tab that cannot be chosen', () => {
+		tab('tab-b').setAttribute('aria-disabled', 'true');
+		tab('tab-a').focus();
+
+		press(tab('tab-a'), 'ArrowDown');
+		expect(selected()).toEqual(['tab-c']);
+
+		tab('tab-b').click();
+		expect(selected()).toEqual(['tab-c']);
+		expect(visible()).toEqual(['panel-c']);
+	});
+
 	it('leaves a tablist outside a data-tabs block alone', () => {
 		tab('tab-x').click();
 		press(tab('tab-x'), 'ArrowRight');
