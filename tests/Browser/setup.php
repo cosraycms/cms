@@ -89,6 +89,7 @@ foreach ([
 	'chronicle',
 	'archive',
 	'discarded',
+	'timeline',
 ] as $name) {
 	$node = $db->prepare(
 		'WITH n AS (
@@ -146,6 +147,12 @@ $db->exec(
 		RETURNING revision, node
 	)
 	UPDATE cms.nodes n SET revision = revision.revision FROM revision WHERE n.node = revision.node",
+);
+// A node whose history begins with its creation, as one the store creates.
+$db->exec(
+	"INSERT INTO cms.events (node, actor, action, revision, at)
+	SELECT n.node, 1, a.action, n.revision, now() FROM cms.nodes n, (VALUES ('created'), ('published')) a (action)
+	WHERE n.uid = 'browsertimeline'",
 );
 $db->commit();
 

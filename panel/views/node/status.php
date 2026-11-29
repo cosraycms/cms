@@ -43,8 +43,8 @@ $drafted = $draft && isset($stages['draft']);
 ?>
 <div id="editor-status-panel" class="cms-status-summary" <?= $oob ? 'hx-swap-oob="true"' : '' ?>>
 	<h2 class="cms-status-summary-heading"><?= escape(__('status:heading')) ?></h2>
-	<ol class="cms-status-summary-marks">
-		<li class="cms-status-summary-item" data-stage="<?= escape((string) $main['key']) ?>" data-state="<?= escape((string) $main['state']) ?>">
+	<ol class="cms-timeline cms-status-summary-marks">
+		<li class="cms-timeline-item cms-status-summary-item" data-stage="<?= escape((string) $main['key']) ?>" data-state="<?= escape((string) $main['state']) ?>">
 			<?= $mark((string) $main['key'], (string) $main['state']) ?>
 			<p class="cms-status-summary-body">
 				<span class="cms-status-summary-name"><?= escape((string) $main['name']) ?></span>
@@ -63,7 +63,7 @@ $drafted = $draft && isset($stages['draft']);
 			<?= $drafted ? '' : $notes ?>
 		</li>
 		<?php if ($drafted): ?>
-			<li class="cms-status-summary-item" data-stage="draft" data-state="present">
+			<li class="cms-timeline-item cms-status-summary-item" data-stage="draft" data-state="present">
 				<?= $mark('draft', 'present') ?>
 				<p class="cms-status-summary-body">
 					<span class="cms-status-summary-name"><?= escape((string) $stages['draft']['name']) ?></span>
@@ -85,7 +85,7 @@ $drafted = $draft && isset($stages['draft']);
 				<?= $notes ?>
 			</li>
 		<?php endif ?>
-		<li class="cms-status-summary-item cms-status-summary-mine" data-stage="mine" data-state="<?= escape($mine) ?>" <?= $mine === 'none' ? 'hidden' : '' ?>>
+		<li class="cms-timeline-item cms-status-summary-item cms-status-summary-mine" data-stage="mine" data-state="<?= escape($mine) ?>" <?= $mine === 'none' ? 'hidden' : '' ?>>
 			<?= $mark('mine', $mine) ?>
 			<p class="cms-status-summary-body">
 				<span class="cms-status-summary-name"><?= escape(__('status:mine')) ?></span>

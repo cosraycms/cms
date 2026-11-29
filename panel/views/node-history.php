@@ -4,9 +4,9 @@ use function Cosray\escape;
 
 // The history dialog, loaded into a modal by versions.js: every entry of
 // the node, newest first and a page at a time, as a vertical list of tabs
-// (tabs.js) beside the chosen entry's detail, a place of its own. An entry
-// with a revision can be chosen; a status change alone is a line that
-// cannot. With `page`, only the next page, which the open dialog appends
+// (tabs.js) on a timeline, each with its marker (node/history-marker), beside
+// the chosen entry's detail, a place of its own. An entry with a revision
+// can be chosen; a status change alone is a quieter line that cannot. With `page`, only the next page, which the open dialog appends
 // out of band. Once the oldest entries are shown, a line says when earlier
 // status changes went unrecorded.
 // Receives: title, entries (HistoryEntries rows with `load`), chosen (the
@@ -30,7 +30,8 @@ $tabs = function () use ($entries, $chosen, $focusable, $page): void {
 			? "{$entry['when']} · {$entry['actor']}"
 			: (string) $entry['when'];
 		?>
-		<li role="presentation" class="cms-history-item">
+		<li role="presentation" class="cms-timeline-item cms-history-item">
+			<?php $this->include('node/history-marker', ['marker' => $entry['marker']]) ?>
 			<?php if ($entry['revision'] !== null): ?>
 				<button
 					type="button"
@@ -46,8 +47,9 @@ $tabs = function () use ($entries, $chosen, $focusable, $page): void {
 			<?php endif ?>
 				<span class="cms-history-what"><?= escape((string) $entry['what']) ?></span>
 				<span class="cms-history-meta"><?= escape($meta) ?></span>
+				<?php // Shown above, named after: the tab's name keeps what happened first. ?>
 				<?php if (is_string($entry['label'])): ?>
-					<span class="cms-history-label" <?= $entry['lastOnline'] ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
+					<span class="cms-history-label" <?= $entry['marker'] === 'online' ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
 				<?php endif ?>
 			<?= $entry['revision'] !== null ? '</button>' : '</div>' ?>
 		</li>
@@ -69,15 +71,18 @@ $details = function () use ($entries, $chosen, $loads, $asks): void {
 			id="cms-history-entry-<?= escape($id) ?>"
 			aria-labelledby="cms-history-tab-<?= escape($id) ?>"
 			<?= $id === $chosen ? '' : 'hidden' ?>>
-			<h3 class="cms-history-detail-title"><?= escape((string) $entry['what']) ?></h3>
-			<p class="cms-history-detail-meta">
-				<?= escape(is_string($entry['actor']) && $entry['actor'] !== ''
-					? "{$entry['full']} · {$entry['actor']}"
-					: (string) $entry['full']) ?>
-				<?php if (is_string($entry['label'])): ?>
-					<span class="cms-history-label" <?= $entry['lastOnline'] ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
-				<?php endif ?>
-			</p>
+			<div class="cms-history-detail-head">
+				<?php $this->include('node/history-marker', ['marker' => $entry['marker']]) ?>
+				<div class="cms-history-detail-body">
+					<?php if (is_string($entry['label'])): ?>
+						<span class="cms-history-label" <?= $entry['marker'] === 'online' ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
+					<?php endif ?>
+					<h3 class="cms-history-detail-title"><?= escape((string) $entry['what']) ?></h3>
+					<p class="cms-history-detail-meta"><?= escape(is_string($entry['actor']) && $entry['actor'] !== ''
+						? "{$entry['full']} · {$entry['actor']}"
+						: (string) $entry['full']) ?></p>
+				</div>
+			</div>
 			<?php if ($entry['changes'] !== []): ?>
 				<h4 class="cms-history-detail-heading"><?= escape(__('history:changed-fields')) ?></h4>
 				<ul class="cms-history-detail-list">
@@ -135,7 +140,7 @@ $footer = function () use ($more, $complete, $page): void {
 	<?php $this->include('component/modal-header', ['title' => $title]) ?>
 	<div class="cms-modal-body cms-history" data-tabs data-history>
 		<div class="cms-history-entries">
-			<ol id="cms-history-list" class="cms-history-list" role="tablist" aria-orientation="vertical" aria-label="<?= escape($title) ?>">
+			<ol id="cms-history-list" class="cms-timeline cms-history-list" role="tablist" aria-orientation="vertical" aria-label="<?= escape($title) ?>">
 				<?php $tabs() ?>
 			</ol>
 			<?php $footer() ?>

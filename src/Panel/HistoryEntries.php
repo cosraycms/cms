@@ -25,7 +25,7 @@ use DateTimeImmutable;
  *     full: string,
  *     actor: ?string,
  *     what: string,
- *     lastOnline: bool,
+ *     marker: 'online'|'draft'|'created'|'version'|'offline'|'status',
  *     label: ?string,
  *     changes: list<string>,
  *     note: ?string,
@@ -57,6 +57,12 @@ final readonly class HistoryEntries
 	public function row(Entry $entry): array
 	{
 		$names = $entry->changed === null ? [] : $this->fields->names($entry->changed);
+		$lastOnline = $entry->revision !== null && $entry->id === $this->lastOnline;
+		// The version online now: the write that made it one, while its period lasts.
+		$onlineNow =
+			$entry->revision !== null
+			&& array_any($entry->online, static fn(Period $period): bool => $period->ongoing)
+			&& $this->history->entry($entry->revision)?->id === $entry->id;
 
 		return [
 			'id' => $entry->id,
@@ -66,10 +72,16 @@ final readonly class HistoryEntries
 			'full' => ($this->full)($entry->at),
 			'actor' => $entry->actor,
 			'what' => $this->what($entry),
-			'lastOnline' => $entry->revision !== null && $entry->id === $this->lastOnline,
+			'marker' => match (true) {
+				$onlineNow || $lastOnline => 'online',
+				$entry->revision === null => $entry->has('unpublished') ? 'offline' : 'status',
+				$entry->has('drafted', 'discarded') => 'draft',
+				$entry->has('created') => 'created',
+				default => 'version',
+			},
 			'label' => match (true) {
-				$entry->revision === null => null,
-				$entry->id === $this->lastOnline => __('history:last-online'),
+				$onlineNow => __('history:online-now'),
+				$lastOnline => __('history:last-online'),
 				$entry->kind === Entry::DISCARDED && !$entry->has('discarded') => __('history:discarded'),
 				default => null,
 			},

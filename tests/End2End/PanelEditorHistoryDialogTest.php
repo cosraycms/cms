@@ -61,11 +61,11 @@ final class PanelEditorHistoryDialogTest extends End2EndTestCase
 		$this->assertHtmlNodeCount(4, '//*[@role="tabpanel"]', $dialog);
 		$this->assertHtmlNodeExists('(' . self::TABS . ')[2][@aria-selected="true"]', $dialog);
 		$this->assertHtmlNodeExists(
-			'//*[@role="tabpanel"][not(@hidden)][h3="Taken offline, with draft"]//li[.="Title"]',
+			'//*[@role="tabpanel"][not(@hidden)][.//h3="Taken offline, with draft"]//li[.="Title"]',
 			$dialog,
 		);
 		$this->assertHtmlNodeExists(
-			'//*[@role="tabpanel"][h3="Published"]//li[starts-with(., "Online from ")]',
+			'//*[@role="tabpanel"][.//h3="Published"]//li[starts-with(., "Online from ")]',
 			$dialog,
 		);
 		$this->assertHtmlNodeCount(
@@ -100,6 +100,25 @@ final class PanelEditorHistoryDialogTest extends End2EndTestCase
 		$this->assertSame(404, $this->makeRequest('POST', '/panel/node/dialog-unknown/history/1/load', [
 			'headers' => ['HX-Request' => 'true'],
 		])->getStatusCode());
+	}
+
+	public function testTheVersionOnlineNowSaysSo(): void
+	{
+		$this->createPage('dialog-now', 'First', published: false);
+		$this->save('dialog-now', 'Online', publish: true);
+		$this->save('dialog-now', 'Drafted');
+
+		$dialog = $this->dialog('dialog-now');
+
+		$this->assertHtmlNodeCount(
+			1,
+			'//*[contains(@class, "cms-history-label")][.="Online now"]/parent::*[@role="tab"]',
+			$dialog,
+		);
+		$this->assertHtmlNodeExists(
+			'//*[@role="tab"][*[contains(@class, "cms-history-label")][.="Online now"]][contains(., "Published")]',
+			$dialog,
+		);
 	}
 
 	public function testAHistoryWhoseEventsBeganLaterSaysSo(): void
