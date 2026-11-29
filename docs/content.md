@@ -410,7 +410,7 @@ A node is its main version, the [revision](#history) `nodes` points at and mater
 
 A type that drops its drafts, by turning into a record or declaring `#[Drafts(false)]`, may still hold working copies. Its editor shows the main version, the next direct save drops the copy, and `php run db:publications` lists such copies so they can be applied or discarded before the change ships.
 
-Publishing takes the latest state, the draft and the editor's unsaved changes included, into the main version and online, and removes the draft. Taking a node offline makes its draft the main version first, so an offline node holds none; the version visitors saw stays in the history. A locked node with a draft refuses to go offline, as it refuses to be published with its draft, and `Store::save()` refuses to take a node with a draft offline, since that write cannot say what becomes of the draft. Discarding removes the draft without changing the main version. Listing is a switch of its own and leaves content and draft alone. A working copy exists only while it differs from the main version.
+Publishing takes the latest state, the draft and the editor's unsaved changes included, into the main version and online, and removes the draft. Taking a node offline makes its draft the main version first, so an offline node holds none; the version visitors saw stays in the history, from where the panel loads it back into the editor. A locked node with a draft refuses to go offline, as it refuses to be published with its draft, and `Store::save()` refuses to take a node with a draft offline, since that write cannot say what becomes of the draft. Discarding removes the draft without changing the main version. Listing is a switch of its own and leaves content and draft alone. A working copy exists only while it differs from the main version.
 
 - `$cms->node->working($uid)` reads the working copy; `/preview/{uid}` renders it with panel access checks and the same GET dispatch.
 - `Node\Store::save()` is a direct API write and does not update an existing working copy. Publishing that copy later can supersede it.
@@ -434,6 +434,35 @@ What a node holds is kept apart from what was done to it. Every state of its con
 Every write through `Node\Store` records what it did in `events`, one row per action, with the user who did it, the time, and the revision it concerns: `created`, `saved` (the main version written directly, by the API, PHP code or for a record), `drafted`, `applied`, `discarded`, `published`, `unpublished`, `hidden`, `shown`, `moved` (with the parents in `data`) and `deleted`. A revert says so in `data`, and so does a cause the caller of a write gives. The actions of one write share its time. No database trigger keeps these books, so a write that bypasses the store records nothing and leaves `changed` alone. PHP code hears of each recorded write through a [node listener](application.md#node-listeners). There is no retention yet: revisions and events are kept.
 
 `meta->changed` is the time of the last action other than a draft being saved or dropped, which API clients sync by. `meta->edited` is when the main version became main, with `created`, `saved` and `applied`; publishing, listing, a move or deletion leave it alone. `meta->editor` is the author of the main revision, not who applied or published it; the panel's status names who made it main. Positions and the [title rebuild](#materialized-titles) record nothing.
+
+#### Reading the history
+
+`$cms->node->history($uid)` reads a node's history, null for an unknown node or one in the trash. Like the store it checks no permissions; the panel, an API endpoint or a command checks them for its user.
+
+```php
+$history = $cms->node->history($uid);
+
+foreach ($history->entries(limit: 50, before: $entryId) as $entry) {
+    $entry->at; $entry->actor; $entry->actions;   // ['applied', 'unpublished']
+    $entry->cause;                                // ['source' => 'revert', 'of' => 17]
+    $entry->move; $entry->revision; $entry->kind; // VERSION, DRAFT or DISCARDED
+    $entry->changed;                              // ['title', History::HANDLE], against $entry->previous
+    $entry->online;                               // list<Period>, as far as the events tell
+}
+
+$history->versions(limit: 5);     // earlier versions, newest first
+$history->lastOnline();           // the version visitors last saw, while the node is offline
+$history->entry($revision);       // the write that made a revision a version
+$history->changes($from, $to);    // the fields that differ, keyed by field
+$history->snapshot($revision);    // content, handle and paths of a revision
+$history->complete();             // whether the events account for the publication
+
+$cms->node->revision($id);        // a read-only node as a revision holds it
+```
+
+An entry is one write: the events that share a time and actor, with the revision they wrote or dropped; a revision without events, from before events were recorded, is an entry of its own. A version is a revision that was the main version, or the last state of a discarded draft; a draft's other saved states are entries but no versions. `versions()` leaves out the current main version and draft. `changes()` and `changed` compare as an editor tells values apart, with `History::HANDLE` and `History::PATHS` for handle and paths. Events begin with a database's history migration, so an older node may have only its creation: `complete()` is false then, and the history claims nothing about publications it did not see, `lastOnline()` included.
+
+The panel words an entry's cause from its `source`: a restored version and a content migration in its own words, any other source by the message `{source}:history-cause` in that source's catalog, such as a plugin's, and by the source's name without one.
 
 A content migration that changes the shape of stored content rewrites every revision, the main versions they materialize and the users' unsaved edits together, through the internal [Migration\Content](../src/Migration/Content.php) helper, which keeps the dates and records no event. Nodes are created through the store, which writes the revision, the publication row and the event a raw `INSERT` would miss.
 
