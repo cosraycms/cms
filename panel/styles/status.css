@@ -789,7 +789,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	overflow: hidden;
 
 	@media (width < 48rem) {
-		grid-template-rows: minmax(0, 45dvh) auto;
+		grid-template-rows: fit-content(45dvh) auto;
 		grid-template-columns: minmax(0, 1fr);
 		overflow: auto;
 	}
