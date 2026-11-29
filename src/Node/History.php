@@ -8,7 +8,11 @@ use Celema\Core\Exception\HttpBadRequest;
 use Celema\Quma\Database;
 use Cosray\Node\History\Change;
 use Cosray\Node\History\Entry;
+use Cosray\Node\History\Event;
+use Cosray\Node\History\Head;
+use Cosray\Node\History\Item;
 use Cosray\Node\History\Period;
+use Cosray\Node\History\Revision;
 use Cosray\Node\History\Snapshot;
 use DateTimeImmutable;
 
@@ -21,32 +25,6 @@ use DateTimeImmutable;
  * caller checks them for its user.
  *
  * @api
- *
- * @phpstan-type Head array{node: int, revision: ?int, draft: ?int, publication: bool, published: bool, hidden: bool}
- * @phpstan-type Revision array{revision: int, base: ?int, created: string, editor: ?string}
- * @phpstan-type Event array{
- *     event: int,
- *     at: string,
- *     actor: int,
- *     name: ?string,
- *     action: string,
- *     revision: ?int,
- *     data: array<string, mixed>,
- * }
- * @phpstan-type Item array{
- *     id: string,
- *     at: DateTimeImmutable,
- *     actor: ?string,
- *     actions: list<string>,
- *     cause: array<string, mixed>,
- *     move: ?array{from: ?string, to: ?string},
- *     action: ?string,
- *     revision: ?int,
- *     previous: ?int,
- *     makes: bool,
- *     before: ?int,
- * }
- * @phpstan-type State array{content: array<string, mixed>, settings: array{handle?: ?string, paths?: array<string, string>}}
  */
 final class History
 {
@@ -55,9 +33,6 @@ final class History
 
 	/** The marker of changed URL paths among the changed fields. */
 	public const string PATHS = '@paths';
-
-	/** Actions that write or drop a revision, the first one naming an entry's revision. */
-	private const array CONTENT = ['created', 'saved', 'applied', 'drafted', 'discarded'];
 
 	/** Actions that make a revision the main version. */
 	private const array MAIN = ['created', 'saved', 'applied'];
@@ -76,22 +51,21 @@ final class History
 
 	private bool $complete;
 
-	/** @var array<int, State> */
+	/** @var array<int, Snapshot> */
 	private array $states = [];
 
 	/**
-	 * @param Head $head
 	 * @param list<Revision> $revisions oldest first
 	 * @param list<Event> $events in the order they were recorded
 	 */
 	private function __construct(
 		private readonly Database $db,
-		private readonly array $head,
+		private readonly Head $head,
 		array $revisions,
 		array $events,
 	) {
 		foreach ($revisions as $revision) {
-			$this->revisions[$revision['revision']] = $revision;
+			$this->revisions[$revision->id] = $revision;
 		}
 
 		$writes = self::writes($events);
@@ -103,50 +77,19 @@ final class History
 	/** The history of the node with the uid, null for an unknown node or one in the trash. */
 	public static function of(Database $db, string $uid): ?self
 	{
-		$head = $db->nodes->head(['uid' => $uid])->first();
+		$row = $db->nodes->head(['uid' => $uid])->first();
 
-		if (!$head) {
+		if (!$row) {
 			return null;
 		}
 
-		$node = (int) $head['node'];
-		$int = static fn(mixed $value): ?int => $value === null ? null : (int) $value;
+		$head = Head::of($row);
 
 		return new self(
 			$db,
-			[
-				'node' => $node,
-				'revision' => $int($head['revision']),
-				'draft' => $int($head['draft']),
-				'publication' => (bool) $head['publication'],
-				'published' => (bool) $head['published'],
-				'hidden' => (bool) $head['hidden'],
-			],
-			array_map(
-				static fn(array $row): array => [
-					'revision' => (int) $row['revision'],
-					'base' => $int($row['base']),
-					'created' => (string) $row['created'],
-					'editor' => is_string($row['editor']) ? $row['editor'] : null,
-				],
-				$db->revisions->log(['node' => $node])->all(),
-			),
-			array_map(
-				static function (array $row) use ($int): array {
-					$data = json_decode((string) $row['data'], true);
-
-					return [
-						'event' => (int) $row['event'],
-						'at' => (string) $row['at'],
-						'actor' => (int) $row['actor'],
-						'name' => is_string($row['name']) ? $row['name'] : null,
-						'action' => (string) $row['action'],
-						'revision' => $int($row['revision']),
-						'data' => is_array($data) ? $data : [],
-					];
-				},
-				$db->events->log(['node' => $node])->all(),
-			),
+			$head,
+			array_map(Revision::of(...), $db->revisions->log(['node' => $head->node])->all()),
+			array_map(Event::of(...), $db->events->log(['node' => $head->node])->all()),
 		);
 	}
 
@@ -163,7 +106,7 @@ final class History
 		$items = array_reverse($this->items);
 
 		if ($before !== null) {
-			$index = array_find_key($items, static fn(array $item): bool => $item['id'] === $before);
+			$index = array_find_key($items, static fn(Item $item): bool => $item->id === $before);
 
 			if ($index === null) {
 				return [];
@@ -186,7 +129,7 @@ final class History
 	public function versions(int $limit = 5): array
 	{
 		$current = array_filter(
-			[$this->head['revision'], $this->head['draft']],
+			[$this->head->revision, $this->head->draft],
 			static fn(?int $id): bool => $id !== null,
 		);
 		$versions = [];
@@ -196,11 +139,11 @@ final class History
 				break;
 			}
 
-			if (!$item['makes'] || $item['revision'] === null || in_array($item['revision'], $current, true)) {
+			if (!$item->makes || $item->revision === null || in_array($item->revision, $current, true)) {
 				continue;
 			}
 
-			$versions[$item['revision']] ??= $item;
+			$versions[$item->revision] ??= $item;
 		}
 
 		return $this->build(array_values($versions));
@@ -214,15 +157,14 @@ final class History
 	 */
 	public function lastOnline(): ?Entry
 	{
-		if (!$this->head['publication'] || $this->head['published']) {
+		if (!$this->head->publication || $this->head->published) {
 			return null;
 		}
 
-		$revision =
-			array_find(
-				array_reverse($this->items),
-				static fn(array $item): bool => in_array('unpublished', $item['actions'], true),
-			)['before'] ?? null;
+		$revision = array_find(
+			array_reverse($this->items),
+			static fn(Item $item): bool => $item->has('unpublished'),
+		)?->before;
 		$item = $revision === null ? null : $this->making($revision);
 
 		return $item === null ? null : $this->build([$item])[0];
@@ -242,7 +184,7 @@ final class History
 		$item = $this->making($revision)
 			?? array_find(
 				array_reverse($this->items),
-				static fn(array $item): bool => $item['revision'] === $revision,
+				static fn(Item $item): bool => $item->revision === $revision,
 			);
 
 		return $item === null ? null : $this->build([$item])[0];
@@ -257,7 +199,7 @@ final class History
 	{
 		$item = array_find(
 			array_reverse($this->items),
-			static fn(array $item): bool => $item['revision'] === $revision && $item['action'] !== 'discarded',
+			static fn(Item $item): bool => $item->revision === $revision && $item->action !== 'discarded',
 		);
 
 		return $item === null ? null : $this->build([$item])[0];
@@ -302,12 +244,10 @@ final class History
 
 		$this->load([$revision]);
 
-		return new Snapshot($revision, $this->states[$revision]['content'], $this->states[$revision]['settings']);
+		return $this->states[$revision];
 	}
 
 	/**
-	 * The events of one write share its time and actor.
-	 *
 	 * @param list<Event> $events
 	 * @return list<non-empty-list<Event>>
 	 */
@@ -317,7 +257,7 @@ final class History
 		$last = null;
 
 		foreach ($events as $event) {
-			if ($last !== null && $last['at'] === $event['at'] && $last['actor'] === $event['actor']) {
+			if ($last?->joins($event)) {
 				$writes[array_key_last($writes)][] = $event;
 			} else {
 				$writes[] = [$event];
@@ -347,19 +287,18 @@ final class History
 		];
 
 		foreach ($writes as $write) {
-			$actions = array_column($write, 'action');
-			$created = $created || in_array('created', $actions, true);
+			$created = $created || array_any($write, static fn(Event $event): bool => $event->is('created'));
 
 			if (!$created) {
 				continue;
 			}
 
-			foreach ($actions as $action) {
-				if (!isset($switches[$action])) {
+			foreach ($write as $event) {
+				if (!isset($switches[$event->action])) {
 					continue;
 				}
 
-				[$flag, $value] = $switches[$action];
+				[$flag, $value] = $switches[$event->action];
 
 				if ($state[$flag] === $value) {
 					return false;
@@ -371,8 +310,8 @@ final class History
 
 		return (
 			$created
-				&& $state['published'] === ($this->head['publication'] && $this->head['published'])
-				&& $state['hidden'] === ($this->head['publication'] && $this->head['hidden'])
+				&& $state['published'] === $this->head->online()
+				&& $state['hidden'] === ($this->head->publication && $this->head->hidden)
 		);
 	}
 
@@ -390,8 +329,10 @@ final class History
 		$actions = [];
 
 		foreach ($events as $event) {
-			if ($event['revision'] !== null && in_array($event['action'], self::CONTENT, true)) {
-				$actions[$event['revision']][] = $event['action'];
+			$revision = $event->wrote();
+
+			if ($revision !== null) {
+				$actions[$revision][] = $event->action;
 			}
 		}
 
@@ -402,7 +343,7 @@ final class History
 			$kinds[$revision] = match (true) {
 				array_intersect($of, self::MAIN) !== [] => Entry::VERSION,
 				in_array('discarded', $of, true) => Entry::DISCARDED,
-				$of !== [] || $revision === $this->head['draft'] => Entry::DRAFT,
+				$of !== [] || $revision === $this->head->draft => Entry::DRAFT,
 				default => Entry::VERSION,
 			};
 		}
@@ -414,7 +355,7 @@ final class History
 	 * The writes and the revisions no write names, oldest first.
 	 *
 	 * @param list<non-empty-list<Event>> $writes
-	 * @return list<array{at: DateTimeImmutable, events: list<Event>, revision: ?Revision}>
+	 * @return list<non-empty-list<Event>|Revision>
 	 */
 	private function timeline(array $writes): array
 	{
@@ -422,30 +363,27 @@ final class History
 
 		foreach ($writes as $write) {
 			foreach ($write as $event) {
-				if ($event['revision'] !== null && in_array($event['action'], self::CONTENT, true)) {
-					$named[$event['revision']] = true;
+				$revision = $event->wrote();
+
+				if ($revision !== null) {
+					$named[$revision] = true;
 				}
 			}
 		}
 
-		$timeline = [];
-
-		foreach ($this->revisions as $id => $revision) {
-			if (!isset($named[$id])) {
-				$timeline[] = [
-					'at' => new DateTimeImmutable($revision['created']),
-					'events' => [],
-					'revision' => $revision,
-				];
-			}
-		}
-
-		foreach ($writes as $write) {
-			$timeline[] = ['at' => new DateTimeImmutable($write[0]['at']), 'events' => $write, 'revision' => null];
-		}
+		$timeline = [
+			...array_values(array_filter(
+				$this->revisions,
+				static fn(Revision $revision): bool => !isset($named[$revision->id]),
+			)),
+			...$writes,
+		];
+		$at = static fn(array|Revision $point): DateTimeImmutable => $point instanceof Revision
+			? $point->created
+			: $point[0]->at;
 
 		// Stable: equal times keep revisions before writes, each in their order.
-		usort($timeline, static fn(array $a, array $b): int => $a['at'] <=> $b['at']);
+		usort($timeline, static fn(array|Revision $a, array|Revision $b): int => $at($a) <=> $at($b));
 
 		return $timeline;
 	}
@@ -455,7 +393,7 @@ final class History
 	 * through the timeline, and so what each write replaced and when each
 	 * version was online.
 	 *
-	 * @param list<array{at: DateTimeImmutable, events: list<Event>, revision: ?Revision}> $timeline
+	 * @param list<non-empty-list<Event>|Revision> $timeline
 	 */
 	private function walk(array $timeline): void
 	{
@@ -463,28 +401,27 @@ final class History
 		$working = null;
 		// Online, offline, or unknown before the events tell.
 		$published = null;
-		/** @var ?array{revision: int, from: ?DateTimeImmutable} $open */
+		// The version known to be online, and since when.
 		$open = null;
+		$since = null;
 
 		foreach ($timeline as $point) {
-			$item = $point['revision'] === null
-				? $this->write($point['events'], $point['at'], $main, $working)
-				: $this->unrecorded($point['revision'], $main, $working);
+			$item = $point instanceof Revision
+				? $this->unrecorded($point, $main, $working)
+				: $this->write($point, $main, $working);
 			$before = $main;
 			[$main, $working] = $this->follow($item, $main, $working);
 			$this->items[] = $item;
-
-			$actions = $item['actions'];
 			$changed = $main !== $before;
-			$at = $item['at'];
+			$at = $item->at;
 
-			if (in_array('created', $actions, true)) {
+			if ($item->has('created')) {
 				$published = $this->complete ? false : null;
 			}
 
-			if (in_array('unpublished', $actions, true)) {
+			if ($item->has('unpublished')) {
 				if ($open !== null) {
-					$this->online[$open['revision']][] = new Period($open['from'], $at);
+					$this->online[$open][] = new Period($since, $at);
 				} elseif ($before !== null) {
 					$this->online[$before][] = new Period(null, $at);
 				}
@@ -492,29 +429,29 @@ final class History
 				$open = null;
 				$published = false;
 			} elseif ($changed && $published === true && $open !== null) {
-				$this->online[$open['revision']][] = new Period($open['from'], $at);
+				$this->online[$open][] = new Period($since, $at);
 				$open = null;
 			}
 
-			if (in_array('published', $actions, true)) {
+			if ($item->has('published')) {
 				if ($open !== null) {
 					// Switched on twice: it went offline in between unrecorded.
-					$this->online[$open['revision']][] = new Period($open['from'], null);
+					$this->online[$open][] = new Period($since, null);
 				}
 
-				$open = $main === null ? null : ['revision' => $main, 'from' => $at];
+				[$open, $since] = [$main, $at];
 				$published = true;
 			} elseif ($changed && $published === true && $main !== null) {
-				$open = ['revision' => $main, 'from' => $at];
+				[$open, $since] = [$main, $at];
 			}
 		}
 
-		$online = $this->head['publication'] && $this->head['published'];
-		$current = $this->head['revision'];
+		$online = $this->head->online();
+		$current = $this->head->revision;
 
 		if ($open !== null) {
-			$ongoing = $online && $open['revision'] === $current;
-			$this->online[$open['revision']][] = new Period($open['from'], null, $ongoing);
+			$ongoing = $online && $open === $current;
+			$this->online[$open][] = new Period($since, null, $ongoing);
 
 			if ($ongoing) {
 				return;
@@ -526,51 +463,46 @@ final class History
 		}
 	}
 
-	/**
-	 * @param list<Event> $events
-	 * @return Item
-	 */
-	private function write(array $events, DateTimeImmutable $at, ?int $main, ?int $working): array
+	/** @param non-empty-list<Event> $events */
+	private function write(array $events, ?int $main, ?int $working): Item
 	{
-		$actions = array_column($events, 'action');
 		$content = null;
 
-		foreach (self::CONTENT as $action) {
-			$content = array_find($events, static fn(array $event): bool => $event['action'] === $action);
+		foreach (Event::CONTENT as $action) {
+			$content = array_find($events, static fn(Event $event): bool => $event->is($action));
 
 			if ($content !== null) {
 				break;
 			}
 		}
 
-		$action = $content['action'] ?? null;
-		$revision = $content['revision'] ?? null;
-		$base = $revision === null ? null : $this->revisions[$revision]['base'] ?? null;
-		$base = $base !== null && isset($this->revisions[$base]) ? $base : null;
+		$action = $content?->action;
+		$revision = $content?->revision;
+		$base = $revision === null ? null : $this->base($revision);
 		$cause = [];
 		$move = null;
 
 		foreach ($events as $event) {
-			if ($event['action'] === 'moved') {
+			if ($event->is('moved')) {
 				$move = [
-					'from' => is_string($event['data']['from'] ?? null) ? $event['data']['from'] : null,
-					'to' => is_string($event['data']['to'] ?? null) ? $event['data']['to'] : null,
+					'from' => is_string($event->data['from'] ?? null) ? $event->data['from'] : null,
+					'to' => is_string($event->data['to'] ?? null) ? $event->data['to'] : null,
 				];
 			} else {
-				$cause = [...$cause, ...$event['data']];
+				$cause = [...$cause, ...$event->data];
 			}
 		}
 
-		return [
-			'id' => 'e' . $events[0]['event'],
-			'at' => $at,
-			'actor' => $events[0]['name'],
-			'actions' => $actions,
-			'cause' => $cause,
-			'move' => $move,
-			'action' => $action,
-			'revision' => $revision,
-			'previous' => $revision === null
+		return new Item(
+			id: 'e' . $events[0]->id,
+			at: $events[0]->at,
+			actor: $events[0]->name,
+			actions: array_map(static fn(Event $event): string => $event->action, $events),
+			cause: $cause,
+			move: $move,
+			action: $action,
+			revision: $revision,
+			previous: $revision === null
 				? null
 				: match ($action) {
 					'created' => null,
@@ -578,55 +510,55 @@ final class History
 					'discarded' => $main,
 					default => $main ?? $base,
 				},
-			'makes' =>
-				$revision !== null
-					&& (
-						in_array($action, self::MAIN, true)
-						|| $action === 'discarded'
-						&& ($this->kinds[$revision] ?? null) === Entry::DISCARDED
-					),
-			'before' => $main,
-		];
+			makes: $revision !== null
+				&& (
+					in_array($action, self::MAIN, true)
+					|| $action === 'discarded'
+					&& ($this->kinds[$revision] ?? null) === Entry::DISCARDED
+				),
+			before: $main,
+		);
 	}
 
-	/**
-	 * A revision no event names: dated and attributed by itself.
-	 *
-	 * @param Revision $revision
-	 * @return Item
-	 */
-	private function unrecorded(array $revision, ?int $main, ?int $working): array
+	/** A revision no event names: dated and attributed by itself. */
+	private function unrecorded(Revision $revision, ?int $main, ?int $working): Item
 	{
-		$id = $revision['revision'];
-		$base = $revision['base'] !== null && isset($this->revisions[$revision['base']]) ? $revision['base'] : null;
-		$draft = $this->kinds[$id] === Entry::DRAFT;
+		$base = $this->base($revision->id);
+		$draft = $this->kinds[$revision->id] === Entry::DRAFT;
 
-		return [
-			'id' => 'r' . $id,
-			'at' => new DateTimeImmutable($revision['created']),
-			'actor' => $revision['editor'],
-			'actions' => [],
-			'cause' => [],
-			'move' => null,
-			'action' => null,
-			'revision' => $id,
-			'previous' => $base ?? ($draft ? $working ?? $main : $main),
-			'makes' => !$draft,
-			'before' => $main,
-		];
+		return new Item(
+			id: 'r' . $revision->id,
+			at: $revision->created,
+			actor: $revision->editor,
+			actions: [],
+			cause: [],
+			move: null,
+			action: null,
+			revision: $revision->id,
+			previous: $base ?? ($draft ? $working ?? $main : $main),
+			makes: !$draft,
+			before: $main,
+		);
+	}
+
+	/** The revision's base where it is one of this node's. */
+	private function base(int $revision): ?int
+	{
+		$base = $this->revisions[$revision]->base ?? null;
+
+		return $base !== null && isset($this->revisions[$base]) ? $base : null;
 	}
 
 	/**
 	 * The main version and the working copy after the item.
 	 *
-	 * @param Item $item
 	 * @return array{?int, ?int}
 	 */
-	private function follow(array $item, ?int $main, ?int $working): array
+	private function follow(Item $item, ?int $main, ?int $working): array
 	{
-		$revision = $item['revision'];
+		$revision = $item->revision;
 
-		if ($item['action'] === null) {
+		if ($item->action === null) {
 			if ($revision === null) {
 				return [$main, $working];
 			}
@@ -634,24 +566,20 @@ final class History
 			return $this->kinds[$revision] === Entry::DRAFT ? [$main, $revision] : [$revision, $working];
 		}
 
-		return match ($item['action']) {
+		return match ($item->action) {
 			'drafted' => [$main, $revision],
 			'discarded' => [$main, null],
-			'saved' => [$revision, in_array('discarded', $item['actions'], true) ? null : $working],
+			'saved' => [$revision, $item->has('discarded') ? null : $working],
 			default => [$revision, null],
 		};
 	}
 
-	/**
-	 * The latest item that made the revision a version.
-	 *
-	 * @return ?Item
-	 */
-	private function making(int $revision): ?array
+	/** The latest item that made the revision a version. */
+	private function making(int $revision): ?Item
 	{
 		return array_find(
 			array_reverse($this->items),
-			static fn(array $item): bool => $item['makes'] && $item['revision'] === $revision,
+			static fn(Item $item): bool => $item->makes && $item->revision === $revision,
 		);
 	}
 
@@ -662,73 +590,61 @@ final class History
 	private function build(array $items): array
 	{
 		$this->load(array_merge(...array_map(
-			static fn(array $item): array => (
-				$item['revision'] === null || $item['previous'] === null
-					? []
-					: [$item['revision'], $item['previous']]
-			),
+			static fn(Item $item): array => $item->previous === null ? [] : [$item->revision, $item->previous],
 			$items,
 		)));
 
-		return array_map(
-			fn(array $item): Entry => new Entry(
-				$item['id'],
-				$item['at'],
-				$item['actor'],
-				$item['actions'],
-				$item['cause'],
-				$item['move'],
-				$item['revision'],
-				$item['revision'] === null ? null : $this->kinds[$item['revision']] ?? null,
-				$item['previous'],
-				$item['revision'] === null || $item['previous'] === null
+		return array_map(function (Item $item): Entry {
+			$revision = $item->revision;
+			$previous = $item->previous;
+
+			return $item->entry(
+				kind: $revision === null ? null : $this->kinds[$revision] ?? null,
+				changed: $revision === null || $previous === null
 					? null
-					: array_keys(self::diff($this->states[$item['previous']], $this->states[$item['revision']])),
-				$item['revision'] === null ? [] : $this->online[$item['revision']] ?? [],
-			),
-			$items,
-		);
+					: array_keys(self::diff($this->states[$previous], $this->states[$revision])),
+				online: $revision === null ? [] : $this->online[$revision] ?? [],
+			);
+		}, $items);
 	}
 
 	/**
 	 * Reads the content and settings of the revisions not read yet.
 	 *
-	 * @param list<int> $revisions
+	 * @param list<?int> $revisions
 	 */
 	private function load(array $revisions): void
 	{
 		$missing = array_values(array_unique(array_filter(
 			$revisions,
-			fn(int $revision): bool => !isset($this->states[$revision]),
+			fn(?int $revision): bool => $revision !== null && !isset($this->states[$revision]),
 		)));
 
 		if ($missing === []) {
 			return;
 		}
 
-		$rows = $this->db->revisions->states(['node' => $this->head['node'], 'revisions' => $missing])->all();
+		$rows = $this->db->revisions->states(['node' => $this->head->node, 'revisions' => $missing])->all();
 
 		foreach ($rows as $row) {
 			$content = json_decode((string) $row['content'], true);
 			$settings = json_decode((string) $row['settings'], true);
-			$this->states[(int) $row['revision']] = [
-				'content' => is_array($content) ? $content : [],
-				'settings' => is_array($settings) ? $settings : [],
-			];
+			$revision = (int) $row['revision'];
+			$this->states[$revision] = new Snapshot(
+				$revision,
+				is_array($content) ? $content : [],
+				is_array($settings) ? $settings : [],
+			);
 		}
 	}
 
-	/**
-	 * @param State $from
-	 * @param State $to
-	 * @return array<string, Change>
-	 */
-	private static function diff(array $from, array $to): array
+	/** @return array<string, Change> */
+	private static function diff(Snapshot $from, Snapshot $to): array
 	{
 		$changes = [];
 
-		foreach (array_keys($to['content'] + $from['content']) as $field) {
-			$kind = self::kind($from['content'][$field] ?? null, $to['content'][$field] ?? null);
+		foreach (array_keys($to->content + $from->content) as $field) {
+			$kind = self::kind($from->content[$field] ?? null, $to->content[$field] ?? null);
 
 			if ($kind !== null) {
 				$changes[(string) $field] = new Change((string) $field, $kind);
@@ -737,11 +653,11 @@ final class History
 
 		// Revisions from before the history kept them have no handle and paths to tell.
 		foreach ([self::HANDLE => 'handle', self::PATHS => 'paths'] as $marker => $key) {
-			if (!array_key_exists($key, $from['settings']) || !array_key_exists($key, $to['settings'])) {
+			if (!array_key_exists($key, $from->settings) || !array_key_exists($key, $to->settings)) {
 				continue;
 			}
 
-			$kind = self::kind($from['settings'][$key], $to['settings'][$key]);
+			$kind = self::kind($from->settings[$key], $to->settings[$key]);
 
 			if ($kind !== null) {
 				$changes[$marker] = new Change($marker, $kind);
