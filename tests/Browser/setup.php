@@ -169,6 +169,133 @@ $photo = static function (string $file, int $width, int $height, int $tint = 0):
 };
 file_put_contents("{$run}/files/clip.mp4", "\0\0\0\x18ftypmp42\0\0\0\0mp42isom" . str_repeat("\0", 200));
 $photo("{$run}/files/still.jpg", 640, 360, 40);
+
+// An article with two versions whose comparison shows each kind of field,
+// its cover two assets of the catalog.
+foreach (['coverold' => 0, 'covernew' => 90] as $uid => $tint) {
+	$key = substr($uid, 0, 2) . "/{$uid}/{$uid}.jpg";
+	mkdir(dirname("{$run}/public/assets/{$key}"), 0o755, true);
+	$photo("{$run}/public/assets/{$key}", 800, 500, $tint);
+	$db->prepare(
+		"INSERT INTO cms.assets (uid, key, filename, mime, bytes, width, height, creator)
+		VALUES (:uid, :key, :filename, 'image/jpeg', :bytes, 800, 500, 1)",
+	)->execute([
+		'uid' => $uid,
+		'key' => $key,
+		'filename' => "summer-fest-{$uid}.jpg",
+		'bytes' => filesize("{$run}/public/assets/{$key}"),
+	]);
+}
+
+$text = static fn(string $value): array => ['type' => 'Cosray\\Field\\Text', 'value' => ['zxx' => $value]];
+$rich = static fn(array $paragraphs): array => [
+	'type' => 'Cosray\\Field\\RichText',
+	'format' => 'cosray-richtext',
+	'version' => 1,
+	'value' => ['zxx' => [
+		'type' => 'doc',
+		'content' => array_map(
+			static fn(string|array $block): array => (
+				is_array($block)
+					? $block
+					: ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $block]]]
+			),
+			$paragraphs,
+		),
+	]],
+];
+$row = static fn(string $uid, string $words, int $at): array => [
+	'uid' => $uid,
+	'type' => 'Cosray\\Block\\RichText',
+	'fields' => ['text' => $rich([$words])],
+	'layout' => ['col' => 1, 'row' => $at, 'colspan' => 1, 'rowspan' => 1],
+];
+$heading = ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Directions']]];
+$state = static fn(string $title, string $category, string $teaser, array $body, string $cover, array $rows): array => [
+	'title' => $text($title),
+	'date' => ['type' => 'Cosray\\Field\\Date', 'value' => ['zxx' => '2026-06-14']],
+	'category' => ['type' => 'Cosray\\Field\\Option', 'value' => ['zxx' => $category]],
+	'teaser' => ['type' => 'Cosray\\Field\\Textarea', 'value' => ['zxx' => $teaser]],
+	'body' => $rich($body),
+	'cover' => ['type' => 'Cosray\\Field\\Image', 'value' => ['zxx' => [['uid' => $cover]]]],
+	'sections' => ['type' => 'Cosray\\Field\\Blocks', 'value' => ['zxx' => $rows]],
+];
+$before = $state(
+	'Summer fest 2025 in the park',
+	'announcement',
+	'On the second Saturday in June we celebrate in the park again.',
+	[
+		'The gates open at noon.',
+		'Music starts in the afternoon.',
+		'Food comes from the friends of the school.',
+		$heading,
+		'Take the bus to the park.',
+	],
+	'coverold',
+	[$row('rowwelcome', 'We look forward to many guests.', 1), $row('rowthanks', 'Thanks to all helpers.', 2)],
+);
+$after = $state(
+	'Summer fest 2026 in the park',
+	'event',
+	'On the third Saturday in June we celebrate in the park again, with a stage for the school bands.',
+	[
+		'The gates open at noon.',
+		'Music starts in the afternoon.',
+		'Food comes from the parents of the school.',
+		'If it rains, the fest moves into the hall.',
+		[
+			'type' => 'heading',
+			'attrs' => ['level' => 2],
+			'content' => [['type' => 'text', 'marks' => [['type' => 'italic']], 'text' => 'Directions']],
+		],
+		'Take the bus to the park.',
+	],
+	'covernew',
+	[
+		$row('rowwelcome', 'We look forward to all guests.', 1),
+		$row('rowthanks', 'Thanks to all helpers.', 2),
+		$row('rowprogram', 'The program follows soon.', 3),
+	],
+);
+$type = (int) $db->query("SELECT type FROM cms.types WHERE handle = 'article'")->fetchColumn();
+$db->beginTransaction();
+$compared = (int) $db->query(
+	"INSERT INTO cms.nodes (uid, locked, type, creator, content, title)
+	VALUES ('browsercompared', false, {$type}, 1, "
+		. $db->quote((string) json_encode($after))
+		. ", '{\"en\": \"Summer fest\"}')
+	RETURNING node",
+)->fetchColumn();
+$db->exec("INSERT INTO cms.publications (node, published) VALUES ({$compared}, true)");
+$db->exec(
+	"INSERT INTO cms.url_paths (node, path, locale, creator, editor) VALUES ({$compared}, '/compared', 'en', 1, 1)",
+);
+$revision = $db->prepare(
+	"INSERT INTO cms.revisions (node, base, editor, created, content, settings)
+	VALUES (:node, :base, 1, :created, :content, '{\"handle\": null, \"paths\": {\"en\": \"/compared\"}}') RETURNING revision",
+);
+$revision->execute([
+	'node' => $compared,
+	'base' => null,
+	'created' => '2026-01-10 10:00:00+00',
+	'content' => json_encode($before),
+]);
+$first = (int) $revision->fetchColumn();
+$revision->execute([
+	'node' => $compared,
+	'base' => $first,
+	'created' => '2026-01-12 09:30:00+00',
+	'content' => json_encode($after),
+]);
+$second = (int) $revision->fetchColumn();
+$db->exec("UPDATE cms.nodes SET revision = {$second} WHERE node = {$compared}");
+$db->exec(
+	"INSERT INTO cms.events (node, actor, action, revision, at) VALUES
+	({$compared}, 1, 'created', {$first}, '2026-01-10 10:00:00+00'),
+	({$compared}, 1, 'published', {$first}, '2026-01-10 10:00:00+00'),
+	({$compared}, 1, 'saved', {$second}, '2026-01-12 09:30:00+00')",
+);
+$db->commit();
 $photo("{$run}/files/landscape.jpg", 1200, 600);
 $photo("{$run}/files/portrait.jpg", 600, 1200, 10);
 
