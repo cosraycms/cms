@@ -11,15 +11,17 @@ use DateTimeImmutable;
 
 /**
  * The earlier versions the editor's status tab lists, newest first, each
- * with when and by whom, a label where one applies and the fields it
- * changed, worded as the editor form names them. On an offline node the
- * version visitors last saw stays among them while it differs from the
- * main version.
+ * with when and by whom, what it is, with a label where one applies, and
+ * the fields it changed, worded as the editor form names them. On an
+ * offline node the version visitors last saw stays among them while it
+ * differs from the main version.
  *
  * @phpstan-type Row array{
  *     revision: int,
  *     when: string,
+ *     actor: ?string,
  *     date: string,
+ *     kind: 'online'|'discarded'|'created'|'version',
  *     label: ?string,
  *     changes: string,
  * }
@@ -71,8 +73,15 @@ final readonly class NodeVersions
 		foreach (array_filter($versions, static fn(Entry $entry): bool => $entry->revision !== null) as $entry) {
 			$rows[] = [
 				'revision' => (int) $entry->revision,
-				'when' => $this->when($entry),
+				'when' => ($this->short)($entry->at->format(DATE_ATOM), true),
+				'actor' => $entry->actor === '' ? null : $entry->actor,
 				'date' => ($this->long)($entry->at),
+				'kind' => match (true) {
+					$entry->revision === $online => 'online',
+					$entry->kind === Entry::DISCARDED => 'discarded',
+					$entry->has('created') => 'created',
+					default => 'version',
+				},
 				'label' => match (true) {
 					$entry->revision === $online => __('history:last-online'),
 					$entry->kind === Entry::DISCARDED => __('history:discarded'),
@@ -83,13 +92,6 @@ final readonly class NodeVersions
 		}
 
 		return $rows;
-	}
-
-	private function when(Entry $entry): string
-	{
-		$date = ($this->short)($entry->at->format(DATE_ATOM), true);
-
-		return $entry->actor !== null && $entry->actor !== '' ? "{$date} · {$entry->actor}" : $date;
 	}
 
 	private function changes(Entry $entry): string

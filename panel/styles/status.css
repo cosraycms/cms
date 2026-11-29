@@ -614,8 +614,10 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 }
 
-/* The status tab's earlier versions below the listing switch: when and by
-   whom over a label and the fields each changed, the action beside it. */
+/* The status tab's earlier versions below the listing switch, a timeline
+   joined like the status marks above (.cms-status-summary-marks): each
+   version's marker, when over by whom and what it changed, and the button
+   that loads it. */
 .cms-status-history {
 	display: flex;
 	flex-direction: column;
@@ -624,63 +626,68 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	padding-top: var(--cms-space-4);
 	border-top: 1px solid var(--cms-color-border);
 
-	& .cms-status-history-list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--cms-space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	& .cms-status-history-marker {
+		display: grid;
+		place-items: center;
+		width: var(--size);
+		height: var(--size);
 	}
 
-	& .cms-status-history-item {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: start;
-		column-gap: var(--cms-space-2-5);
+	/* An ordinary version: a ring; the one that created the node, filled. */
+	& .cms-status-history-dot {
+		width: var(--cms-stage-dot-size);
+		height: var(--cms-stage-dot-size);
+		border: 2px solid var(--cms-color-stage-idle);
+		border-radius: var(--cms-radius-full);
+		background: var(--cms-color-surface);
+	}
+
+	& [data-kind='created'] .cms-status-history-dot {
+		background: var(--cms-color-stage-idle);
 	}
 
 	& .cms-status-history-body {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		column-gap: var(--cms-space-2);
+		flex-direction: column;
 		min-width: 0;
 		margin: 0;
 	}
 
-	/* One line, as tall as the action beside it. */
-	& .cms-status-history-when {
-		font-size: var(--cms-font-size-sm);
-		font-weight: 500;
+	/* The first line stands as tall as the marker beside it. */
+	& .cms-status-history-label,
+	& .cms-status-history-when:first-child {
 		line-height: var(--size);
 	}
 
 	& .cms-status-history-label {
-		padding: 0 var(--cms-space-1-5);
-		border-radius: var(--cms-radius-full);
-		background: var(--cms-color-surface-sunken);
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
-		line-height: 1.25rem;
-		white-space: nowrap;
+		font-weight: 600;
 	}
 
-	& .cms-status-history-changes {
-		flex-basis: 100%;
+	& [data-kind='online'] .cms-status-history-label {
+		color: var(--cms-color-success-text);
+	}
+
+	& .cms-status-history-when {
+		font-size: var(--cms-font-size-sm);
+		font-weight: 600;
+	}
+
+	& .cms-status-history-meta {
 		overflow-wrap: anywhere;
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
 		line-height: 1rem;
 	}
 
-	& .cms-status-history-all {
-		align-self: flex-start;
+	/* Centred on the first line. */
+	& .cms-status-history-load {
+		margin-top: calc((var(--size) - var(--cms-control-height-sm)) / 2);
 	}
 
-	/* Loading writes nothing, so it does not warn as discarding does. */
-	& .cms-status-history-load:hover {
-		color: var(--cms-color-text);
+	& .cms-status-history-all {
+		align-self: flex-start;
 	}
 }
 
@@ -828,15 +835,16 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		font-size: var(--cms-font-size-xs);
 	}
 
+	/* As in the status tab's list: the version visitors last saw in green. */
 	& .cms-history-label {
-		padding: 0 var(--cms-space-1-5);
-		border-radius: var(--cms-radius-full);
-		background: var(--cms-color-surface-sunken);
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
-		font-weight: 400;
-		line-height: 1.25rem;
+		font-weight: 600;
 		white-space: nowrap;
+
+		&[data-online] {
+			color: var(--cms-color-success-text);
+		}
 	}
 
 	& .cms-history-incomplete {

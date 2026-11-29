@@ -25,6 +25,7 @@ use DateTimeImmutable;
  *     full: string,
  *     actor: ?string,
  *     what: string,
+ *     lastOnline: bool,
  *     label: ?string,
  *     changes: list<string>,
  *     note: ?string,
@@ -65,6 +66,7 @@ final readonly class HistoryEntries
 			'full' => ($this->full)($entry->at),
 			'actor' => $entry->actor,
 			'what' => $this->what($entry),
+			'lastOnline' => $entry->revision !== null && $entry->id === $this->lastOnline,
 			'label' => match (true) {
 				$entry->revision === null => null,
 				$entry->id === $this->lastOnline => __('history:last-online'),

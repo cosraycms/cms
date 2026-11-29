@@ -47,7 +47,7 @@ $tabs = function () use ($entries, $chosen, $focusable, $page): void {
 				<span class="cms-history-what"><?= escape((string) $entry['what']) ?></span>
 				<span class="cms-history-meta"><?= escape($meta) ?></span>
 				<?php if (is_string($entry['label'])): ?>
-					<span class="cms-history-label"><?= escape($entry['label']) ?></span>
+					<span class="cms-history-label" <?= $entry['lastOnline'] ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
 				<?php endif ?>
 			<?= $entry['revision'] !== null ? '</button>' : '</div>' ?>
 		</li>
@@ -75,7 +75,7 @@ $details = function () use ($entries, $chosen, $loads, $asks): void {
 					? "{$entry['full']} · {$entry['actor']}"
 					: (string) $entry['full']) ?>
 				<?php if (is_string($entry['label'])): ?>
-					<span class="cms-history-label"><?= escape($entry['label']) ?></span>
+					<span class="cms-history-label" <?= $entry['lastOnline'] ? 'data-online' : '' ?>><?= escape($entry['label']) ?></span>
 				<?php endif ?>
 			</p>
 			<?php if ($entry['changes'] !== []): ?>
