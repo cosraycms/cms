@@ -127,6 +127,72 @@ final class NodeDiffRichtextTest extends TestCase
 		);
 	}
 
+	public function testPairsKeepTheirPlaceAmongAddedAndRemovedBlocks(): void
+	{
+		$parts = self::parts(
+			self::doc(self::p('Gone away'), self::p('Alpha beta gamma'), ['type' => 'paragraph']),
+			self::doc(
+				self::p('Totally new'),
+				self::p('Alpha beta gamma delta'),
+				['type' => 'paragraph', 'attrs' => ['align' => 'center']],
+				self::p('Other'),
+			),
+		);
+
+		$this->assertSame(
+			[
+				[Part::REMOVED, 'Gone away', null],
+				[Part::ADDED, null, 'Totally new'],
+				[Part::CHANGED, 'Alpha beta gamma', 'Alpha beta gamma delta'],
+				[Part::FORMATTED, '', ''],
+				[Part::ADDED, null, 'Other'],
+			],
+			array_map(static fn(Part $part): array => [$part->kind, $part->before, $part->after], $parts),
+		);
+	}
+
+	public function testAParagraphTooLongToCompareIsReplacedWhole(): void
+	{
+		$words = static fn(string $prefix): string => implode(' ', array_map(
+			static fn(int $i): string => "{$prefix}{$i}",
+			range(1, 400),
+		));
+		$parts = self::parts(self::doc(self::p($words('old'))), self::doc(self::p($words('new'))));
+
+		$this->assertSame(Part::CHANGED, $parts[0]->kind);
+		$this->assertTrue($parts[0]->whole);
+		$this->assertSame(
+			[Segment::REMOVED, Segment::ADDED],
+			array_map(static fn(Segment $segment): string => $segment->kind, $parts[0]->segments),
+		);
+	}
+
+	public function testHardBreaksAndImagesReadInTheirPlace(): void
+	{
+		$parts = self::parts(
+			self::doc(self::p('Before')),
+			self::doc([
+				'type' => 'paragraph',
+				'content' => [
+					['type' => 'text', 'text' => 'Line'],
+					['type' => 'hardBreak'],
+					['type' => 'text', 'text' => 'Next '],
+					['type' => 'image', 'attrs' => ['uid' => 'asset-a']],
+				],
+			]),
+		);
+
+		$this->assertSame("Line\nNext \u{FFFC}", $parts[0]->after);
+		$this->assertEquals(
+			[
+				new Segment(Segment::REMOVED, 'Before'),
+				new Segment(Segment::ADDED, "Line\nNext "),
+				new Segment(Segment::ADDED, '', 'asset-a'),
+			],
+			$parts[0]->segments,
+		);
+	}
+
 	public function testAnExchangedImageChangesItsParagraph(): void
 	{
 		$image = static fn(string $uid): array => ['type' => 'image', 'attrs' => ['uid' => $uid]];
