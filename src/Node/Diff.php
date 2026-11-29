@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Node;
 
 use Cosray\Field;
+use Cosray\Node\Diff\Document;
 use Cosray\Node\Diff\Values;
 use Cosray\Node\Diff\Words;
 use Cosray\Node\History\Change;
@@ -123,7 +124,7 @@ final class Diff
 			}
 
 			try {
-				$locales[$locale] = $this->locale($type, $from, $to, $old[$locale] ?? null, $new[$locale] ?? null);
+				$locales[$locale] = $this->locale($type, $old[$locale] ?? null, $new[$locale] ?? null);
 			} catch (Throwable) {
 				// A comparison is a view of history: stored data it cannot read shows as it is.
 				$locales[$locale] = new Values($old[$locale] ?? null, $new[$locale] ?? null);
@@ -133,12 +134,17 @@ final class Diff
 		return new Change($name, $kind, $type, $locales, self::meta($from['meta'] ?? null, $to['meta'] ?? null));
 	}
 
-	/**
-	 * @param array<mixed> $from the field as stored before
-	 * @param array<mixed> $to the field as stored after
-	 */
-	private function locale(?string $type, array $from, array $to, mixed $before, mixed $after): Values|Words
+	private function locale(?string $type, mixed $before, mixed $after): Values|Words|Document
 	{
+		if (self::is($type, Field\RichText::class)) {
+			// Legacy HTML from before the structured format is a string.
+			return (
+				Document::of($before, $after)
+					?? self::words($before, $after)
+					?? new Values($before, $after)
+			);
+		}
+
 		if (self::is($type, Field\Text::class)) {
 			return self::words($before, $after) ?? new Values($before, $after);
 		}

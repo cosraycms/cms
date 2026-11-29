@@ -13,8 +13,9 @@ namespace Cosray\Node\Diff;
  * ones, a lone space between two changes going into both.
  *
  * The comparison is quadratic. Past a common start and end, texts whose
- * changed tokens multiply to more than LIMIT are not compared: the result
- * is null, and a caller reports the text as replaced whole.
+ * changed tokens multiply to more than LIMIT, about 700 tokens or 350
+ * words changed on each side, are not compared: the result is null, and
+ * a caller reports the text as replaced whole.
  *
  * @internal
  */
@@ -55,86 +56,23 @@ final class WordDiff
 	 */
 	public static function compare(array $before, array $after): ?array
 	{
-		$start = 0;
-		$max = min(count($before), count($after));
+		$steps = Lcs::align($before, $after);
 
-		while ($start < $max && $before[$start] === $after[$start]) {
-			$start++;
-		}
-
-		$end = 0;
-
-		while (
-			$end < ($max - $start)
-			&& $before[count($before) - 1 - $end] === $after[count($after) - 1 - $end]
-		) {
-			$end++;
-		}
-
-		$old = array_slice($before, $start, count($before) - $start - $end);
-		$new = array_slice($after, $start, count($after) - $start - $end);
-
-		if ((count($old) * count($new)) > self::LIMIT) {
+		if ($steps === null) {
 			return null;
 		}
 
-		$ops = [
-			...array_map(static fn(string $word): array => [Segment::EQUAL, $word], array_slice($before, 0, $start)),
-			...self::lcs($old, $new),
-			...array_map(
-				static fn(string $word): array => [Segment::EQUAL, $word],
-				array_slice($before, count($before) - $end),
-			),
-		];
+		$ops = [];
+
+		foreach ($steps as [$i, $j]) {
+			if ($i !== null) {
+				$ops[] = [$j === null ? Segment::REMOVED : Segment::EQUAL, $before[$i]];
+			} elseif ($j !== null) {
+				$ops[] = [Segment::ADDED, $after[$j]];
+			}
+		}
 
 		return self::segments($ops);
-	}
-
-	/**
-	 * @param list<string> $old
-	 * @param list<string> $new
-	 * @return list<array{string, string}>
-	 */
-	private static function lcs(array $old, array $new): array
-	{
-		$n = count($old);
-		$m = count($new);
-		$width = $m + 1;
-		// Lengths of the common subsequences of the suffixes, row by row in one flat array.
-		$table = array_fill(0, ($n + 1) * $width, 0);
-
-		for ($i = $n - 1; $i >= 0; $i--) {
-			for ($j = $m - 1; $j >= 0; $j--) {
-				$table[($i * $width) + $j] = $old[$i] === $new[$j]
-					? $table[(($i + 1) * $width) + $j + 1] + 1
-					: max($table[(($i + 1) * $width) + $j], $table[($i * $width) + $j + 1]);
-			}
-		}
-
-		$ops = [];
-		$i = 0;
-		$j = 0;
-
-		while ($i < $n && $j < $m) {
-			if ($old[$i] === $new[$j]) {
-				$ops[] = [Segment::EQUAL, $old[$i++]];
-				$j++;
-			} elseif ($table[(($i + 1) * $width) + $j] >= $table[($i * $width) + $j + 1]) {
-				$ops[] = [Segment::REMOVED, $old[$i++]];
-			} else {
-				$ops[] = [Segment::ADDED, $new[$j++]];
-			}
-		}
-
-		while ($i < $n) {
-			$ops[] = [Segment::REMOVED, $old[$i++]];
-		}
-
-		while ($j < $m) {
-			$ops[] = [Segment::ADDED, $new[$j++]];
-		}
-
-		return $ops;
 	}
 
 	/**
