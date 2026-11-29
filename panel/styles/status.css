@@ -772,7 +772,9 @@ button.cms-status-dots .cms-status-dots-tooltip {
 .cms-modal-body.cms-history {
 	--size: var(--cms-stage-mark-size);
 	display: grid;
-	grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+	/* Wide enough for a status line of about 60 characters on one line;
+	   narrower dialogs take room from it before the panes stack. */
+	grid-template-columns: minmax(16rem, 31rem) minmax(20rem, 1fr);
 	padding: 0;
 	overflow: hidden;
 
