@@ -63,6 +63,37 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 		);
 	}
 
+	public function testARowSaysWhatItsVersionChanged(): void
+	{
+		$this->createPage('history-words', 'First', published: false);
+		$this->save('history-words', 'Second');
+		// Versions from before events were kept, as an older history converted them.
+		$this->db()->execute(
+			"INSERT INTO cms.revisions (node, base, editor, created, content, settings)
+				SELECT n.node, n.revision, 1, clock_timestamp(), n.content || jsonb_build_object(
+					'teaser', n.content->'title', 'intro', n.content->'title',
+					'summary', n.content->'title', 'body', n.content->'title'
+				), r.settings || '{\"handle\": \"renamed\"}'
+				FROM cms.nodes n JOIN cms.revisions r ON r.revision = n.revision WHERE n.uid = 'history-words'",
+		)->run();
+		$this->db()->execute(
+			"INSERT INTO cms.revisions (node, base, editor, created, content, settings)
+				SELECT node, revision, 1, clock_timestamp(), content, settings FROM cms.revisions
+				WHERE revision = (SELECT max(r.revision) FROM cms.revisions r
+					JOIN cms.nodes n ON n.node = r.node WHERE n.uid = 'history-words')",
+		)->run();
+		$this->save('history-words', 'Third');
+
+		$editor = $this->editor('history-words');
+
+		$this->assertHtmlNodeExists(self::ROWS . '[1][contains(., "No content changes")]', $editor);
+		// Fields the type no longer has by their names, the handle among the rest.
+		$this->assertHtmlNodeExists(
+			self::ROWS . '[2][contains(., "Changed: body, intro, teaser and 2 more")]',
+			$editor,
+		);
+	}
+
 	public function testANodeWithoutEarlierVersionsListsNone(): void
 	{
 		$this->createPage('history-none', 'Only', published: false);

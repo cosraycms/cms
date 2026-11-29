@@ -76,6 +76,32 @@ final class PanelEditorHistoryDialogTest extends End2EndTestCase
 		$this->assertHtmlNodeMissing('//*[contains(@class, "cms-history-incomplete")]', $dialog);
 	}
 
+	public function testAMoveNamesBothParents(): void
+	{
+		$this->createPage('dialog-parent', 'Parent page', published: false);
+		$this->createPage('dialog-moved', 'Child', published: false);
+		$this->db()->execute(
+			"INSERT INTO cms.events (node, actor, action, data)
+				SELECT node, 1, 'moved', '{\"from\": null, \"to\": \"dialog-parent\"}'::jsonb
+				FROM cms.nodes WHERE uid = 'dialog-moved'",
+		)->run();
+
+		$this->assertSame(
+			['Moved: Top level → Parent page', 'Created'],
+			$this->texts(self::TABS . '/*[@class="cms-history-what"]', $this->dialog('dialog-moved')),
+		);
+	}
+
+	public function testAnUnknownNodeHasNoHistory(): void
+	{
+		$this->assertSame(404, $this->makeRequest('GET', '/panel/node/dialog-unknown/history', [
+			'headers' => ['HX-Request' => 'true'],
+		])->getStatusCode());
+		$this->assertSame(404, $this->makeRequest('POST', '/panel/node/dialog-unknown/history/1/load', [
+			'headers' => ['HX-Request' => 'true'],
+		])->getStatusCode());
+	}
+
 	public function testAHistoryWhoseEventsBeganLaterSaysSo(): void
 	{
 		$this->createPage('dialog-incomplete', 'Online', published: true);

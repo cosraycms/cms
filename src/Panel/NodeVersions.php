@@ -67,13 +67,10 @@ final readonly class NodeVersions
 
 		$rows = [];
 
-		foreach ($versions as $entry) {
-			if ($entry->revision === null) {
-				continue;
-			}
-
+		// A version always has its revision.
+		foreach (array_filter($versions, static fn(Entry $entry): bool => $entry->revision !== null) as $entry) {
 			$rows[] = [
-				'revision' => $entry->revision,
+				'revision' => (int) $entry->revision,
 				'when' => $this->when($entry),
 				'date' => ($this->long)($entry->at),
 				'label' => match (true) {
