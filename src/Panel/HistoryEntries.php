@@ -25,7 +25,7 @@ use DateTimeImmutable;
  *     full: string,
  *     actor: ?string,
  *     what: string,
- *     marker: 'online'|'draft'|'created'|'version'|'offline'|'status',
+ *     marker: 'online'|'draft'|'created'|'version'|'published'|'offline'|'status',
  *     label: ?string,
  *     saved: ?string,
  *     changes: list<string>,
@@ -118,7 +118,11 @@ final readonly class HistoryEntries
 			'what' => $this->what($entry),
 			'marker' => match (true) {
 				$onlineNow || $lastOnline => 'online',
-				$entry->revision === null => $entry->has('unpublished') ? 'offline' : 'status',
+				$entry->revision === null => match (true) {
+					$entry->has('unpublished') => 'offline',
+					$entry->has('published') => 'published',
+					default => 'status',
+				},
 				$entry->has('drafted', 'discarded') => 'draft',
 				$entry->has('created') => 'created',
 				default => 'version',

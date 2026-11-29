@@ -649,6 +649,13 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	&[data-marker='offline'] > .cms-stage-mark {
 		--size: var(--cms-stage-dot-size);
 	}
+
+	/* Going online alone: the online mark small and without its halo, which
+	   stays the version's online now or last. */
+	&[data-marker='published'] > .cms-stage-mark {
+		--size: 0.75rem;
+		outline: none;
+	}
 }
 
 /* The status tab's earlier versions below the listing switch, a timeline
@@ -879,9 +886,11 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		}
 	}
 
-	& .cms-history-more,
-	& .cms-history-incomplete {
-		padding-inline-start: calc(var(--cms-space-1) + var(--size) + var(--cms-space-1-5));
+	/* Below the timeline, in line with its text. */
+	& .cms-history-more {
+		padding-inline-start: calc(
+			var(--cms-space-1) + var(--size) + var(--cms-space-1-5) + var(--cms-space-2-5)
+		);
 	}
 
 	& .cms-history-incomplete {
