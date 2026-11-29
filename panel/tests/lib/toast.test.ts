@@ -118,6 +118,19 @@ describe('toasts', () => {
 		]);
 	});
 
+	it('shows the toasts it held once a modal dialog leaves the document unclosed', async () => {
+		document.body.insertAdjacentHTML('beforeend', '<dialog open></dialog>');
+		toast('success', 'Loaded');
+		expect(toasts()).toHaveLength(0);
+
+		document.querySelector('dialog')!.remove();
+		await Promise.resolve();
+
+		expect(toasts().map((item) => item.querySelector('.cms-toasts-message')?.textContent)).toEqual([
+			'Loaded',
+		]);
+	});
+
 	it('moves focus to the next toast, else back where it came from, when one is closed', () => {
 		document.body.insertAdjacentHTML('afterbegin', '<button id="origin">Origin</button>');
 		const origin = document.getElementById('origin')!;

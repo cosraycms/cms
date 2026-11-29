@@ -6,7 +6,8 @@
 // load leaves them in their out-of-band wrapper, which install() empties
 // into the region; so does a response that sends htmx elsewhere with
 // HX-Location, of which htmx swaps nothing. A modal dialog makes the region
-// inert, so toasts raised while one is open wait until the last one closes.
+// inert, so toasts raised while one is open wait until the last one closes
+// or leaves the document.
 
 import { __ } from './locale.js';
 
@@ -131,11 +132,18 @@ export function toast(kind, message) {
 	show(item);
 }
 
+// A dialog removed rather than closed, as one whose owner left, fires its
+// close event detached, where the document never sees it.
+const removal = new MutationObserver(() => release());
+
 /** @param {HTMLElement} item */
 function show(item) {
 	if (blocked()) {
 		item.remove();
-		held.push(item);
+
+		if (held.push(item) === 1) {
+			removal.observe(document.documentElement, { childList: true, subtree: true });
+		}
 
 		return;
 	}
@@ -154,6 +162,7 @@ function settle() {
 
 function release() {
 	if (!blocked()) {
+		removal.disconnect();
 		held.splice(0).forEach(show);
 	}
 }
@@ -213,6 +222,7 @@ export function install() {
 		document.removeEventListener('htmx:after:request', relocated);
 		document.removeEventListener('close', release, true);
 		document.removeEventListener('focusin', remember);
+		removal.disconnect();
 		held.length = 0;
 		returnTo = null;
 	};
