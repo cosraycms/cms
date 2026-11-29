@@ -5,7 +5,8 @@
 // kept once the server holds it, error when it failed. The head's buttons
 // follow: saving needs edits of the user's, and publishing a published
 // node needs them or a draft. The inspector shows the unsaved line only
-// while it holds something. Forms marked data-done-toast say they
+// while it holds something, and loading an earlier version asks first only
+// then. Forms marked data-done-toast say they
 // succeeded in a toast, which outlives the editor they reload.
 
 /** @import { Context } from './dialogs.js' */
@@ -158,6 +159,22 @@ function follow() {
 	}
 
 	discardMineToo(state);
+	askBeforeLoading(state);
+}
+
+/**
+ * Loading an earlier version replaces the user's edits, so its buttons
+ * open their question while there are some and submit at once otherwise:
+ * a submit button opens no popover.
+ *
+ * @param {string} state
+ */
+function askBeforeLoading(state) {
+	document.querySelectorAll(`#${PANEL} [data-history-load]`).forEach((button) => {
+		if (button instanceof HTMLButtonElement) {
+			button.type = state === 'none' ? 'submit' : 'button';
+		}
+	});
 }
 
 /**

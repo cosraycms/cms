@@ -32,9 +32,11 @@ use Cosray\Panel\Inspector;
 use Cosray\Panel\Inspector\Section;
 use Cosray\Panel\NodeStatus;
 use Cosray\Panel\NodeUrls;
+use Cosray\Panel\NodeVersions;
 use Cosray\Panel\Publishing;
 use Cosray\Panel\System;
 use Cosray\Richtext\Normalizer;
+use Cosray\Security\NodeAccess;
 use Cosray\Value\Blocks as BlocksValue;
 use DateTimeImmutable;
 use IntlDateFormatter;
@@ -423,6 +425,85 @@ final class Editor extends Panel
 	}
 
 	/**
+	 * Loads an earlier version into the editor as the user's unsaved edits,
+	 * in place of any they hold, as an autosave of it would keep them. It
+	 * writes nothing to the node: saving or publishing does, and discarding
+	 * the edits undoes it. A version equal to the working state loads nothing.
+	 */
+	public function loadVersion(
+		Context $context,
+		Cms $cms,
+		Factory $factory,
+		NodeAccess $access,
+		string $node,
+		string $revision,
+	): Response {
+		$result = $cms->node->working($node);
+		$history = $result === null ? null : $cms->node->history($node);
+
+		if ($result === null || $history === null) {
+			throw new HttpNotFound($this->request);
+		}
+
+		$nodeObj = Wrapper::unwrap($result);
+		$refuse = fn(string $message, int $status): Response => $this->render(
+			$factory,
+			'toast',
+			['kind' => 'error', 'message' => $message],
+			$status,
+		);
+
+		if (!$access->allows($this->currentUser(), NodeAccess::CHANGE, $nodeObj::class)) {
+			return $refuse(__('history:not-permitted'), 403);
+		}
+
+		if ((bool) NodeFactory::meta($nodeObj, 'locked')) {
+			return $refuse(__('node:locked'), 409);
+		}
+
+		$snapshot = $history->snapshot((int) $revision);
+
+		if ($snapshot === null) {
+			return $refuse(__('node:unknown-revision'), 400);
+		}
+
+		$serializer = $this->serializer($context, $cms);
+		$fields = NodeFactory::fieldNamesFor($nodeObj);
+		$data = $serializer->read($nodeObj, NodeFactory::dataFor($nodeObj), $fields);
+		// Fields the type gained since load empty, as the version held none.
+		$content = $serializer->content($nodeObj, ['content' => $snapshot->content], $fields);
+		$stored = $this->autosaveSettings($data);
+		$settings = [
+			'handle' => array_key_exists('handle', $snapshot->settings)
+				? $snapshot->settings['handle']
+				: $stored['handle'],
+			'paths' => array_key_exists('paths', $snapshot->settings)
+				? array_map(trim(...), $snapshot->settings['paths'])
+				: $stored['paths'],
+		];
+
+		if (Essence::same($content, $data['content']) && Essence::same($settings, $stored)) {
+			return $this->render($factory, 'toast', ['kind' => 'info', 'message' => __('history:same')], 200);
+		}
+
+		new Edits($context->db)->save(
+			$this->nodeId($nodeObj),
+			$this->actor()->id,
+			$this->workingRevision($data),
+			$content,
+			$settings,
+		);
+		$response = $this->render(
+			$factory,
+			'toast',
+			['kind' => 'success', 'message' => __('history:loaded')],
+			200,
+		);
+
+		return self::reloadTo($response, $this->origin()['links']->edit($node));
+	}
+
+	/**
 	 * Whether the edits started from another state than the working one,
 	 * which someone saved meanwhile, or from one they no longer know, and
 	 * the user did not say to save anyway. Publishing such edits is refused
@@ -638,8 +719,52 @@ final class Editor extends Panel
 					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
+			'locked' => (bool) ($data['locked'] ?? false),
+			'versions' => $this->versions($cms, $data),
 			...$this->extras($context, $cms, (string) ($data['uid'] ?? '')),
 		];
+	}
+
+	/**
+	 * The earlier versions the status tab lists, each with where loading it
+	 * posts.
+	 *
+	 * @param array<string, mixed> $data the serialized working state
+	 * @return list<array<string, mixed>>
+	 */
+	private function versions(Cms $cms, array $data): array
+	{
+		$uid = (string) ($data['uid'] ?? '');
+		$history = $cms->node->history($uid);
+
+		if ($history === null) {
+			return [];
+		}
+
+		$labels = [];
+
+		foreach (is_array($data['fields'] ?? null) ? $data['fields'] : [] as $field) {
+			$name = is_array($field) ? $field['name'] ?? null : null;
+
+			if (is_string($name)) {
+				$label = $field['label'] ?? null;
+				$labels[$name] = is_string($label) && $label !== '' ? $label : $name;
+			}
+		}
+
+		$rows = new NodeVersions(
+			$labels,
+			NodeStatus::dates($this->formatLocale(), $this->timezone()),
+			fn(DateTimeImmutable $at): string => (
+				$this->displayDate($at->format(DATE_ATOM), IntlDateFormatter::SHORT) ?? ''
+			),
+		)->rows($history, is_int($data['revision'] ?? null) ? $data['revision'] : null);
+		$links = $this->origin()['links'];
+
+		return array_map(
+			static fn(array $row): array => [...$row, 'load' => $links->loadVersion($uid, $row['revision'])],
+			$rows,
+		);
 	}
 
 	/**

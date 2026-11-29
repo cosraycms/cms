@@ -84,6 +84,8 @@ foreach ([
 	'stages',
 	'section',
 	'offline',
+	'loaded',
+	'asked',
 ] as $name) {
 	$node = $db->prepare(
 		'WITH n AS (

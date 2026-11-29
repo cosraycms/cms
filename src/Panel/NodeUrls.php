@@ -54,6 +54,11 @@ final class NodeUrls
 		return $this->url($this->path($uid) . '/autosave/discard', $this->origin());
 	}
 
+	public function loadVersion(string $uid, int $revision): string
+	{
+		return $this->url($this->path($uid) . '/history/' . $revision . '/load', $this->origin());
+	}
+
 	public function paths(string $uid): string
 	{
 		return $this->path($uid) . '/paths';

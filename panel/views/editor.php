@@ -331,6 +331,19 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 				hidden><?php $this->include('component/csrf') ?></form>
 		<?php endif ?>
 	<?php endif ?>
+	<?php if ($edit && $embed === null && $status !== null): ?>
+		<?php // Loading an earlier version from the status tab, whose buttons carry
+
+		// their address as formaction. It replaces the user's edits, so the
+		// pending ones are not sent on the way out. ?>
+		<form
+			id="node-editor-history"
+			method="post"
+			hx-swap="none"
+			data-dirty-bypass
+			data-autosave-drop
+			hidden><?php $this->include('component/csrf') ?></form>
+	<?php endif ?>
 	<?php if (is_array($status['visibility'] ?? null)): ?>
 		<?php // The publication and listing switches act at once, apart from the save:
 

@@ -546,6 +546,13 @@ class Routes
 					->middleware($panelAuth);
 				$panel
 					->post(
+						'/node/{node:[A-Za-z0-9-_.]{1,64}}/history/{revision:[0-9]{1,18}}/load',
+						[Panel\Editor::class, 'loadVersion'],
+						'editor.history.load',
+					)
+					->middleware($panelAuth);
+				$panel
+					->post(
 						'/node/{node:[A-Za-z0-9-_.]{1,64}}/paths',
 						[Panel\Editor::class, 'paths'],
 						'editor.paths',

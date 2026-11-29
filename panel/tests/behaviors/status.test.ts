@@ -139,6 +139,26 @@ describe('status', () => {
 		expect(form.hasAttribute('data-autosave-drop')).toBe(true);
 	});
 
+	it('asks before loading an earlier version only while there are edits', () => {
+		document.body.insertAdjacentHTML('beforeend', head('none') + summary());
+		document
+			.getElementById('editor-status-panel')!
+			.insertAdjacentHTML(
+				'beforeend',
+				'<button id="load" type="button" form="history" popovertarget="ask" data-history-load>Load</button>',
+			);
+		uninstall.push(install());
+		const load = document.querySelector<HTMLButtonElement>('#load')!;
+
+		expect(load.type).toBe('submit');
+
+		autosave('pending');
+		expect(load.type).toBe('button');
+
+		autosave('dropped');
+		expect(load.type).toBe('submit');
+	});
+
 	it('keeps a conflict, saves only anyway and never publishes', () => {
 		document.body.insertAdjacentHTML('beforeend', head('conflict', true));
 		uninstall.push(install());

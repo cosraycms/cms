@@ -8,7 +8,8 @@ use function Cosray\escape;
 // The inspector's status tab: the node's marks as in the editor head, top to
 // bottom and joined by a line, each with its name over when and by whom and
 // a quiet action beside it (taking the node offline, discarding), the notes
-// sites and plugins add below the status, and the listing switch.
+// sites and plugins add below the status, the listing switch, and the
+// earlier versions (node/versions).
 // The unsaved mark stays in the markup while there are none, as status.js
 // shows it between saves. Taking offline and the listing switch belong to
 // the editor's visibility form, outside the editor form, and act at once;
@@ -126,4 +127,5 @@ $drafted = $draft && isset($stages['draft']);
 				<?= $visibility['hidden'] ? '' : 'checked' ?> />
 		</label>
 	<?php endif ?>
+	<?php $this->include('node/versions', ['status' => $status]) ?>
 </div>
