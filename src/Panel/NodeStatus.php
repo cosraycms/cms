@@ -181,8 +181,22 @@ final readonly class NodeStatus
 			)->format($stamp);
 			$clock = $time ? ', ' . $formatter(IntlDateFormatter::NONE, IntlDateFormatter::SHORT) : '';
 
-			if ($day === $today->format('Y-m-d') || $day === $today->modify('-1 day')->format('Y-m-d')) {
-				return $formatter(IntlDateFormatter::RELATIVE_MEDIUM, IntlDateFormatter::NONE) . $clock;
+			$ago = match ($day) {
+				$today->format('Y-m-d') => 'today',
+				$today->modify('-1 day')->format('Y-m-d') => 'yesterday',
+				default => null,
+			};
+
+			if ($ago !== null) {
+				// ICU words a day against the real clock, whatever day counts as today here.
+				$word = new IntlDateFormatter(
+					$locale,
+					IntlDateFormatter::RELATIVE_MEDIUM,
+					IntlDateFormatter::NONE,
+					$timezone,
+				)->format(new DateTimeImmutable("{$ago} noon", $timezone)->getTimestamp());
+
+				return $word . $clock;
 			}
 
 			if ($date->format('Y') === $today->format('Y')) {
