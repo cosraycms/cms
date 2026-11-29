@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Cosray\Node;
 
 use Cosray\Field;
+use Cosray\Node\Diff\ByLocale;
 use Cosray\Node\Diff\Document;
+use Cosray\Node\Diff\Items;
+use Cosray\Node\Diff\Rows;
 use Cosray\Node\Diff\Values;
 use Cosray\Node\Diff\Words;
 use Cosray\Node\History\Change;
@@ -25,9 +28,6 @@ use Throwable;
  */
 final class Diff
 {
-	/** Keys of a locale map: a language tag, `zxx` among them. */
-	private const string LOCALE = '/^[a-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/';
-
 	/**
 	 * The fields that differ between two states, keyed by field, with
 	 * History::HANDLE and History::PATHS. A state is an array with
@@ -59,7 +59,7 @@ final class Diff
 			$locales = match (true) {
 				!$detail => [],
 				$key === 'handle' => [Field\Field::NEUTRAL_LOCALE => new Values($from[$key], $to[$key])],
-				default => self::split($from[$key], $to[$key]),
+				default => ByLocale::split($from[$key], $to[$key]),
 			};
 			$changes[$marker] = new Change($marker, $kind, locales: $locales);
 		}
@@ -131,25 +131,28 @@ final class Diff
 			}
 		}
 
-		return new Change($name, $kind, $type, $locales, self::meta($from['meta'] ?? null, $to['meta'] ?? null));
+		return new Change($name, $kind, $type, $locales, ByLocale::meta($from['meta'] ?? null, $to['meta'] ?? null));
 	}
 
-	private function locale(?string $type, mixed $before, mixed $after): Values|Words|Document
+	private function locale(?string $type, mixed $before, mixed $after): Values|Words|Document|Items|Rows
 	{
-		if (self::is($type, Field\RichText::class)) {
+		$detail = match (true) {
+			self::is($type, Field\RichText::class) => Document::of($before, $after)
 			// Legacy HTML from before the structured format is a string.
-			return (
-				Document::of($before, $after)
-					?? self::words($before, $after)
-					?? new Values($before, $after)
-			);
-		}
+			?? self::words($before, $after),
+			self::is($type, Field\Text::class) => self::words($before, $after),
+			self::is($type, Field\File::class), self::is($type, Field\Reference::class) => Items::of($before, $after),
+			self::is($type, Field\Blocks::class), self::is($type, Field\Entries::class) => Rows::of(
+				$this,
+				$before,
+				$after,
+			),
+			self::is($type, Field\Field::class) => null,
+			Rows::fits($before) && Rows::fits($after) => Rows::of($this, $before, $after),
+			default => Items::of($before, $after),
+		};
 
-		if (self::is($type, Field\Text::class)) {
-			return self::words($before, $after) ?? new Values($before, $after);
-		}
-
-		return new Values($before, $after);
+		return $detail ?? new Values($before, $after);
 	}
 
 	/** Whether the stored field class is the given one or extends it, as a site's or plugin's may. */
@@ -183,72 +186,7 @@ final class Diff
 
 		$value = $field['value'];
 
-		return self::locales($value) ? $value : [Field\Field::NEUTRAL_LOCALE => $value];
-	}
-
-	/**
-	 * The values of a field's or item's own data that differ, by name and
-	 * locale; a value not kept by locale is neutral.
-	 *
-	 * @return array<string, array<string, Values>>
-	 */
-	private static function meta(mixed $before, mixed $after): array
-	{
-		$from = self::map($before);
-		$to = self::map($after);
-		$meta = [];
-
-		foreach (array_keys($to + $from) as $name) {
-			$split = self::split($from[$name] ?? null, $to[$name] ?? null);
-
-			if ($split !== []) {
-				$meta[(string) $name] = $split;
-			}
-		}
-
-		return $meta;
-	}
-
-	/**
-	 * Two values by locale where both are kept by locale, else as one
-	 * neutral value; only what differs.
-	 *
-	 * @return array<string, Values>
-	 */
-	private static function split(mixed $before, mixed $after): array
-	{
-		if (Essence::same($before, $after)) {
-			return [];
-		}
-
-		if ($before !== null && !self::locales($before) || $after !== null && !self::locales($after)) {
-			return [Field\Field::NEUTRAL_LOCALE => new Values($before, $after)];
-		}
-
-		$from = self::map($before);
-		$to = self::map($after);
-		$split = [];
-
-		foreach (array_keys($to + $from) as $locale) {
-			if (!Essence::same($from[$locale] ?? null, $to[$locale] ?? null)) {
-				$split[(string) $locale] = new Values($from[$locale] ?? null, $to[$locale] ?? null);
-			}
-		}
-
-		return $split;
-	}
-
-	/** @phpstan-assert-if-true array<string, mixed> $value */
-	private static function locales(mixed $value): bool
-	{
-		return (
-			is_array($value)
-				&& $value !== []
-				&& array_all(
-					array_keys($value),
-					static fn(int|string $key): bool => is_string($key) && preg_match(self::LOCALE, $key) === 1,
-				)
-		);
+		return ByLocale::is($value) ? $value : [Field\Field::NEUTRAL_LOCALE => $value];
 	}
 
 	/** @param array<mixed> $field */

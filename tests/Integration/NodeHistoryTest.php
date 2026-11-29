@@ -8,9 +8,16 @@ use Celema\Core\Exception\HttpBadRequest;
 use Cosray\Actor;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Field;
 use Cosray\Field\Services;
 use Cosray\Field\Text;
 use Cosray\Field\Textarea;
+use Cosray\Node\Diff\Document;
+use Cosray\Node\Diff\Item;
+use Cosray\Node\Diff\Items;
+use Cosray\Node\Diff\Part;
+use Cosray\Node\Diff\Row;
+use Cosray\Node\Diff\Rows;
 use Cosray\Node\Diff\Segment;
 use Cosray\Node\Diff\Values;
 use Cosray\Node\Diff\Words;
@@ -500,6 +507,75 @@ final class NodeHistoryTest extends IntegrationTestCase
 			),
 			'two states compare as two revisions do',
 		);
+	}
+
+	public function testChangesCompareRichTextItemsAndRowsOfRevisions(): void
+	{
+		$editor = $this->createTestUser(['uid' => 'history-detailer']);
+		$node = $this->createTestNode([
+			'uid' => 'history-rich',
+			'type' => $this->articleType,
+			'content' => $this->content('Rich'),
+		]);
+		$state = static fn(string $text, array $images, string $row): array => [
+			'body' => [
+				'type' => Field\RichText::class,
+				'format' => 'cosray-richtext',
+				'version' => 1,
+				'value' => [
+					'en' => [
+						'type' => 'doc',
+						'content' => [
+							['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Kept']]],
+							['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]],
+						],
+					],
+				],
+			],
+			'gallery' => ['type' => Field\Image::class, 'value' => ['zxx' => $images]],
+			'blocks' => [
+				'type' => Field\Blocks::class,
+				'value' => [
+					'en' => [[
+						'uid' => 'row1',
+						'type' => TestDraftPage::class,
+						'layout' => ['colspan' => 12, 'rowspan' => 1],
+						'fields' => ['title' => ['type' => Text::class, 'value' => ['en' => $row]]],
+					]],
+				],
+			],
+		];
+		$from = $this->unrecordedRevision(
+			$node,
+			$this->mainRevision('history-rich'),
+			$editor,
+			$state('Old words', [['uid' => 'a'], ['uid' => 'b']], 'Row'),
+		);
+		$to = $this->unrecordedRevision(
+			$node,
+			$from,
+			$editor,
+			$state('New words', [['uid' => 'b'], ['uid' => 'c']], 'Row title'),
+		);
+
+		$changes = $this->history('history-rich')->changes($from, $to);
+		$document = $changes['body']->locales['en'];
+		$items = $changes['gallery']->locales['zxx'];
+		$rows = $changes['blocks']->locales['en'];
+
+		$this->assertInstanceOf(Document::class, $document);
+		$this->assertSame(
+			[Part::UNCHANGED, Part::CHANGED],
+			array_map(static fn(Part $part): string => $part->kind, $document->parts),
+		);
+		$this->assertInstanceOf(Items::class, $items);
+		$this->assertSame(
+			[['a', Item::REMOVED], ['b', Item::UNCHANGED], ['c', Item::ADDED]],
+			array_map(static fn(Item $item): array => [$item->uid, $item->kind], $items->items),
+		);
+		$this->assertInstanceOf(Rows::class, $rows);
+		$this->assertSame(Row::CHANGED, $rows->rows[0]->kind);
+		$this->assertSame(['title'], array_keys($rows->rows[0]->fields));
 	}
 
 	public function testChangedPathsAreMarked(): void
