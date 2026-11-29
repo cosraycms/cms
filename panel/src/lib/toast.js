@@ -15,6 +15,9 @@ import { __ } from './locale.js';
 const REGION = 'cms-toasts';
 const KINDS = ['success', 'info', 'warning', 'error'];
 const LINGER = 5000;
+// A toast with an action gives the time to reach it; the history it leads
+// to is reachable from the editor too.
+const LINGER_ACTION = 10000;
 
 /** @typedef {'success' | 'info' | 'warning' | 'error'} Kind */
 
@@ -77,13 +80,14 @@ function dismiss(item, back = false) {
  * it, so it can be read to the end.
  *
  * @param {HTMLElement} item
+ * @param {number} [time]
  */
-function linger(item) {
+function linger(item, time = LINGER) {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer;
 	const start = () => {
 		clearTimeout(timer);
-		timer = setTimeout(() => item.remove(), LINGER);
+		timer = setTimeout(() => item.remove(), time);
 	};
 	const stop = () => clearTimeout(timer);
 
@@ -124,11 +128,10 @@ function upgrade(item) {
 	}
 
 	// Errors and warnings stay until closed and interrupt; the rest is polite.
-	// A toast with an action stays too, as long as anyone needs to reach it.
 	if (kind === 'error' || kind === 'warning') {
 		item.setAttribute('role', 'alert');
-	} else if (!action) {
-		linger(item);
+	} else {
+		linger(item, action ? LINGER_ACTION : LINGER);
 	}
 }
 

@@ -67,7 +67,7 @@ describe('toasts', () => {
 		expect(item.hasAttribute('data-toast')).toBe(false);
 	});
 
-	it('keeps a toast with an action until it is used, then returns focus where it came from', () => {
+	it('lingers twice as long with an action and returns focus where it came from once used', () => {
 		document.body.insertAdjacentHTML('afterbegin', '<button id="origin">Origin</button>');
 		const origin = document.getElementById('origin')!;
 		document
@@ -84,8 +84,13 @@ describe('toasts', () => {
 		expect(action.textContent).toBe('Last online version');
 		expect(item.getAttribute('role')).toBeNull();
 
+		vi.advanceTimersByTime(9000);
+		expect(toasts()).toHaveLength(1);
+
+		item.dispatchEvent(new Event('pointerenter'));
 		vi.advanceTimersByTime(60000);
 		expect(toasts()).toHaveLength(1);
+		item.dispatchEvent(new Event('pointerleave'));
 
 		origin.focus();
 		action.focus();
@@ -93,6 +98,18 @@ describe('toasts', () => {
 
 		expect(toasts()).toHaveLength(0);
 		expect(document.activeElement).toBe(origin);
+
+		document
+			.getElementById('cms-toasts')!
+			.insertAdjacentHTML(
+				'beforeend',
+				'<div data-toast="success">Published<button type="button">Previous version</button></div>',
+			);
+		document.dispatchEvent(new Event('htmx:after:swap'));
+		vi.advanceTimersByTime(9999);
+		expect(toasts()).toHaveLength(1);
+		vi.advanceTimersByTime(1);
+		expect(toasts()).toHaveLength(0);
 	});
 
 	it('moves the toasts a full page rendered out of band into the region', () => {
