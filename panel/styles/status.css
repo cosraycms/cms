@@ -711,7 +711,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 
 	& .cms-status-history-all {
-		align-self: flex-start;
+		align-self: flex-end;
 	}
 }
 
