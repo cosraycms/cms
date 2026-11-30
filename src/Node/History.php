@@ -97,11 +97,13 @@ final class History
 	 * Every write, newest first: versions, saved states of working copies
 	 * and status changes. `$before` is the id of the entry the page starts
 	 * after; an id this history does not hold returns none. Ask for one
-	 * more than shown to know whether older ones follow.
+	 * more than shown to know whether older ones follow. Without `$changed`,
+	 * no entry tells the fields it changed and no revision is read, which
+	 * is cheap.
 	 *
 	 * @return list<Entry>
 	 */
-	public function entries(int $limit = 50, ?string $before = null): array
+	public function entries(int $limit = 50, ?string $before = null, bool $changed = true): array
 	{
 		$items = array_reverse($this->items);
 
@@ -115,7 +117,7 @@ final class History
 			$items = array_slice($items, $index + 1);
 		}
 
-		return $this->build(array_slice($items, 0, max(0, $limit)));
+		return $this->build(array_slice($items, 0, max(0, $limit)), $changed);
 	}
 
 	/**
@@ -589,20 +591,22 @@ final class History
 	 * @param list<Item> $items
 	 * @return list<Entry>
 	 */
-	private function build(array $items): array
+	private function build(array $items, bool $changed = true): array
 	{
-		$this->load(array_merge(...array_map(
-			static fn(Item $item): array => $item->previous === null ? [] : [$item->revision, $item->previous],
-			$items,
-		)));
+		if ($changed) {
+			$this->load(array_merge(...array_map(
+				static fn(Item $item): array => $item->previous === null ? [] : [$item->revision, $item->previous],
+				$items,
+			)));
+		}
 
-		return array_map(function (Item $item): Entry {
+		return array_map(function (Item $item) use ($changed): Entry {
 			$revision = $item->revision;
 			$previous = $item->previous;
 
 			return $item->entry(
 				kind: $revision === null ? null : $this->kinds[$revision] ?? null,
-				changed: $revision === null || $previous === null
+				changed: !$changed || $revision === null || $previous === null
 					? null
 					: array_keys(self::diff($this->states[$previous], $this->states[$revision], false)),
 				online: $revision === null ? [] : $this->online[$revision] ?? [],

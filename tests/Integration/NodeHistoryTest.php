@@ -406,6 +406,22 @@ final class NodeHistoryTest extends IntegrationTestCase
 		$this->assertSame([], $history->entries(before: 'e0'));
 	}
 
+	public function testEntriesListWithoutWhatTheyChanged(): void
+	{
+		$this->create('history-light', 'One', published: false);
+		$this->save('history-light', 'Two', published: false);
+
+		$history = $this->history('history-light');
+		$light = $history->entries(changed: false);
+
+		$this->assertSame(
+			array_map(static fn(Entry $entry): string => $entry->id, $history->entries()),
+			array_map(static fn(Entry $entry): string => $entry->id, $light),
+		);
+		$this->assertNull($light[0]->changed);
+		$this->assertSame(['title'], $history->entries()[0]->changed);
+	}
+
 	public function testAHistoryThatBeganLaterIsIncomplete(): void
 	{
 		$this->createTestNode(['uid' => 'history-online-before', 'type' => $this->articleType, 'published' => true]);
