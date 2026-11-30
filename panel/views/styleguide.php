@@ -153,6 +153,13 @@ $theme = in_array($theme, ['light', 'dark'], true) ? $theme : '';
 					<button type="button" class="cms-button cms-button-danger cms-button-small">Delete</button>
 					<button type="button" class="cms-button cms-button-secondary cms-button-small" disabled>Use</button>
 				</div>
+				<div class="cms-styleguide-sample" data-sample="button:quiet">
+					<button type="button" class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny">Load</button>
+					<button type="button" class="cms-button cms-button-danger cms-button-quiet cms-button-tiny">Discard</button>
+					<button type="button" class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny"><?= \Cosray\Panel\Icon::render(
+						'clock-history',
+					) ?> Full history…</button>
+				</div>
 				<div class="cms-styleguide-sample" data-sample="button:split">
 					<div class="cms-split-button">
 						<button type="button" class="cms-button cms-button-primary"><?= \Cosray\Panel\Icon::render('floppy') ?> Save</button>

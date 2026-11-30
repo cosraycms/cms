@@ -80,6 +80,16 @@
 		}
 	}
 
+	/* After the variants: it changes the face at rest and keeps their hover. */
+	&.cms-button-quiet {
+		--button-bg: var(--cms-button-quiet-bg);
+		--button-text: var(--cms-button-quiet-text);
+		--button-border: var(--cms-button-quiet-border);
+		--button-shadow: none;
+
+		background-image: none;
+	}
+
 	&.cms-button-small {
 		--height: var(--cms-control-height-sm);
 		--line-height: 1rem;
@@ -87,6 +97,27 @@
 		gap: var(--cms-space-1-5);
 		padding-inline: 0.625rem;
 		font-size: var(--cms-font-size-xs);
+	}
+
+	/* Beside a line of text. A finger gets more than is drawn. */
+	&.cms-button-tiny {
+		--height: var(--cms-control-height-xs);
+		--line-height: 1rem;
+		--cms-icon-size: 0.75rem;
+
+		position: relative;
+		gap: var(--cms-space-1);
+		padding-inline: 0.4375rem;
+		border-radius: var(--cms-radius-md);
+		font-size: var(--cms-font-size-xs);
+
+		@media (any-pointer: coarse) {
+			&::after {
+				position: absolute;
+				inset: -0.5rem -0.125rem;
+				content: '';
+			}
+		}
 	}
 
 	/* An icon-only action, as wide as it is high; name it with aria-label. */

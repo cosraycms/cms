@@ -416,6 +416,7 @@
 	 */
 	--cms-control-height: 2.25rem;
 	--cms-control-height-sm: 1.75rem;
+	--cms-control-height-xs: 1.375rem;
 	--cms-control-radius: var(--cms-radius-lg);
 	--cms-button-height: var(--cms-control-height);
 	--cms-button-radius: var(--cms-control-radius);
@@ -455,6 +456,14 @@
 	--cms-button-secondary-hover-border: var(--cms-button-secondary-border);
 	--cms-button-secondary-ring: var(--cms-color-focus);
 	--cms-button-secondary-shadow: var(--cms-shadow-raised);
+
+	/*
+	 * Quiet: the face of an action beside a line of text, which must not
+	 * outweigh the line. Its hover stays its variant's.
+	 */
+	--cms-button-quiet-bg: transparent;
+	--cms-button-quiet-text: var(--cms-color-text-muted);
+	--cms-button-quiet-border: var(--cms-color-border);
 
 	/*
 	 * A delete button only opens a confirmation, so it wears the secondary
