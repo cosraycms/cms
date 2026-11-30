@@ -339,7 +339,7 @@
 
 		&::after {
 			color: var(--cms-color-white);
-			font-size: 0.625rem;
+			font-size: var(--cms-font-size-2xs);
 			font-weight: 700;
 			line-height: 1;
 			content: '!';

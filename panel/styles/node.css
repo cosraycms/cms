@@ -79,7 +79,7 @@
 		border-radius: var(--cms-radius-full);
 		background: var(--cms-color-danger);
 		color: var(--cms-color-text-on-fill);
-		font-size: 0.6875rem;
+		font-size: var(--cms-font-size-2xs);
 		font-weight: 700;
 		line-height: 1;
 	}

@@ -157,7 +157,7 @@
 	border: 1px solid var(--cms-color-border);
 	border-radius: var(--cms-radius-full);
 	color: var(--cms-color-text-muted);
-	font-size: 0.6875rem;
+	font-size: var(--cms-font-size-2xs);
 	line-height: 1.25rem;
 	white-space: nowrap;
 }

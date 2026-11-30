@@ -101,7 +101,7 @@
 	& .cms-inspector-publish-state {
 		display: grid;
 		color: var(--cms-color-text-subtle);
-		font-size: 0.6875rem;
+		font-size: var(--cms-font-size-2xs);
 		font-weight: 500;
 		line-height: 1.2;
 		text-align: center;
