@@ -351,6 +351,7 @@ return [
 		'history:saved' => 'Guardado',
 		'history:shown' => 'Mostrado nas listagens',
 		'history:top-level' => 'Nível superior',
+		'history:total' => [':count entrada no total', ':count entradas no total'],
 		'history:unchanged' => 'Sem alterações de conteúdo',
 		'history:unknown-parent' => 'Entrada desconhecida',
 		'history:unpublished' => 'Retirado',

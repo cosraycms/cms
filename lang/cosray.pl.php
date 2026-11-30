@@ -365,6 +365,7 @@ return [
 		'history:saved' => 'Zapisano',
 		'history:shown' => 'Pokazano na listach',
 		'history:top-level' => 'Najwyższy poziom',
+		'history:total' => ['Łącznie :count wpis', 'Łącznie :count wpisy', 'Łącznie :count wpisów'],
 		'history:unchanged' => 'Bez zmian treści',
 		'history:unknown-parent' => 'Nieznany wpis',
 		'history:unpublished' => 'Wycofano',

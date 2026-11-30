@@ -351,6 +351,7 @@ return [
 		'history:saved' => 'Enregistré',
 		'history:shown' => 'Affiché dans les listes',
 		'history:top-level' => 'Niveau supérieur',
+		'history:total' => [':count entrée au total', ':count entrées au total'],
 		'history:unchanged' => 'Aucune modification du contenu',
 		'history:unknown-parent' => 'Entrée inconnue',
 		'history:unpublished' => 'Mis hors ligne',

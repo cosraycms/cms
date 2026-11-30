@@ -21,7 +21,7 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class PanelEditorHistoryTest extends End2EndTestCase
 {
-	private const string ROWS = '//section[h3="History"]//li';
+	private const string ROWS = '//section[h3="History"]//li[@data-kind]';
 
 	protected function setUp(): void
 	{
@@ -245,6 +245,23 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 			1,
 			self::ROWS . '//button[@data-history-open]',
 			$this->editor('history-forbidden'),
+		);
+	}
+
+	public function testTheLastRowCountsTheEntriesOfTheWholeHistory(): void
+	{
+		$this->createPage('history-count', 'Live', published: true);
+		$this->save('history-count', 'Drafted');
+		$this->makeRequest('POST', '/panel/node/history-count/discard', ['headers' => ['HX-Request' => 'true']]);
+
+		$dialog = (string) $this->makeRequest('GET', '/panel/node/history-count/history', [
+			'headers' => ['HX-Request' => 'true'],
+		])->getBody();
+
+		$this->assertHtmlNodeCount(2, '//*[@role="tab"]', $dialog);
+		$this->assertHtmlNodeExists(
+			'//section[h3="History"]//li[not(@data-kind)][contains(., "2 entries in total")]',
+			$this->editor('history-count'),
 		);
 	}
 

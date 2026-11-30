@@ -351,6 +351,7 @@ return [
 		'history:saved' => 'Salvato',
 		'history:shown' => 'Mostrato negli elenchi',
 		'history:top-level' => 'Livello principale',
+		'history:total' => [':count voce in totale', ':count voci in totale'],
 		'history:unchanged' => 'Nessuna modifica al contenuto',
 		'history:unknown-parent' => 'Contenuto sconosciuto',
 		'history:unpublished' => 'Messo offline',

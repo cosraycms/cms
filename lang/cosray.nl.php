@@ -354,6 +354,7 @@ return [
 		'history:saved' => 'Opgeslagen',
 		'history:shown' => 'In overzichten getoond',
 		'history:top-level' => 'Hoogste niveau',
+		'history:total' => ['In totaal :count item', 'In totaal :count items'],
 		'history:unchanged' => 'Geen inhoudelijke wijzigingen',
 		'history:unknown-parent' => 'Onbekend item',
 		'history:unpublished' => 'Offline gehaald',

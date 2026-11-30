@@ -354,6 +354,7 @@ return [
 		'history:saved' => 'Gespeichert',
 		'history:shown' => 'In Listen gezeigt',
 		'history:top-level' => 'Oberste Ebene',
+		'history:total' => ['Insgesamt :count Eintrag', 'Insgesamt :count Einträge'],
 		'history:unchanged' => 'Keine inhaltlichen Änderungen',
 		'history:unknown-parent' => 'Unbekannter Eintrag',
 		'history:unpublished' => 'Offline genommen',

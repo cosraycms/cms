@@ -263,7 +263,7 @@ final class PanelEditorHistoryDialogTest extends End2EndTestCase
 		$editor = (string) $this->makeRequest('GET', '/panel/node/dialog-ways')->getBody();
 
 		$this->assertHtmlNodeExists(
-			'//section[h3="History"][not(ol)]/button[@data-history-open="/panel/node/dialog-ways/history"][normalize-space()="Full history…"]',
+			'//section[h3="History"]//li[contains(., "1 entry in total")]/button[@data-history-open="/panel/node/dialog-ways/history"][normalize-space()="Full history…"]',
 			$editor,
 		);
 		$this->assertHtmlNodeExists(

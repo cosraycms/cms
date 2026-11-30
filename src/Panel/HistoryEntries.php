@@ -75,10 +75,7 @@ final readonly class HistoryEntries
 			$after = $chunk === [] ? $after : $chunk[array_key_last($chunk)]->id;
 			$listed = [
 				...$listed,
-				...array_values(array_filter(
-					$chunk,
-					static fn(Entry $entry): bool => $entry->kind !== Entry::DISCARDED || $entry->has('discarded'),
-				)),
+				...array_values(array_filter($chunk, self::lists(...))),
 			];
 			$at = $through === null
 				? null
@@ -95,6 +92,12 @@ final readonly class HistoryEntries
 			'entries' => array_slice($listed, 0, $wanted === PHP_INT_MAX ? null : $wanted),
 			'more' => count($listed) > $wanted,
 		];
+	}
+
+	/** How many entries the dialog lists in all, which reads no revision. */
+	public static function count(History $history): int
+	{
+		return count(array_filter($history->entries(PHP_INT_MAX, changed: false), self::lists(...)));
 	}
 
 	/** @return Row */
@@ -141,6 +144,11 @@ final readonly class HistoryEntries
 			},
 			'online' => array_map($this->period(...), $entry->online),
 		];
+	}
+
+	private static function lists(Entry $entry): bool
+	{
+		return $entry->kind !== Entry::DISCARDED || $entry->has('discarded');
 	}
 
 	/**

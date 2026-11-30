@@ -107,6 +107,20 @@ final class PanelHistoryEntriesTest extends IntegrationTestCase
 		$this->assertSame('No content changes', $rows[0]['note']);
 	}
 
+	public function testTheCountIsOfTheEntriesTheDialogLists(): void
+	{
+		$this->create('words-counted', 'Live', published: true);
+		$this->draft('words-counted', 'Dropped');
+		$this->store->discard($this->node('words-counted'), Actor::system());
+
+		$history = $this->history('words-counted');
+
+		// The discard stands for the draft's last save, which is a write too.
+		$this->assertCount(3, $history->entries());
+		$this->assertCount(2, $this->view('words-counted')->page(50)['entries']);
+		$this->assertSame(2, HistoryEntries::count($history));
+	}
+
 	private function view(string $uid): HistoryEntries
 	{
 		$plain = static fn(DateTimeImmutable $at): string => $at->format('Y-m-d');

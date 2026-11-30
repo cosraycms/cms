@@ -655,7 +655,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 /* The status tab's earlier versions below the listing switch, a timeline
    joined like the status marks above (.cms-status-summary-marks): each
    version's marker, when over by whom and what it changed, and the button
-   that loads it. */
+   that compares it; at its end the row that opens the whole history. */
 .cms-status-history {
 	display: flex;
 	flex-direction: column;
@@ -705,13 +705,28 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 
 	/* On the first line and no taller than it. */
-	& .cms-status-history-compare {
+	& :is(.cms-status-history-compare, .cms-status-history-all) {
 		grid-area: 1 / 3;
 		margin-block: calc((var(--size) - var(--cms-control-height-xs)) / 2);
 	}
 
-	& .cms-status-history-all {
-		align-self: flex-end;
+	/* The line runs on into the rest of the history. */
+	& .cms-timeline-item:has(+ .cms-status-history-whole)::before {
+		width: 0;
+		border-left: 1px dashed var(--cms-color-stage-empty);
+		background: none;
+	}
+
+	& .cms-history-marker[data-marker='whole'] {
+		--cms-icon-size: 0.75rem;
+
+		color: var(--cms-color-stage-idle);
+	}
+
+	& .cms-status-history-total {
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-xs);
+		line-height: var(--size);
 	}
 }
 

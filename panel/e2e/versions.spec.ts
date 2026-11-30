@@ -34,7 +34,11 @@ test('a version compared from the status tab loads as unsaved changes until it i
 
 	await edit(page, 'Rewritten');
 	await publish(page);
-	await expect(history.getByRole('listitem')).toHaveCount(1);
+	const versions = history.getByRole('listitem').filter({
+		has: page.getByRole('button', { name: COMPARE }),
+	});
+	await expect(versions).toHaveCount(1);
+	await expect(history.getByRole('listitem').last()).toContainText('2 entries in total');
 
 	await history.getByRole('button', { name: COMPARE }).click();
 	await expect(
@@ -62,8 +66,8 @@ test('a version compared from the status tab loads as unsaved changes until it i
 	await page.reload();
 	await expect(page.getByLabel('Title')).toHaveValue('Loaded');
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
-	await expect(history.getByRole('listitem')).toHaveCount(2);
-	await expect(history.getByRole('listitem').first()).toContainText('Title');
+	await expect(versions).toHaveCount(2);
+	await expect(versions.first()).toContainText('Title');
 });
 
 test('loading asks first while there are unsaved changes', async ({ page }) => {

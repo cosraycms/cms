@@ -20,6 +20,7 @@ use Cosray\Node\Duplicator;
 use Cosray\Node\Edits;
 use Cosray\Node\Essence;
 use Cosray\Node\Factory as NodeFactory;
+use Cosray\Node\History;
 use Cosray\Node\History\Entry;
 use Cosray\Node\RoutePathGenerator;
 use Cosray\Node\Serializer;
@@ -893,6 +894,7 @@ final class Editor extends Panel
 			is_string($draft['editorName'] ?? null) => $draft['editorName'],
 			default => null,
 		};
+		$history = $cms->node->history((string) ($data['uid'] ?? ''));
 
 		return [
 			'drafts' => $drafts,
@@ -923,7 +925,8 @@ final class Editor extends Panel
 					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
-			'versions' => $this->versions($cms, $data),
+			'versions' => $history === null ? [] : $this->versions($history, $data),
+			'entries' => $history === null ? 0 : HistoryEntries::count($history),
 			'history' => $this->origin()['links']->history((string) ($data['uid'] ?? '')),
 			// The draft against the version online, which only a published node holds beside it.
 			'compare' => $published && is_int($draft['revision'] ?? null)
@@ -1006,15 +1009,9 @@ final class Editor extends Panel
 	 * @param array<string, mixed> $data the serialized working state
 	 * @return list<array<string, mixed>>
 	 */
-	private function versions(Cms $cms, array $data): array
+	private function versions(History $history, array $data): array
 	{
 		$uid = (string) ($data['uid'] ?? '');
-		$history = $cms->node->history($uid);
-
-		if ($history === null) {
-			return [];
-		}
-
 		$rows = new NodeVersions(
 			FieldNames::of($data),
 			NodeStatus::dates($this->formatLocale(), $this->timezone()),

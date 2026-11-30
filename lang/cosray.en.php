@@ -351,6 +351,7 @@ return [
 		'history:saved' => 'Saved',
 		'history:shown' => 'Shown in listings',
 		'history:top-level' => 'Top level',
+		'history:total' => [':count entry in total', ':count entries in total'],
 		'history:unchanged' => 'No content changes',
 		'history:unknown-parent' => 'Unknown entry',
 		'history:unpublished' => 'Taken offline',

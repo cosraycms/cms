@@ -10,16 +10,18 @@ use function Cosray\escape;
 // draft have their label above when. Below, at full width: by whom and the
 // fields it changed. A quiet button on the first line opens the history
 // dialog at the version, compared with the current state; loading it into
-// the editor happens there. Below, always, the button that opens the whole
-// history in the dialog.
+// the editor happens there. The timeline ends, always, in a row that tells
+// how many entries the history has, with the button that opens all of it
+// in the dialog.
 // Receives: status (the editor's status view).
 
 $status = (array) u($status);
 $versions = (array) ($status['versions'] ?? []);
+$history = is_string($status['history'] ?? null) ? $status['history'] : null;
 ?>
 <section class="cms-status-history" aria-labelledby="editor-history-title">
 	<h3 id="editor-history-title" class="cms-status-summary-heading"><?= escape(__('history:heading')) ?></h3>
-	<?php if ($versions !== []): ?>
+	<?php if ($versions !== [] || $history !== null): ?>
 		<ol class="cms-timeline cms-status-history-list">
 			<?php foreach ($versions as $version): ?>
 				<?php $kind = (string) $version['kind']; ?>
@@ -48,16 +50,23 @@ $versions = (array) ($status['versions'] ?? []);
 					</button>
 				</li>
 			<?php endforeach ?>
+			<?php if ($history !== null): ?>
+				<li class="cms-timeline-item cms-status-history-whole">
+					<span class="cms-history-marker" data-marker="whole" aria-hidden="true"><?= Icon::render('clock-history') ?></span>
+					<span class="cms-status-history-total"><?= escape(__n(
+						'history:total',
+						'history:total-plural',
+						(int) ($status['entries'] ?? 0),
+					)) ?></span>
+					<button
+						type="button"
+						class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-all"
+						data-history-open="<?= escape($history) ?>"
+						data-history-title="<?= escape(__('history:heading')) ?>">
+						<?= escape(__('history:all')) ?>
+					</button>
+				</li>
+			<?php endif ?>
 		</ol>
-	<?php endif ?>
-	<?php if (is_string($status['history'] ?? null)): ?>
-		<button
-			type="button"
-			class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-all"
-			data-history-open="<?= escape($status['history']) ?>"
-			data-history-title="<?= escape(__('history:heading')) ?>">
-			<?= Icon::render('clock-history') ?>
-			<?= escape(__('history:all')) ?>
-		</button>
 	<?php endif ?>
 </section>
