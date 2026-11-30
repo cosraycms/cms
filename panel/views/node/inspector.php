@@ -6,7 +6,9 @@ use Cosray\Panel\NodeStatus;
 use function Cosray\escape;
 
 // The settings rail beside the field pane, in tabs: the node's status, its
-// route paths, and an advanced tab with the handle and the facts. Every
+// route paths, and an advanced tab with the handle and the facts. The status
+// tab is named after the node's type, cut short where the tabs lack the room,
+// and "Status" for a type without a label and in the collapsed strip. Every
 // control sits inside the editor form and submits with the content fields
 // through the same merge patch, the hidden tabs included. The markup arrives
 // with the first tab selected so nothing flashes before the tabs behavior runs.
@@ -52,6 +54,7 @@ if ($routable) {
 
 $tabs['advanced'] = __('editor:tab-advanced');
 $first = array_key_first($tabs);
+$names = $showType && isset($tabs['status']) ? ['status' => $typeLabel] + $tabs : $tabs;
 $icons = ['status' => 'toggles', 'paths' => 'link-45deg', 'advanced' => 'sliders'];
 $show = __('editor:settings-show');
 $hide = __('editor:settings-hide');
@@ -123,7 +126,7 @@ $mark = static fn(string $setting): string => in_array($setting, $changed, true)
 	<div class="cms-inspector-drawer">
 		<div class="cms-inspector-top">
 			<div class="cms-tabs" role="tablist" aria-label="<?= escape(__('editor:settings')) ?>">
-				<?php foreach ($tabs as $key => $label): ?>
+				<?php foreach ($names as $key => $label): ?>
 					<button
 						type="button"
 						class="cms-tabs-tab"
@@ -131,8 +134,9 @@ $mark = static fn(string $setting): string => in_array($setting, $changed, true)
 						id="cms-inspector-tab-<?= $key ?>"
 						aria-controls="cms-inspector-panel-<?= $key ?>"
 						aria-selected="<?= $key === $first ? 'true' : 'false' ?>"
-						tabindex="<?= $key === $first ? '0' : '-1' ?>">
-						<?= escape($label) ?>
+						tabindex="<?= $key === $first ? '0' : '-1' ?>"
+						<?= $label === $tabs[$key] ? '' : 'title="' . escape($label) . '" data-type-tab' ?>>
+						<span class="cms-tabs-label"><?= escape($label) ?></span>
 						<?php if ($changedIn[$key]): ?>
 							<span
 								class="cms-changed-dot"

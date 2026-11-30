@@ -172,6 +172,17 @@
 			border-bottom: 0;
 		}
 
+		/* A type's name gives way to the other tabs and ends in an ellipsis. */
+		& [data-type-tab] {
+			flex: 0 1 auto;
+			min-width: 0;
+
+			& > .cms-tabs-label {
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+		}
+
 		/* Without tabs the heading sets the row's height, so it repeats a
 		   tab's vertical padding. */
 		& > .cms-inspector-heading {
