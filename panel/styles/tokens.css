@@ -417,7 +417,7 @@
 	 */
 	--cms-control-height: 2.25rem;
 	--cms-control-height-sm: 1.75rem;
-	--cms-control-height-xs: 1.375rem;
+	--cms-control-height-xs: 1.25rem;
 	--cms-control-radius: var(--cms-radius-lg);
 	--cms-button-height: var(--cms-control-height);
 	--cms-button-radius: var(--cms-control-radius);
