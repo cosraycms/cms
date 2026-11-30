@@ -7,9 +7,9 @@ use function Cosray\escape;
 
 // The inspector's status tab: the node's marks as in the editor head, top to
 // bottom and joined by a line, each with its name, quiet actions on the
-// name's line (taking the node offline, comparing the draft with the online
-// version or discarding it, which asks only while there are unsaved edits it
-// may take along) and when and by whom below at full width, the notes sites
+// name's line (taking the node offline, discarding the draft, which asks only
+// while there are unsaved edits it may take along, or comparing it with the
+// online version) and when and by whom below at full width, the notes sites
 // and plugins add below the status, the listing switch, and the earlier
 // versions (node/versions).
 // The unsaved mark stays in the markup while there are none, as status.js
@@ -71,16 +71,6 @@ $drafted = $draft && isset($stages['draft']);
 					<span class="cms-status-summary-meta"><?= escape((string) $stages['draft']['text']) ?></span>
 				</p>
 				<span class="cms-status-summary-actions">
-					<?php if (is_string($status['compare'] ?? null)): ?>
-						<button
-							type="button"
-							class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-summary-action"
-							aria-label="<?= escape(__('history:compare-label')) ?>"
-							data-history-open="<?= escape($status['compare']) ?>"
-							data-history-title="<?= escape(__('history:heading')) ?>">
-							<?= escape(__('history:compare')) ?>
-						</button>
-					<?php endif ?>
 					<button
 						type="<?= $mine === 'none' ? 'submit' : 'button' ?>"
 						class="cms-button cms-button-danger cms-button-quiet cms-button-tiny cms-status-summary-action"
@@ -94,6 +84,16 @@ $drafted = $draft && isset($stages['draft']);
 						data-label-now="<?= escape(__('editor:mine-discard')) ?>">
 						<span data-label><?= escape(__($mine === 'none' ? 'editor:mine-discard' : 'status:discard')) ?></span>
 					</button>
+					<?php if (is_string($status['compare'] ?? null)): ?>
+						<button
+							type="button"
+							class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-summary-action"
+							aria-label="<?= escape(__('history:compare-label')) ?>"
+							data-history-open="<?= escape($status['compare']) ?>"
+							data-history-title="<?= escape(__('history:heading')) ?>">
+							<?= escape(__('history:compare')) ?>
+						</button>
+					<?php endif ?>
 				</span>
 				<?= $notes ?>
 			</li>
