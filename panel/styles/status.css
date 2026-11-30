@@ -530,8 +530,10 @@ button.cms-status-dots .cms-status-dots-tooltip {
 		line-height: var(--size);
 	}
 
+	/* Clear of the actions above, which stand a little taller than their line. */
 	& .cms-status-summary-meta {
 		grid-column: 2 / -1;
+		margin-top: var(--cms-space-1);
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
 		line-height: 1rem;
@@ -695,6 +697,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 
 	& .cms-status-history-meta {
 		grid-column: 2 / -1;
+		margin-top: var(--cms-space-1);
 		overflow-wrap: anywhere;
 		color: var(--cms-color-text-muted);
 		font-size: var(--cms-font-size-xs);
