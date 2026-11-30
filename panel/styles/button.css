@@ -102,14 +102,14 @@
 	/* Beside a line of text. A finger gets more than is drawn. */
 	&.cms-button-tiny {
 		--height: var(--cms-control-height-xs);
-		--line-height: 1rem;
+		--line-height: 0.75rem;
 		--cms-icon-size: 0.75rem;
 
 		position: relative;
 		gap: var(--cms-space-1);
-		padding-inline: 0.4375rem;
+		padding-inline: var(--cms-space-1-5);
 		border-radius: var(--cms-radius-md);
-		font-size: var(--cms-font-size-xs);
+		font-size: 0.65rem;
 
 		@media (any-pointer: coarse) {
 			&::after {
