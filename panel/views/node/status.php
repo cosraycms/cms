@@ -6,12 +6,12 @@ use Cosray\Panel\NodeStatus;
 use function Cosray\escape;
 
 // The inspector's status tab: the node's marks as in the editor head, top to
-// bottom and joined by a line, each with its name over when and by whom and
-// a quiet action beside it (taking the node offline, comparing the draft with
-// the online version or discarding it, which asks only while there are
-// unsaved edits it may take along), the notes
-// sites and plugins add below the status, the listing switch, and the
-// earlier versions (node/versions).
+// bottom and joined by a line, each with its name, quiet actions on the
+// name's line (taking the node offline, comparing the draft with the online
+// version or discarding it, which asks only while there are unsaved edits it
+// may take along) and when and by whom below at full width, the notes sites
+// and plugins add below the status, the listing switch, and the earlier
+// versions (node/versions).
 // The unsaved mark stays in the markup while there are none, as status.js
 // shows it between saves. Taking offline and the listing switch belong to
 // the editor's visibility form, outside the editor form, and act at once;
@@ -53,7 +53,7 @@ $drafted = $draft && isset($stages['draft']);
 			</p>
 			<?php if ($published): ?>
 				<button
-					class="cms-status-summary-action"
+					class="cms-button cms-button-danger cms-button-quiet cms-button-tiny cms-status-summary-action"
 					type="submit"
 					form="node-editor-visibility"
 					name="offline"
@@ -74,7 +74,7 @@ $drafted = $draft && isset($stages['draft']);
 					<?php if (is_string($status['compare'] ?? null)): ?>
 						<button
 							type="button"
-							class="cms-status-summary-action cms-status-summary-compare"
+							class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-summary-action"
 							aria-label="<?= escape(__('history:compare-label')) ?>"
 							data-history-open="<?= escape($status['compare']) ?>"
 							data-history-title="<?= escape(__('history:heading')) ?>">
@@ -83,7 +83,7 @@ $drafted = $draft && isset($stages['draft']);
 					<?php endif ?>
 					<button
 						type="<?= $mine === 'none' ? 'submit' : 'button' ?>"
-						class="cms-status-summary-action"
+						class="cms-button cms-button-danger cms-button-quiet cms-button-tiny cms-status-summary-action"
 						form="node-editor-discard"
 						popovertarget="editor-discard-draft"
 						aria-label="<?= escape(__($mine === 'none' ? 'editor:discard-draft' : 'status:discard-draft')) ?>"
@@ -107,7 +107,7 @@ $drafted = $draft && isset($stages['draft']);
 			<?php if ($autosave): ?>
 				<button
 					type="button"
-					class="cms-status-summary-action"
+					class="cms-button cms-button-danger cms-button-quiet cms-button-tiny cms-status-summary-action"
 					popovertarget="editor-discard-mine"
 					aria-label="<?= escape(__('status:discard-mine')) ?>">
 					<?= escape(__('status:discard')) ?>

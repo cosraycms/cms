@@ -7,11 +7,11 @@ use function Cosray\escape;
 // The status tab's history: the node's earlier versions, newest first, as a
 // timeline joined like the status marks above it, each with its marker
 // (node/history-marker); the version visitors last saw and a discarded
-// draft have their label above when. Below when: by whom and the fields it
-// changed. A small button loads the version into the editor
-// (node/load-version); a
-// locked node, or a user who may not change it, lists the versions without
-// it. Below, always, the button that opens the whole history in a dialog.
+// draft have their label above when. Below, at full width: by whom and the
+// fields it changed. A quiet button on the first line loads the version into
+// the editor (node/load-version); a locked node, or a user who may not change
+// it, lists the versions without it. Below, always, the button that opens the
+// whole history in a dialog.
 // Receives: status (the editor's status view).
 
 $status = (array) u($status);
@@ -46,7 +46,7 @@ $asks = ($status['mine'] ?? 'none') !== 'none';
 							'date' => (string) $version['date'],
 							'question' => 'editor-history-load-' . (int) $version['revision'],
 							'asks' => $asks,
-							'class' => 'cms-button cms-button-secondary cms-button-small cms-status-history-load',
+							'class' => 'cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-load',
 							'label' => __('history:load'),
 						]) ?>
 					<?php endif ?>
@@ -57,7 +57,7 @@ $asks = ($status['mine'] ?? 'none') !== 'none';
 	<?php if (is_string($status['history'] ?? null)): ?>
 		<button
 			type="button"
-			class="cms-button cms-button-secondary cms-button-small cms-status-history-all"
+			class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-all"
 			data-history-open="<?= escape($status['history']) ?>"
 			data-history-title="<?= escape(__('history:heading')) ?>">
 			<?= Icon::render('clock-history') ?>
