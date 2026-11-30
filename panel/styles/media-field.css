@@ -674,7 +674,7 @@
 	}
 
 	& .cms-gallery-plate {
-		font-size: 0.625rem;
+		font-size: var(--cms-font-size-2xs);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--cms-color-text-subtle);

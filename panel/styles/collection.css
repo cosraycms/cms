@@ -435,7 +435,7 @@
 		border-bottom: 1px solid var(--cms-color-border);
 		background: var(--cms-list-header-bg);
 		color: var(--cms-color-text-subtle);
-		font-size: 0.625rem;
+		font-size: var(--cms-font-size-2xs);
 		font-weight: 500;
 		letter-spacing: 0.09em;
 		text-align: left;

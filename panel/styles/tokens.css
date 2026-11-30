@@ -28,6 +28,7 @@
 	/**
 	 * Primitives — type scale
 	 */
+	--cms-font-size-2xs: 0.625rem;
 	--cms-font-size-xs: 0.75rem;
 	--cms-font-size-sm: 0.875rem;
 	--cms-font-size-base: 1rem;
