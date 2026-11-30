@@ -117,7 +117,7 @@
 	border-radius: var(--cms-radius-full);
 	background: color-mix(in oklab, var(--cms-color-stage-orange), var(--cms-color-black) 12%);
 	color: var(--cms-color-white);
-	font-size: var(--cms-font-size-xs);
+	font-size: var(--cms-font-size-2xs);
 	font-weight: 500;
 	line-height: 1.3;
 	white-space: nowrap;
