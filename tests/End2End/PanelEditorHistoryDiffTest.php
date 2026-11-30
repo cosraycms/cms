@@ -146,7 +146,7 @@ final class PanelEditorHistoryDiffTest extends End2EndTestCase
 	{
 		$this->page('diff-status', 'Live', published: true);
 		$this->version('diff-status', $this->content(title: 'Live'));
-		$compare = '//*[@id="editor-status-panel"]//button[@data-history-open][normalize-space()="Compare"]';
+		$compare = '//*[@id="editor-status-panel"]//button[@aria-label="Compare the draft with the online version"]';
 
 		$this->assertHtmlNodeMissing($compare, $this->editor('diff-status'));
 
@@ -156,8 +156,7 @@ final class PanelEditorHistoryDiffTest extends End2EndTestCase
 		]));
 
 		$this->assertHtmlNodeExists(
-			$compare
-				. '[contains(@data-history-open, "against=online")][@aria-label="Compare the draft with the online version"]',
+			$compare . '[contains(@data-history-open, "against=online")]',
 			$this->editor('diff-status'),
 		);
 	}

@@ -1,7 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 import { head, mine, openNode, publish } from './support';
 
+const COMPARE = /^Compare the version of .+ with the current state$/;
 const LOAD = /^Load the version of .+ into the editor$/;
+
+/** The detail of the version the history dialog opened at. */
+function detail(page: Page) {
+	return page.getByRole('dialog', { name: 'History' }).getByRole('tabpanel');
+}
 
 async function edit(page: Page, title: string): Promise<void> {
 	const autosaved = page.waitForResponse(
@@ -20,7 +26,9 @@ function reloaded(page: Page): Promise<unknown> {
 	);
 }
 
-test('a loaded version shows as unsaved changes until it is published', async ({ page }) => {
+test('a version compared from the status tab loads as unsaved changes until it is published', async ({
+	page,
+}) => {
 	await openNode(page, 'loaded');
 	const history = page.locator('#editor-status-panel').getByRole('region', { name: 'History' });
 
@@ -28,8 +36,18 @@ test('a loaded version shows as unsaved changes until it is published', async ({
 	await publish(page);
 	await expect(history.getByRole('listitem')).toHaveCount(1);
 
+	await history.getByRole('button', { name: COMPARE }).click();
+	await expect(
+		detail(page)
+			.getByRole('group', { name: 'Compared with' })
+			.getByRole('button', { name: 'Current state' }),
+	).toHaveAttribute('aria-pressed', 'true');
+	const title = detail(page).locator('section', { hasText: 'Title' });
+	await expect(title.locator('del')).toContainText('Rewritten');
+	await expect(title.locator('ins')).toContainText('Loaded');
+
 	const opened = reloaded(page);
-	await history.getByRole('button', { name: LOAD }).click();
+	await detail(page).getByRole('button', { name: LOAD }).click();
 	await opened;
 
 	await expect(page.locator('#cms-toasts')).toContainText(/Version of .+ loaded – not saved yet/);
@@ -56,7 +74,8 @@ test('loading asks first while there are unsaved changes', async ({ page }) => {
 	await publish(page);
 	await edit(page, 'Unsaved');
 
-	const load = history.getByRole('button', { name: LOAD });
+	await history.getByRole('button', { name: COMPARE }).click();
+	const load = detail(page).getByRole('button', { name: LOAD });
 	await load.click();
 	const question = page.getByRole('dialog', { name: 'Replace unsaved changes?' });
 	await expect(question).toContainText('takes their place');

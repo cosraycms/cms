@@ -154,7 +154,7 @@ $theme = in_array($theme, ['light', 'dark'], true) ? $theme : '';
 					<button type="button" class="cms-button cms-button-secondary cms-button-small" disabled>Use</button>
 				</div>
 				<div class="cms-styleguide-sample" data-sample="button:quiet">
-					<button type="button" class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny">Load</button>
+					<button type="button" class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny">Compare</button>
 					<button type="button" class="cms-button cms-button-danger cms-button-quiet cms-button-tiny">Discard</button>
 					<button type="button" class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny"><?= \Cosray\Panel\Icon::render(
 						'clock-history',

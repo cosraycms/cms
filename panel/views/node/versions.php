@@ -8,16 +8,14 @@ use function Cosray\escape;
 // timeline joined like the status marks above it, each with its marker
 // (node/history-marker); the version visitors last saw and a discarded
 // draft have their label above when. Below, at full width: by whom and the
-// fields it changed. A quiet button on the first line loads the version into
-// the editor (node/load-version); a locked node, or a user who may not change
-// it, lists the versions without it. Below, always, the button that opens the
-// whole history in a dialog.
+// fields it changed. A quiet button on the first line opens the history
+// dialog at the version, compared with the current state; loading it into
+// the editor happens there. Below, always, the button that opens the whole
+// history in the dialog.
 // Receives: status (the editor's status view).
 
 $status = (array) u($status);
 $versions = (array) ($status['versions'] ?? []);
-$actions = (bool) ($status['loads'] ?? false);
-$asks = ($status['mine'] ?? 'none') !== 'none';
 ?>
 <section class="cms-status-history" aria-labelledby="editor-history-title">
 	<h3 id="editor-history-title" class="cms-status-summary-heading"><?= escape(__('history:heading')) ?></h3>
@@ -40,16 +38,14 @@ $asks = ($status['mine'] ?? 'none') !== 'none';
 							static fn(mixed $part): bool => is_string($part) && $part !== '',
 						))) ?></span>
 					</p>
-					<?php if ($actions): ?>
-						<?php $this->include('node/load-version', [
-							'url' => (string) $version['load'],
-							'date' => (string) $version['date'],
-							'question' => 'editor-history-load-' . (int) $version['revision'],
-							'asks' => $asks,
-							'class' => 'cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-load',
-							'label' => __('history:load'),
-						]) ?>
-					<?php endif ?>
+					<button
+						type="button"
+						class="cms-button cms-button-secondary cms-button-quiet cms-button-tiny cms-status-history-compare"
+						aria-label="<?= escape(__('history:compare-version-label', ['date' => (string) $version['date']])) ?>"
+						data-history-open="<?= escape((string) $version['compare']) ?>"
+						data-history-title="<?= escape(__('history:heading')) ?>">
+						<?= escape(__('history:compare')) ?>
+					</button>
 				</li>
 			<?php endforeach ?>
 		</ol>

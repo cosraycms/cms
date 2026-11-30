@@ -53,7 +53,10 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 		$this->assertHtmlNodeExists(self::ROWS . '[2][contains(., "Created")]', $editor);
 		$this->assertHtmlNodeCount(
 			2,
-			self::ROWS . '//button[starts-with(@aria-label, "Load the version of ")][contains(., "Load")]',
+			self::ROWS
+				. '//button[starts-with(@aria-label, "Compare the version of ")]'
+				. '[starts-with(@data-history-open, "/panel/node/history-list/history?revision=")]'
+				. '[contains(@data-history-open, "against=current")]',
 			$editor,
 		);
 		$this->assertHtmlNodeCount(
@@ -164,8 +167,10 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 		);
 		// With unsaved edits, loading asks first.
 		$this->assertHtmlNodeExists(
-			self::ROWS . '//button[@data-history-load][@type="button"][@popovertarget]',
-			$editor,
+			'//button[@data-history-load][@type="button"][@popovertarget]',
+			(string) $this->makeRequest('GET', '/panel/node/history-load/history', [
+				'headers' => ['HX-Request' => 'true'],
+			])->getBody(),
 		);
 
 		$this->makeRequest('POST', '/panel/node/history-load/autosave/discard', ['headers' => [
@@ -221,8 +226,7 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 		$editor = $this->editor('history-locked');
 		$response = $this->load('history-locked', $this->revisions('history-locked')[0]);
 
-		$this->assertHtmlNodeCount(1, self::ROWS, $editor);
-		$this->assertHtmlNodeMissing('//button[@data-history-load]', $editor);
+		$this->assertHtmlNodeCount(1, self::ROWS . '//button[@data-history-open]', $editor);
 		$this->assertSame(409, $response->getStatusCode());
 		$this->assertSame(0, $this->rows('edits', 'history-locked'));
 	}
@@ -237,9 +241,11 @@ final class PanelEditorHistoryTest extends End2EndTestCase
 
 		$this->assertSame(403, $response->getStatusCode());
 		$this->assertSame(0, $this->rows('edits', 'history-forbidden'));
-		$editor = $this->editor('history-forbidden');
-		$this->assertHtmlNodeCount(1, self::ROWS, $editor);
-		$this->assertHtmlNodeMissing('//button[@data-history-load]', $editor);
+		$this->assertHtmlNodeCount(
+			1,
+			self::ROWS . '//button[@data-history-open]',
+			$this->editor('history-forbidden'),
+		);
 	}
 
 	private function load(string $uid, int $revision): ResponseInterface

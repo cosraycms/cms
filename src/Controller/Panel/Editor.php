@@ -923,7 +923,6 @@ final class Editor extends Panel
 					'published' => $published,
 					'hidden' => (bool) ($data['hidden'] ?? false),
 				],
-			'loads' => $this->loads($context, $data),
 			'versions' => $this->versions($cms, $data),
 			'history' => $this->origin()['links']->history((string) ($data['uid'] ?? '')),
 			// The draft against the version online, which only a published node holds beside it.
@@ -1001,8 +1000,8 @@ final class Editor extends Panel
 	}
 
 	/**
-	 * The earlier versions the status tab lists, each with where loading it
-	 * posts.
+	 * The earlier versions the status tab lists, each with the address of the
+	 * history at it, compared with the current state.
 	 *
 	 * @param array<string, mixed> $data the serialized working state
 	 * @return list<array<string, mixed>>
@@ -1024,7 +1023,10 @@ final class Editor extends Panel
 		$links = $this->origin()['links'];
 
 		return array_map(
-			static fn(array $row): array => [...$row, 'load' => $links->loadVersion($uid, $row['revision'])],
+			static fn(array $row): array => [
+				...$row,
+				'compare' => $links->history($uid, revision: $row['revision'], against: 'current'),
+			],
 			$rows,
 		);
 	}

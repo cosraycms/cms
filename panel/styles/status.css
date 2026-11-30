@@ -705,7 +705,7 @@ button.cms-status-dots .cms-status-dots-tooltip {
 	}
 
 	/* On the first line and no taller than it. */
-	& .cms-status-history-load {
+	& .cms-status-history-compare {
 		grid-area: 1 / 3;
 		margin-block: calc((var(--size) - var(--cms-control-height-xs)) / 2);
 	}
