@@ -72,6 +72,8 @@ public Option $size;
 
 A list such as `['small', 'large']` uses each value as its label. Keys count as values only when the array is not a list, so keyed numeric values must not start at `0` in sequence; give those as `['value' => '0', 'label' => 'None']` entries instead.
 
+A template prints the stored value, `large`; `$node->size->label()` returns its label, translated, `Large`, or the value itself where the field no longer gives it one. A [text column](content.md#columns-and-panel-ordering) over an option field shows the label.
+
 ### Color fields
 
 `Cosray\Field\Color` holds an untranslated hex color. Writes accept three or six hex digits, with or without `#`, and store them as lowercase `#rrggbb`; alpha, color names and other CSS notations fail validation. Reading returns an empty string unless the stored text is such a color, so a template can place the value in a `style` attribute or custom property:

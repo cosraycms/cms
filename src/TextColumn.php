@@ -10,6 +10,7 @@ use Cosray\Exception\RuntimeException;
 use Cosray\Finder\SortField;
 use Cosray\Node\Factory;
 use Cosray\Node\Wrapper;
+use Cosray\Value\Option;
 use Cosray\Value\Value;
 use Override;
 
@@ -161,7 +162,11 @@ class TextColumn extends Column
 	/** The cell value of a content field. */
 	protected function fieldValue(Value $value): mixed
 	{
-		return $value->isset() ? (string) $value : null;
+		if (!$value->isset()) {
+			return null;
+		}
+
+		return $value instanceof Option ? $value->label() : (string) $value;
 	}
 
 	private function value(Wrapper $node, string $field): mixed
