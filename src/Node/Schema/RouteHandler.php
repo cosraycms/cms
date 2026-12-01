@@ -17,6 +17,7 @@ class RouteHandler extends Handler
 		return [
 			'route' => $meta->value,
 			'routable' => true,
+			'sitemap' => $meta->sitemap,
 		];
 	}
 }

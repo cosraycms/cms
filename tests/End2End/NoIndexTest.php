@@ -35,9 +35,9 @@ final class NoIndexTest extends End2EndTestCase
 		$this->assertSame('noindex, nofollow', $page->getHeaderLine('X-Robots-Tag'));
 	}
 
-	public function testRobotsAreLeftAloneByDefault(): void
+	public function testRobotsAreWelcomeByDefault(): void
 	{
-		$this->assertSame(404, $this->makeRequest('GET', '/robots.txt')->getStatusCode());
+		$this->assertSame("User-agent: *\nDisallow:\n", (string) $this->makeRequest('GET', '/robots.txt')->getBody());
 		$this->assertFalse($this->makeRequest('GET', '/')->hasHeader('X-Robots-Tag'));
 	}
 

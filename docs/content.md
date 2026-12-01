@@ -150,7 +150,7 @@ The lower-level `Node\Store::create()` accepts the same optional `creator`, `cre
 
 ## Route templates
 
-`#[Route('/articles/{title}')]` applies to all locales; a locale map such as `#[Route(['en' => '/articles/{title}', 'de' => '/artikel/{title}'])` generates only the listed locales.
+`#[Route('/articles/{title}')]` applies to all locales; a locale map such as `#[Route(['en' => '/articles/{title}', 'de' => '/artikel/{title}'])` generates only the listed locales. `sitemap: false` keeps a type's nodes out of the [sitemap](application.md#search-engines) while they stay reachable at their paths.
 
 | Placeholder | Resolves to |
 | --- | --- |

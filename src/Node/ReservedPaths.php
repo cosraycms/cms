@@ -42,6 +42,8 @@ final readonly class ReservedPaths
 			$config->path->assets,
 			$config->path->cache,
 			'/preview',
+			'/robots.txt',
+			'/sitemap.xml',
 		])));
 	}
 

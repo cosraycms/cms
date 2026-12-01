@@ -126,6 +126,7 @@ class Registry
 		);
 		$this->default('route', static fn(string $nodeClass, array $properties): string => '');
 		$this->default('routable', static fn(string $nodeClass, array $properties): bool => false);
+		$this->default('sitemap', static fn(string $nodeClass, array $properties): bool => false);
 		$this->default(
 			'renderable',
 			static fn(string $nodeClass, array $properties): bool => $properties['routable'] ?? false,

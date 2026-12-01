@@ -14,6 +14,7 @@ use Closure;
 use Cosray\Controller\Media;
 use Cosray\Controller\Node;
 use Cosray\Controller\Panel;
+use Cosray\Controller\Sitemap;
 use Cosray\Middleware\InitRequest;
 use Cosray\Middleware\NoIndex;
 use Cosray\Middleware\PanelAuth;
@@ -69,6 +70,9 @@ class Routes
 			[Node::class, 'preview'],
 			'cms.preview',
 		)->middleware(new NoIndex($this->factory), $this->session);
+
+		$app->get('/sitemap.xml', [Sitemap::class, 'sitemap'], 'cms.sitemap');
+		$app->get('/robots.txt', [Sitemap::class, 'robots'], 'cms.robots');
 
 		// Rendition fallback: the web server serves existing cache files
 		// natively; only misses reach PHP and get generated once.

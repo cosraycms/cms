@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cosray\Tests\End2End;
+
+use Cosray\Bootstrap;
+use Cosray\Cms;
+use Cosray\Config;
+use Cosray\Console\Runtime;
+use Cosray\Node\Writer;
+use Cosray\Tests\End2EndTestCase;
+use Cosray\Tests\Fixtures\Node\TestPage;
+use Cosray\Tests\Fixtures\Node\TestPrivatePage;
+use Cosray\Tests\Fixtures\Node\TestUnlistedPage;
+use SimpleXMLElement;
+
+/**
+ * @internal
+ *
+ * @coversNothing
+ */
+final class SitemapTest extends End2EndTestCase
+{
+	protected function setUp(): void
+	{
+		parent::setUp();
+
+		$this->app = $this->createApp(['app.url' => 'https://example.org/']);
+		$writer = new Runtime($this->app->container())->get(Writer::class);
+		$page = static fn(string $class, string $uid) => $writer
+			->prepare($class, ['title' => $class === TestPage::class ? ['en' => $uid] : $uid])
+			->uid($uid);
+
+		$writer->create($page(TestPage::class, 'listed')->published()->path('en', '/listed')->path('de', '/gelistet'));
+		$writer->create($page(TestPage::class, 'same-path')->published()->path('en', '/same')->path('de', '/same'));
+		$writer->create($page(TestPage::class, 'offline')->path('en', '/offline'));
+		$writer->create($page(TestPage::class, 'hidden')->published()->hidden()->path('en', '/hidden'));
+		$writer->create($page(TestPrivatePage::class, 'private')->published()->path('en', '/private'));
+		$writer->create($page(TestUnlistedPage::class, 'unlisted')->published()->path('en', '/unlisted'));
+	}
+
+	public function testListsThePublicPathsOfPublishedVisibleNodes(): void
+	{
+		$response = $this->makeRequest('GET', '/sitemap.xml');
+
+		$this->assertResponseOk($response);
+		$this->assertStringStartsWith('application/xml', $response->getHeaderLine('Content-Type'));
+
+		$urls = new SimpleXMLElement((string) $response->getBody())->url;
+		$locations = [];
+
+		foreach ($urls as $url) {
+			$locations[] = (string) $url->loc;
+			$this->assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_W3C, (string) $url->lastmod));
+		}
+
+		$this->assertContains('https://example.org/listed', $locations);
+		$this->assertContains('https://example.org/gelistet', $locations);
+		$this->assertSame(1, array_count_values($locations)['https://example.org/same']);
+
+		foreach (['/offline', '/hidden', '/private', '/unlisted'] as $path) {
+			$this->assertNotContains('https://example.org' . $path, $locations);
+		}
+
+		$this->assertNotNull(new Runtime($this->app->container())->get(Cms::class)->node->byPath('/unlisted'));
+	}
+
+	public function testRobotsTxtNamesTheSitemap(): void
+	{
+		$response = $this->makeRequest('GET', '/robots.txt');
+
+		$this->assertResponseOk($response);
+		$this->assertStringStartsWith('text/plain', $response->getHeaderLine('Content-Type'));
+		$this->assertSame(
+			"User-agent: *\nDisallow:\n\nSitemap: https://example.org/sitemap.xml\n",
+			(string) $response->getBody(),
+		);
+	}
+
+	public function testWithoutAppUrlThereIsNoSitemap(): void
+	{
+		$this->app = $this->createApp();
+
+		$this->assertSame(404, $this->makeRequest('GET', '/sitemap.xml')->getStatusCode());
+		$this->assertSame("User-agent: *\nDisallow:\n", (string) $this->makeRequest('GET', '/robots.txt')->getBody());
+	}
+
+	public function testASiteThatDisallowsRobotsOffersNoSitemap(): void
+	{
+		$this->app = $this->createApp(['app.url' => 'https://example.org', 'app.disallow_robots' => true]);
+
+		$this->assertSame(404, $this->makeRequest('GET', '/sitemap.xml')->getStatusCode());
+		$this->assertSame("User-agent: *\nDisallow: /\n", (string) $this->makeRequest('GET', '/robots.txt')->getBody());
+	}
+
+	protected function createBootstrap(Config $config): Bootstrap
+	{
+		$bootstrap = parent::createBootstrap($config);
+		$bootstrap->node(TestPrivatePage::class);
+		$bootstrap->node(TestUnlistedPage::class);
+
+		return $bootstrap;
+	}
+}

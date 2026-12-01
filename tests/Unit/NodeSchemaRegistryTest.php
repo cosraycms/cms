@@ -193,6 +193,7 @@ final class NodeSchemaRegistryTest extends TestCase
 			[
 				'route' => '/article/{uid}',
 				'routable' => true,
+				'sitemap' => true,
 			],
 			$result,
 		);
