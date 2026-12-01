@@ -31,9 +31,7 @@ final readonly class Sitemap
 			return $file;
 		}
 
-		$base = $this->base($context);
-
-		if ($base === null || $context->config->app->disallowRobots) {
+		if ($entries->url() === null || $context->config->app->disallowRobots) {
 			throw new HttpNotFound($context->httpRequest());
 		}
 
@@ -45,7 +43,7 @@ final readonly class Sitemap
 
 		foreach ($entries->entries() as $entry) {
 			$xml->startElement('url');
-			$xml->writeElement('loc', $base . $entry['path']);
+			$xml->writeElement('loc', $entry['url']);
 			$xml->writeElement('lastmod', $entry['changed']->format(DateTimeInterface::W3C));
 			$xml->endElement();
 		}
@@ -58,7 +56,7 @@ final readonly class Sitemap
 			->body($xml->outputMemory());
 	}
 
-	public function robots(Context $context): Response
+	public function robots(Context $context, Entries $entries): Response
 	{
 		$file = $this->publicFile($context, 'robots.txt');
 
@@ -66,28 +64,16 @@ final readonly class Sitemap
 			return $file;
 		}
 
-		$base = $this->base($context);
+		$sitemap = $entries->url();
 		$robots = "User-agent: *\nDisallow:\n";
 
-		if ($base !== null) {
-			$robots .= "\nSitemap: {$base}/sitemap.xml\n";
+		if ($sitemap !== null) {
+			$robots .= "\nSitemap: {$sitemap}\n";
 		}
 
 		return Response::create($this->factory)
 			->header('Content-Type', 'text/plain; charset=utf-8')
 			->body($robots);
-	}
-
-	/** The absolute URL paths start from; `app.url` alone, never a request's host. */
-	private function base(Context $context): ?string
-	{
-		$url = $context->config->app->url;
-
-		if ($url === null || $url === '') {
-			return null;
-		}
-
-		return rtrim($url, '/') . rtrim($context->config->app->urlPrefix, '/');
 	}
 
 	private function publicFile(Context $context, string $name): ?Response

@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\End2End;
 
+use Celema\Core\Plugin as CorePlugin;
 use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Config;
 use Cosray\Console\Runtime;
+use Cosray\Locales;
 use Cosray\Node\Writer;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Node\TestPage;
 use Cosray\Tests\Fixtures\Node\TestPrivatePage;
 use Cosray\Tests\Fixtures\Node\TestUnlistedPage;
+use Override;
 use SimpleXMLElement;
 
 /**
@@ -22,6 +25,9 @@ use SimpleXMLElement;
  */
 final class SitemapTest extends End2EndTestCase
 {
+	/** @var array<string, list<string>> */
+	private array $domains = [];
+
 	protected function setUp(): void
 	{
 		parent::setUp();
@@ -66,6 +72,22 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertNotNull(new Runtime($this->app->container())->get(Cms::class)->node->byPath('/unlisted'));
 	}
 
+	public function testALocaleWithDomainsOfItsOwnIsListedOnItsFirstDomain(): void
+	{
+		$this->domains = ['en' => ['example.org'], 'de' => ['example.de', 'www.example.de']];
+		$this->app = $this->createApp(['app.url' => 'https://example.org']);
+
+		$locations = [];
+
+		foreach (new SimpleXMLElement((string) $this->makeRequest('GET', '/sitemap.xml')->getBody())->url as $url) {
+			$locations[] = (string) $url->loc;
+		}
+
+		$this->assertContains('https://example.org/listed', $locations);
+		$this->assertContains('https://example.de/gelistet', $locations);
+		$this->assertNotContains('https://example.org/gelistet', $locations);
+	}
+
 	public function testRobotsTxtNamesTheSitemap(): void
 	{
 		$response = $this->makeRequest('GET', '/robots.txt');
@@ -92,6 +114,22 @@ final class SitemapTest extends End2EndTestCase
 
 		$this->assertSame(404, $this->makeRequest('GET', '/sitemap.xml')->getStatusCode());
 		$this->assertSame("User-agent: *\nDisallow: /\n", (string) $this->makeRequest('GET', '/robots.txt')->getBody());
+	}
+
+	#[Override]
+	protected function createLocales(): CorePlugin
+	{
+		$locales = new Locales();
+		$locales->add('en', title: 'English', pgDict: 'english', domains: $this->domains['en'] ?? null);
+		$locales->add(
+			'de',
+			title: 'Deutsch',
+			fallback: 'en',
+			pgDict: 'german',
+			domains: $this->domains['de'] ?? null,
+		);
+
+		return $locales;
 	}
 
 	protected function createBootstrap(Config $config): Bootstrap
