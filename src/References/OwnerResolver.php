@@ -16,14 +16,18 @@ use Override;
  */
 final class OwnerResolver implements Resolver
 {
+	/** @param bool $absolute whether asset URLs start with the owner's origin */
 	public function __construct(
 		private readonly Owner $owner,
+		private readonly bool $absolute = false,
 	) {}
 
 	#[Override]
 	public function asset(string $uid): ?Asset
 	{
-		return $uid === '' ? null : $this->owner->assets()->get($uid);
+		$asset = $uid === '' ? null : $this->owner->assets()->get($uid);
+
+		return $this->absolute ? $asset?->at($this->owner->origin()) : $asset;
 	}
 
 	#[Override]

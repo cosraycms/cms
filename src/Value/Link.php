@@ -38,9 +38,7 @@ class Link extends Value
 	 */
 	public function attributes(): ?array
 	{
-		$stored = $this->raw();
-
-		return $stored === null ? null : LinkTarget::attributes($stored, new OwnerResolver($this->owner));
+		return $this->resolved(new OwnerResolver($this->owner));
 	}
 
 	/**
@@ -90,7 +88,7 @@ class Link extends Value
 	public function json(): ?array
 	{
 		/** @var ?array{href: string, target?: string, rel?: string} */
-		return $this->attributes();
+		return $this->resolved(new OwnerResolver($this->owner, absolute: true));
 	}
 
 	/**
@@ -115,5 +113,13 @@ class Link extends Value
 
 		/** @var array<string, string> $stored */
 		return array_intersect_key($stored, array_flip(['href', 'node', 'asset'])) === [] ? null : $stored;
+	}
+
+	/** @return ?array<string, string> */
+	private function resolved(OwnerResolver $resolver): ?array
+	{
+		$stored = $this->raw();
+
+		return $stored === null ? null : LinkTarget::attributes($stored, $resolver);
 	}
 }

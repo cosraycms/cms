@@ -101,7 +101,7 @@ class File extends Value
 
 		return [
 			'uid' => $asset->uid,
-			'url' => $this->publicPath(),
+			'url' => $this->owner->origin() . $this->publicPath(),
 			'filename' => $asset->filename,
 			'mime' => $asset->mime,
 			'bytes' => $asset->bytes,

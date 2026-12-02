@@ -771,7 +771,7 @@ final class PrimitiveValueTest extends TestCase
 
 		$this->assertStringContainsString('/cms/cache/po/posterimage01/still-preview~', $value->poster());
 		$this->assertStringContainsString(' poster="/cms/cache/po/posterimage01/still-preview~', (string) $value);
-		$this->assertSame($value->poster(), $value->json()['poster']);
+		$this->assertSame('http://www.example.com' . $value->poster(), $value->json()['poster']);
 	}
 
 	public function testAPosterThatIsGoneLeavesThePlayer(): void
@@ -1438,6 +1438,46 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertSame(['html' => '<p>Hello</p>'], $field->value()->json());
 	}
 
+	public function testRichTextJsonCarriesAbsoluteAssetUrls(): void
+	{
+		$context = $this->createContext();
+		$this->seedAsset($context, 'bodyimg123456', 'body.svg', mime: 'image/svg+xml');
+		$this->seedAsset($context, 'bodypdf123456', 'body.pdf', mime: 'application/pdf');
+		$value = new TestRichText('body', $this->createOwner($context), new ValueContext('body', [
+			'format' => 'cosray-richtext',
+			'version' => 1,
+			'value' => [
+				'zxx' => [
+					'type' => 'doc',
+					'content' => [
+						['type' => 'image', 'attrs' => ['uid' => 'bodyimg123456']],
+						[
+							'type' => 'paragraph',
+							'content' => [
+								[
+									'type' => 'text',
+									'text' => 'Download',
+									'marks' => [['type' => 'link', 'attrs' => ['asset' => 'bodypdf123456']]],
+								],
+								[
+									'type' => 'text',
+									'text' => 'About',
+									'marks' => [['type' => 'link', 'attrs' => ['href' => '/about']]],
+								],
+							],
+						],
+					],
+				],
+			],
+		]))->value();
+
+		$html = $value->json()['html'];
+		$this->assertStringContainsString('src="http://www.example.com/cms/assets/bo/bodyimg123456/body.svg"', $html);
+		$this->assertStringContainsString('href="http://www.example.com/cms/assets/bo/bodypdf123456/body.pdf"', $html);
+		$this->assertStringContainsString('href="/about"', $html);
+		$this->assertStringContainsString('src="/cms/assets/bo/bodyimg123456/body.svg"', $value->raw());
+	}
+
 	public function testCodeJsonCarriesItsSyntax(): void
 	{
 		$context = $this->createContext();
@@ -1472,15 +1512,15 @@ final class PrimitiveValueTest extends TestCase
 		$json = $field->value()->json();
 
 		$this->assertSame('heroimg123456', $json['uid']);
-		$this->assertSame('/cms/assets/he/heroimg123456/hero.jpg', $json['url']);
+		$this->assertSame('http://www.example.com/cms/assets/he/heroimg123456/hero.jpg', $json['url']);
 		$this->assertSame('A hero', $json['alt']);
 		$this->assertSame(['x' => 0.25, 'y' => 0.75], $json['focal']);
 		$this->assertSame(
-			'/cms/cache/he/heroimg123456/hero-thumb.jpg',
+			'http://www.example.com/cms/cache/he/heroimg123456/hero-thumb.jpg',
 			self::withoutFingerprints($json['sizes']['thumb']),
 		);
 		$this->assertSame(
-			'/cms/cache/he/heroimg123456/hero-block-lg.jpg',
+			'http://www.example.com/cms/cache/he/heroimg123456/hero-block-lg.jpg',
 			self::withoutFingerprints($json['sizes']['block-lg']),
 		);
 	}
@@ -1495,7 +1535,7 @@ final class PrimitiveValueTest extends TestCase
 		$field->limit(1);
 
 		$this->assertSame(
-			['/cms/assets/he/herosvg123456/logo.svg'],
+			['http://www.example.com/cms/assets/he/herosvg123456/logo.svg'],
 			array_values(array_unique(
 				$field->value()->json()['sizes'],
 			)),

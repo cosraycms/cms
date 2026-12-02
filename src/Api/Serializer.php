@@ -81,6 +81,7 @@ final class Serializer
 	 */
 	public function asset(Asset $asset): array
 	{
+		$asset = $asset->at($this->context->origin());
 		$sizes = [];
 
 		foreach ($this->context->config->media->sizes->names() as $name) {

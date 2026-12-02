@@ -172,6 +172,23 @@ final class ApiDeliveryTest extends End2EndTestCase
 		$this->problem($this->makeRequest('GET', '/api/menus/nope'), 404);
 	}
 
+	public function testFileUrlsAreAbsolute(): void
+	{
+		$this->authenticateAs('editor');
+		$uid = $this->json($this->upload(), 201)['uid'];
+		$menus = new Menus($this->db());
+		$menus->create('files', ['en' => 'Files']);
+		$menus->add('files', ['type' => 'asset', 'asset' => $uid, 'image' => $uid, 'title' => ['en' => 'File']]);
+
+		$asset = $this->json($this->makeRequest('GET', "https://cms.example/api/assets/{$uid}"));
+		$this->assertStringStartsWith("https://cms.example/assets/{$uid[0]}{$uid[1]}/{$uid}/", $asset['url']);
+		$this->assertStringStartsWith('https://cms.example/cache/', $asset['sizes']['thumb']);
+
+		$item = $this->json($this->makeRequest('GET', 'https://cms.example/api/menus/files'))['items'][0];
+		$this->assertSame($asset['url'], $item['href']);
+		$this->assertSame($asset['url'], $item['image']);
+	}
+
 	public function testAssetsUploadListAndRead(): void
 	{
 		$this->problem($this->upload(), 403);

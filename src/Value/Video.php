@@ -61,6 +61,12 @@ class Video extends File
 	{
 		$file = parent::json();
 
-		return $file === null ? null : [...$file, 'poster' => $this->poster() ?: null];
+		if ($file === null) {
+			return null;
+		}
+
+		$poster = $this->poster();
+
+		return [...$file, 'poster' => $poster === '' ? null : $this->owner->origin() . $poster];
 	}
 }

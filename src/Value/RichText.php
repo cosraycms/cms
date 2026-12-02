@@ -44,24 +44,14 @@ class RichText extends Text
 	#[Override]
 	public function raw(): string
 	{
-		if (isset($this->value)) {
-			return $this->value;
-		}
-
-		$doc = $this->doc();
-
-		if ($doc === null) {
-			return $this->value = '';
-		}
-
-		return $this->value = new Renderer(new OwnerResolver($this->owner))->render($doc);
+		return $this->value ??= $this->rendered();
 	}
 
 	/** @return array{html: string} */
 	#[Override]
 	public function json(): array
 	{
-		return ['html' => $this->raw()];
+		return ['html' => $this->rendered(absolute: true)];
 	}
 
 	public function excerpt(
@@ -69,5 +59,21 @@ class RichText extends Text
 		string $allowedTags = '',
 	): Markup {
 		return new Markup(HtmlUtil::excerpt($this->raw(), $words, $allowedTags));
+	}
+
+	/** @param array<string, mixed> $doc */
+	protected function render(Renderer $renderer, array $doc): string
+	{
+		return $renderer->render($doc);
+	}
+
+	/** @param bool $absolute whether asset URLs start with the origin */
+	private function rendered(bool $absolute = false): string
+	{
+		$doc = $this->doc();
+
+		return $doc === null
+			? ''
+			: $this->render(new Renderer(new OwnerResolver($this->owner, $absolute)), $doc);
 	}
 }

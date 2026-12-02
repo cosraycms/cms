@@ -45,6 +45,7 @@ final class LinkFieldTest extends TestCase
 		$link = $this->value(['zxx' => ['asset' => self::UID]]);
 
 		$this->assertSame('/assets/do/' . self::UID . '/plan.pdf', $link->url());
+		$this->assertSame('http://www.example.com' . $link->url(), $link->json()['href']);
 		$this->assertSame('plan.pdf', $link->asset()?->filename);
 		$this->assertNull($link->node());
 	}

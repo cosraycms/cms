@@ -182,7 +182,7 @@ class Image extends File
 		$sizes = [];
 
 		foreach ($this->owner->config()->media->sizes->names() as $name) {
-			$sizes[$name] = $this->size($name)->publicPath();
+			$sizes[$name] = $this->owner->origin() . $this->size($name)->publicPath();
 		}
 
 		$crop = $this->delivered() ? $this->transform()?->crop : null;
@@ -191,7 +191,7 @@ class Image extends File
 			...$file,
 			'alt' => $this->alt(),
 			'attribution' => $this->attribution(),
-			'link' => $this->anchor(),
+			'link' => $this->anchor(absolute: true),
 			'width' =>
 				$crop === null || $asset->width === null ? $asset->width : (int) round($asset->width * $crop['w']),
 			'height' =>
@@ -265,7 +265,7 @@ class Image extends File
 	}
 
 	/** @return ?array{href: string, target?: string, rel?: string} */
-	private function anchor(): ?array
+	private function anchor(bool $absolute = false): ?array
 	{
 		$link = $this->fileItem($this->index)['meta']['link'] ?? null;
 
@@ -276,7 +276,7 @@ class Image extends File
 		$stored = array_intersect_key($link, array_flip(LinkTarget::KEYS));
 
 		/** @var ?array{href: string, target?: string, rel?: string} */
-		return LinkTarget::attributes($stored, new OwnerResolver($this->owner));
+		return LinkTarget::attributes($stored, new OwnerResolver($this->owner, $absolute));
 	}
 
 	/**

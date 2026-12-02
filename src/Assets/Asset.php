@@ -57,6 +57,15 @@ final class Asset
 		);
 	}
 
+	/** The asset with absolute URLs, starting with a scheme and host. */
+	public function at(string $origin): self
+	{
+		return clone($this, [
+			'assetsBase' => $origin . $this->assetsBase,
+			'cacheBase' => $origin . $this->cacheBase,
+		]);
+	}
+
 	/**
 	 * Root-relative URL of the original. The URL equals the file's path
 	 * below the public directory, so the web server serves it natively.

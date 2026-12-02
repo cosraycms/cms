@@ -18,6 +18,7 @@ final class Menus
 {
 	public function __construct(
 		private readonly Responses $responses,
+		private readonly Context $context,
 	) {}
 
 	public function list(Context $context): Response
@@ -56,13 +57,18 @@ final class Menus
 			'id' => $item->id(),
 			'type' => $item->type(),
 			'title' => $item->title(),
-			'href' => $item->href(),
+			'href' => $item->type() === 'asset' ? $this->absolute($item->href()) : $item->href(),
 			'node' => $item->node(),
 			'target' => $item->target(),
-			'image' => $item->image(),
+			'image' => $this->absolute($item->image()),
 			'class' => $item->class(),
 			'children' => array_map($this->item(...), iterator_to_array($item->children(), false)),
 		];
+	}
+
+	private function absolute(?string $path): ?string
+	{
+		return $path === null ? null : $this->context->origin() . $path;
 	}
 
 	/** @param array<array-key, mixed> $map */
