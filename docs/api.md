@@ -132,7 +132,7 @@ This goes for every field with `#[Translate]`, in either mode: a Blocks field is
 | `uid` | Node uids, at most 1000; the default limit becomes their count |
 | `handle` | Node handles |
 | `parent` | The uid of the parent whose children to list |
-| `published`, `hidden`, `deleted` | `true`, `false` or `any`; defaults `true`, `false` and `false` |
+| `published`, `hidden`, `deleted` | `true`, `false` or `any`; defaults `true`, `false` and `false`, but `hidden` is `any` where `uid` or `handle` names the nodes, as for a single read |
 | `filter` | A [filter](#filters), JSON-encoded in a query string |
 | `order` | Terms like `title`, `-changed` or `-start:date`; see below |
 | `limit`, `offset` | 50 and 0 by default; at most 1000 per page |

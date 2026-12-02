@@ -227,6 +227,25 @@ final class ApiReadTest extends End2EndTestCase
 		$this->assertSame('test-document', $this->json($this->makeRequest('GET', '/api/nodes/api-doc'))['type']);
 	}
 
+	public function testHiddenNodesAreListedWhenNamed(): void
+	{
+		$this->page('api-hidden', ['en' => 'Hidden']);
+		$this->page('api-shown', ['en' => 'Shown']);
+		$this->db()->execute(
+			"UPDATE cms.publications SET hidden = true FROM cms.nodes
+				WHERE nodes.node = publications.node AND nodes.uid = 'api-hidden'",
+		)->run();
+
+		$uids = fn(array $query): array => array_column(
+			$this->json($this->makeRequest('GET', '/api/nodes', ['query' => $query]))['items'],
+			'uid',
+		);
+
+		$this->assertSame(['api-shown'], $uids(['type' => 'test-page']));
+		$this->assertSame(['api-hidden', 'api-shown'], $uids(['uid' => 'api-shown,api-hidden']));
+		$this->assertSame(['api-shown'], $uids(['uid' => 'api-shown,api-hidden', 'hidden' => 'false']));
+	}
+
 	public function testListsAreScopedFilteredOrderedAndPaginated(): void
 	{
 		$this->page('api-list-b', ['en' => 'Bravo']);

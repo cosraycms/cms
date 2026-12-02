@@ -145,15 +145,17 @@ final readonly class NodeQuery
 			throw self::invalid('`parent` is a node uid.');
 		}
 
+		$handles = self::list($params['handle'] ?? null, 'handle');
 		$sync = self::sync($params);
 
 		return new self(
 			types: self::list($params['type'] ?? null, 'type'),
 			uids: $uids,
-			handles: self::list($params['handle'] ?? null, 'handle'),
+			handles: $handles,
 			parent: $parent === null ? null : trim($parent),
 			published: self::state($params['published'] ?? null, 'published', true),
-			hidden: self::state($params['hidden'] ?? null, 'hidden', false),
+			// Hidden nodes stay out of listings, but a client may name them.
+			hidden: self::state($params['hidden'] ?? null, 'hidden', $uids === [] && $handles === [] ? false : null),
 			deleted: self::state($params['deleted'] ?? null, 'deleted', false),
 			filter: $filter,
 			order: self::order($params['order'] ?? null),
