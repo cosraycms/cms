@@ -27,6 +27,9 @@ final class Writer
 	private const array DERIVED = ['locale', 'title', 'path', 'created', 'changed', 'deleted', 'fields'];
 	private const array MEMBERS = ['type', 'uid', 'handle', 'parent', 'published', 'hidden', 'paths', 'content'];
 
+	/** Matches the check on `nodes.uid`. */
+	private const string UID = '/^(?!.*[.][.])[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/D';
+
 	private readonly Store $store;
 
 	public function __construct(
@@ -66,6 +69,7 @@ final class Writer
 	public function create(string $class, array $body, Actor $actor, ?string $uid = null): string
 	{
 		self::assertMembers($body);
+		self::assertUid($uid);
 		$node = $this->cms->nodeFactory()->blueprint($class, $this->context, $this->cms);
 		$this->assertPublication($node, $body);
 		$data = [
@@ -293,6 +297,17 @@ final class Writer
 		}
 
 		return true;
+	}
+
+	private static function assertUid(?string $uid): void
+	{
+		if ($uid !== null && preg_match(self::UID, $uid) !== 1) {
+			throw new HttpBadRequest(payload: [
+				'message' =>
+					'`uid` is up to 64 letters, digits, dashes, underscores and dots.'
+						. ' It starts and ends with a letter or digit and has no two dots in a row.',
+			]);
+		}
 	}
 
 	/** @param array<array-key, mixed> $body */

@@ -57,6 +57,20 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->problem($this->send('POST', '/api/nodes', ['type' => 'test-document', 'uid' => 'no spaces']), 400);
 	}
 
+	public function testAChosenUidKeepsToWhatTheDatabaseTakes(): void
+	{
+		$this->authenticateAs('editor');
+		$body = ['type' => 'test-document', 'content' => ['title' => ['value' => ['zxx' => 'Chosen']]]];
+
+		foreach (['_abc', 'abc-', 'a..b', 'no spaces', "abc\n"] as $uid) {
+			$this->problem($this->send('POST', '/api/nodes', [...$body, 'uid' => $uid]), 400);
+		}
+
+		$this->problem($this->send('PUT', '/api/nodes/_abc', $body), 400);
+		$this->json($this->send('POST', '/api/nodes', [...$body, 'uid' => 'a.b_c-1']), 201);
+		$this->json($this->send('PUT', '/api/nodes/55eb7bf7-6e16-41f0-8a6c-1d1b7a4c3f10', $body), 201);
+	}
+
 	public function testInvalidContentAnswersWithItsIssues(): void
 	{
 		$this->authenticateAs('editor');

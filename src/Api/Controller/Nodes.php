@@ -111,10 +111,8 @@ final class Nodes
 		$class = $this->type($request, $body['type'] ?? null);
 		$uid = $body['uid'] ?? null;
 
-		if ($uid !== null && (!is_string($uid) || preg_match('/^[A-Za-z0-9-_.]{1,64}$/', $uid) !== 1)) {
-			throw new HttpBadRequest($request, payload: [
-				'message' => '`uid` is up to 64 letters, digits, dashes, underscores and dots.',
-			]);
+		if ($uid !== null && !is_string($uid)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`uid` is a string.']);
 		}
 
 		$this->allow($request, NodeAccess::CREATE, $class);
