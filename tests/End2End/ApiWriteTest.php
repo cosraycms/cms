@@ -289,6 +289,30 @@ final class ApiWriteTest extends End2EndTestCase
 		);
 	}
 
+	public function testAPatchPassesOverStoredValuesOfRemovedFields(): void
+	{
+		$this->authenticateAs('editor');
+		$type = $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-page'")->one();
+		$this->createTestNode([
+			'uid' => 'outgrown',
+			'type' => (int) $type['type'],
+			'content' => [
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Old']],
+				'removed' => ['type' => Text::class, 'value' => ['en' => 'Left over']],
+			],
+			'title' => ['en' => 'Old'],
+		]);
+
+		$node = $this->json($this->send('PATCH', '/api/nodes/outgrown?view=source', [
+			'content' => ['title' => ['value' => ['en' => 'New']]],
+		]));
+		$this->assertSame('New', $node['content']['title']['value']['en']);
+
+		$this->problem($this->send('PATCH', '/api/nodes/outgrown', [
+			'content' => ['removed' => ['value' => ['en' => 'Again']]],
+		]), 422);
+	}
+
 	/** @param array<string, string> $title */
 	private function page(string $uid, array $title, ?int $parent = null): int
 	{

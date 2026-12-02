@@ -196,7 +196,7 @@ Writes send JSON in the source view: `content` maps fields to their stored value
 
 `PUT /api/nodes/{uid}` creates the node when the uid is free, which saves a client that keys its own records by uid the round trips of reading, failing and creating. Otherwise it replaces the content: fields the body leaves out return to their defaults, while members it leaves out keep their values. Changing the type or the uid answers `409` or `400`.
 
-`PATCH /api/nodes/{uid}` takes a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396) as `application/merge-patch+json` or `application/json`: objects merge, `null` removes a member, and lists replace. `{"content": {"title": {"value": {"de": "Neu"}}}}` changes only the German title, `{"paths": {"de": null}}` drops the German path so it is generated again, and `{"published": false}` takes the node offline.
+`PATCH /api/nodes/{uid}` takes a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396) as `application/merge-patch+json` or `application/json`: objects merge, `null` removes a member, and lists replace. `{"content": {"title": {"value": {"de": "Neu"}}}}` changes only the German title, `{"paths": {"de": null}}` drops the German path so it is generated again, and `{"published": false}` takes the node offline. Like a replacement, a patch drops stored values of fields the type no longer has; the node's history keeps them.
 
 Replacing and patching need the type's `change` permission, deleting its `delete` permission; deleting a node with children answers `409` unless `?children=true`, which needs only the permission for the node itself. A locked node answers `409` to every write and to deleting, as does deleting a subtree that holds one; a deleted node answers `404`.
 

@@ -160,6 +160,8 @@ final class Writer
 	{
 		$current = Factory::dataFor($node);
 		$stored = is_array($current['content'] ?? null) ? $current['content'] : [];
+		// Values of fields the type no longer has would fail the write.
+		$stored = array_intersect_key($stored, array_flip(Factory::fieldNamesFor($node)));
 		$data = $this->data($node, $patch);
 
 		if (array_key_exists('content', $patch)) {
