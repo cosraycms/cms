@@ -14,11 +14,13 @@ use Override;
  */
 class Code extends Text
 {
-	/** @return array{code: string, syntax: string} */
+	/** @return ?array{code: string, syntax: string} */
 	#[Override]
-	public function json(): array
+	public function json(): ?array
 	{
-		return ['code' => $this->raw(), 'syntax' => $this->syntax()];
+		$code = $this->raw();
+
+		return $code === '' ? null : ['code' => $code, 'syntax' => $this->syntax()];
 	}
 
 	public function syntax(): string

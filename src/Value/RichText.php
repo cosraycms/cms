@@ -47,11 +47,13 @@ class RichText extends Text
 		return $this->value ??= $this->rendered();
 	}
 
-	/** @return array{html: string} */
+	/** @return ?array{html: string} */
 	#[Override]
-	public function json(): array
+	public function json(): ?array
 	{
-		return ['html' => $this->rendered(absolute: true)];
+		$html = $this->rendered(absolute: true);
+
+		return $html === '' ? null : ['html' => $html];
 	}
 
 	public function excerpt(

@@ -1570,6 +1570,8 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertNull(new TestNumber('count', $owner, $empty('count'))->value()->json());
 		$this->assertNull(new \Cosray\Field\Option('status', $owner, $empty('status'))->value()->json());
 		$this->assertNull(new \Cosray\Field\Youtube('video', $owner, $empty('video'))->value()->json());
+		$this->assertNull(new TestRichText('body', $owner, $empty('body'))->value()->json());
+		$this->assertNull(new TestCode('snippet', $owner, $empty('snippet'))->value()->json());
 		$this->assertNull($image->value()->json());
 		$this->assertSame('', new TestText('title', $owner, $empty('title'))->value()->json());
 	}

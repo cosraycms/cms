@@ -86,8 +86,8 @@ The resolved view, the default, adds `fields`: every value resolved for the loca
 | Field | Value |
 | --- | --- |
 | Text, Textarea, Iframe | A string, empty when unset |
-| RichText, RichLine | `{html}`, rendered with internal links resolved; a line without `<p>` |
-| Code | `{code, syntax}` |
+| RichText, RichLine | `{html}`, rendered with internal links resolved, or null when empty; a line without `<p>` |
+| Code | `{code, syntax}`, or null when empty |
 | Number, Decimal | A number or null |
 | Checkbox | A boolean, or null for a nullable checkbox without a value |
 | Option, Radio, Color | A string or null; colours as `#rrggbb` |
