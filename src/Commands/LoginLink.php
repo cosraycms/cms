@@ -50,9 +50,9 @@ final class LoginLink
 			return 1;
 		}
 
-		$panel = rtrim($this->config->panel->path, '/');
+		$panel = rtrim($this->config->panel->url, '/');
 		$url =
-			($this->config->app->url ?? $this->config->app->urlPrefix)
+			(string) $this->config->app->url
 			. $panel
 			. '/handoff/'
 			. $this->users->createOneTimeToken($user->id);

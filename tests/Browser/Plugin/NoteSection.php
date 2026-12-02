@@ -34,7 +34,7 @@ final class NoteSection implements InspectorSection
 			'Notes',
 			'browser-notes:section',
 			['online' => (bool) $node->meta->published, 'note' => $note],
-			rtrim($this->config->panel->path, '/') . '/browser-notes/' . $node->meta->uid,
+			rtrim($this->config->panel->url, '/') . '/browser-notes/' . $node->meta->uid,
 		);
 	}
 }

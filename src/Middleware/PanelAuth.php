@@ -60,7 +60,6 @@ class PanelAuth implements Middleware
 
 	private function loginUrl(Request $request): string
 	{
-		$panelPath = $this->config->panel->path;
 		$path = $request->getUri()->getPath();
 
 		if ($path === '') {
@@ -71,6 +70,6 @@ class PanelAuth implements Middleware
 		$next = $query === '' ? $path : $path . '?' . $query;
 		$params = http_build_query(['next' => $next]);
 
-		return $panelPath . '/login?' . $params;
+		return $this->config->panel->url . '/login?' . $params;
 	}
 }

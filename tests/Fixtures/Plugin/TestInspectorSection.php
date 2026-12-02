@@ -34,7 +34,7 @@ final class TestInspectorSection implements InspectorSection
 			'Test notes',
 			'test-plugin:section',
 			['published' => (bool) $node->meta->published, 'note' => $note],
-			rtrim($this->config->panel->path, '/') . '/test-plugin/notes/' . $node->meta->uid,
+			rtrim($this->config->panel->url, '/') . '/test-plugin/notes/' . $node->meta->uid,
 		);
 	}
 }

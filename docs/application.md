@@ -66,9 +66,9 @@ The unqualified names, `public` on PostgreSQL, are the site's own. Name the data
 | `app.url_prefix` | Application URL mount prefix; does not change filesystem locations |
 | `app.url` | Absolute URL the application is served under, like `https://example.org`, for links in mails and for absolute URLs without a request, as in jobs and commands; `APP_URL` in the environment. Never taken from a request's host |
 | `app.trusted_proxies` | IP addresses and CIDR ranges of reverse proxies, like `['127.0.0.1', '10.0.0.0/8']`; `APP_TRUSTED_PROXIES`, comma-separated, in the environment. A request from one of them takes its client address from `X-Forwarded-For` |
-| `panel.path` | Panel URL path; defaults to `/panel`. The path with a trailing slash redirects to it |
+| `panel.path` | Panel path below `app.url_prefix`; defaults to `/panel`. The path with a trailing slash redirects to it. `$config->panel->url` is the path with the prefix, for links |
 
-`path.assets` and `path.cache` couple directories below the document root to media URL paths. Either directory may be a symlink to one outside the document root, for example to keep uploads and renditions in a directory shared between deployed releases; the web server must then follow symlinks. With `app.url_prefix => '/site'`, an original below `$root/public/assets` has a URL starting with `/site/assets/`. The router applies the prefix to routes, but panel-generated links and login redirects do not consistently include non-empty prefixes yet.
+`path.assets` and `path.cache` couple directories below the document root to media URL paths. Either directory may be a symlink to one outside the document root, for example to keep uploads and renditions in a directory shared between deployed releases; the web server must then follow symlinks. With `app.url_prefix => '/site'`, an original below `$root/public/assets` has a URL starting with `/site/assets/`. The panel's routes, links and redirects include the prefix as well; node paths do not, neither in menus and rich text links nor in the panel's link to the live page.
 
 The panel, media and preview routes answer before any node, so node paths at or below `panel.path`, `path.assets`, `path.cache` or `/preview` are refused when saved. Routes a plugin registers are not checked. Changing one of these settings does not move existing nodes out of the way; a node already stored below the new prefix becomes unreachable.
 
@@ -427,7 +427,7 @@ System links appear between Users and System info on one side and the profile on
 Existing nodes open at `{panel.path}/node/{uid}`; creation uses `{panel.path}/node/create/{type}`. Build URLs through [NodeUrls](../src/Panel/NodeUrls.php):
 
 ```php
-$links = new \Cosray\Panel\NodeUrls($config->panel->path);
+$links = new \Cosray\Panel\NodeUrls($config->panel->url);
 $editUrl = $links->edit($uid);
 $createUrl = $links->create('article', parent: $parentUid);
 ```
@@ -474,7 +474,7 @@ final class StockSection implements InspectorSection
             title: __('acme-shop:stock'),
             template: 'acme-shop:stock',
             context: ['count' => $this->stock->of($node->meta->uid)],
-            action: "{$this->config->panel->path}/acme-shop/stock/{$node->meta->uid}",
+            action: "{$this->config->panel->url}/acme-shop/stock/{$node->meta->uid}",
         );
     }
 }
@@ -534,7 +534,7 @@ final class Embargo implements StatusNote, PublishOption
             title: __('acme-press:set-embargo'),
             template: 'acme-press:embargo',
             context: ['until' => $this->embargoes->of($node->meta->uid)],
-            action: "{$this->config->panel->path}/acme-press/embargo/{$node->meta->uid}",
+            action: "{$this->config->panel->url}/acme-press/embargo/{$node->meta->uid}",
         );
     }
 }

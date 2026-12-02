@@ -91,7 +91,7 @@ final class Client
 
 	public function url(string $path = ''): string
 	{
-		return rtrim($this->config->panel->path, '/') . '/assets/' . $this->version() . '/' . ltrim($path, '/');
+		return rtrim($this->config->panel->url, '/') . '/assets/' . $this->version() . '/' . ltrim($path, '/');
 	}
 
 	/** The URL of a file in a plugin's asset directory. */

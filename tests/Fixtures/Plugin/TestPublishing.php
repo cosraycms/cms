@@ -36,7 +36,7 @@ final class TestPublishing implements StatusNote, PublishOption
 			'Plan to publish',
 			'test-plugin:plan',
 			['online' => (bool) $node->meta->published],
-			rtrim($this->config->panel->path, '/') . '/test-plugin/plans/' . $node->meta->uid,
+			rtrim($this->config->panel->url, '/') . '/test-plugin/plans/' . $node->meta->uid,
 		);
 	}
 }

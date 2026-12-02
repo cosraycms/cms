@@ -257,7 +257,7 @@ final class Registrar
 	/** The URL of a page below this plugin's panel routes: panelUrl('/orders'). */
 	public function panelUrl(string $path = ''): string
 	{
-		return rtrim($this->config->panel->path, '/') . '/' . $this->id . $path;
+		return rtrim($this->config->panel->url, '/') . '/' . $this->id . $path;
 	}
 
 	/**

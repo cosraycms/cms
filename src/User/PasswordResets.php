@@ -108,6 +108,6 @@ final class PasswordResets
 	/** The absolute URL of a link. */
 	public function url(#[\SensitiveParameter] string $token): string
 	{
-		return $this->config->app->url . rtrim($this->config->panel->path, '/') . '/password/' . $token;
+		return $this->config->app->url . rtrim($this->config->panel->url, '/') . '/password/' . $token;
 	}
 }

@@ -30,7 +30,7 @@ final readonly class Media implements DashboardCard
 			note: __('dashboard:storage-used', [
 				'size' => AssetFacts::size((int) ($row['bytes'] ?? 0), $this->locale()),
 			]),
-			url: $this->config->panel->path . '/media',
+			url: $this->config->panel->url . '/media',
 		);
 	}
 

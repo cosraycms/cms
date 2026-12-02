@@ -42,10 +42,10 @@ final class Handoff
 
 		$next = $this->next($request);
 		$token = $users->createOneTimeToken($user->id);
-		$url = $config->app->urlPrefix . $config->panel->path . '/handoff/' . $token;
+		$url = $config->panel->url . '/handoff/' . $token;
 
 		if ($next !== null) {
-			$url .= '?' . http_build_query(['next' => $config->panel->path . $next], '', '&', PHP_QUERY_RFC3986);
+			$url .= '?' . http_build_query(['next' => $config->panel->url . $next], '', '&', PHP_QUERY_RFC3986);
 		}
 
 		return $this->responses->json([

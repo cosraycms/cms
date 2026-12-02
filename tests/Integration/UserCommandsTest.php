@@ -218,6 +218,19 @@ final class UserCommandsTest extends IntegrationTestCase
 		$this->assertSame([['notice', 'Sign-in link for cli-link created from the console']], $this->logger->records);
 	}
 
+	public function testTheLinkIsBelowTheSiteAddressAndTheUrlPrefix(): void
+	{
+		$this->createTestUser(['username' => 'cli-prefix']);
+		$buffer = new Buffer();
+		$command = $this->loginLink(['app.url' => 'https://example.com', 'app.url_prefix' => '/site']);
+
+		$this->assertSame(0, $command(new Io($buffer), 'cli-prefix', next: '/node/abc'));
+		$this->assertMatchesRegularExpression(
+			'#https://example\.com/site/panel/handoff/[a-f0-9]{64}\?next=%2Fsite%2Fpanel%2Fnode%2Fabc#',
+			$buffer->output(),
+		);
+	}
+
 	public function testRefusesUsersWithoutPanelAccessAndPathsOutsideThePanel(): void
 	{
 		$this->createTestUser(['username' => 'cli-guest', 'role' => 'guest']);
@@ -236,9 +249,10 @@ final class UserCommandsTest extends IntegrationTestCase
 		$this->assertSame([], $this->logger->records);
 	}
 
-	private function loginLink(): LoginLink
+	/** @param array<string, mixed> $settings */
+	private function loginLink(array $settings = []): LoginLink
 	{
-		return new LoginLink($this->users, Policy::withDefaults(), $this->config(), $this->logger);
+		return new LoginLink($this->users, Policy::withDefaults(), $this->config($settings), $this->logger);
 	}
 
 	public function testDeactivatesAndActivatesAUser(): void

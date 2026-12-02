@@ -108,6 +108,16 @@ final class PanelPasswordResetTest extends End2EndTestCase
 		$this->assertStringContainsString('This link does not work', $this->html('GET', $path));
 	}
 
+	public function testTheMailedLinkKeepsTheUrlPrefix(): void
+	{
+		$this->createTestUser(['username' => 'prefixed', 'email' => 'prefixed@example.com']);
+		$this->app = $this->recordingApp([...self::SETTINGS, 'app.url_prefix' => '/site']);
+
+		$this->html('POST', '/site/panel/password', ['login' => 'prefixed']);
+
+		$this->assertStringContainsString('https://example.org/site/panel/password/', $this->mails()[0]['text'] ?? '');
+	}
+
 	public function testTheAnswerIsTheSameForLoginsWithoutAMail(): void
 	{
 		$this->createTestUser(['username' => 'outsider', 'role' => 'system']);

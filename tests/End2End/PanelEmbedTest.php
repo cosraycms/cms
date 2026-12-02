@@ -41,6 +41,18 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame('/panel/login', $second->getHeaderLine('Location'));
 	}
 
+	public function testAHandoffKeepsTheUrlPrefix(): void
+	{
+		$this->app = $this->createApp(['api.path' => '/api', 'app.url_prefix' => '/site']);
+		$this->authenticateAs('editor');
+		$handoff = $this->handoff(['next' => '/node/doc'], '/site/api');
+
+		$this->assertStringStartsWith('/site/panel/handoff/', $handoff['body']['url']);
+
+		$response = $this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']);
+		$this->assertSame('/site/panel/node/doc', $response->getHeaderLine('Location'));
+	}
+
 	public function testAnExpiredHandoffOpensNothing(): void
 	{
 		$this->authenticateAs('editor');
@@ -161,9 +173,9 @@ final class PanelEmbedTest extends End2EndTestCase
 	 * @param array<string, string> $body
 	 * @return array{status: int, body: array<string, mixed>}
 	 */
-	private function handoff(array $body): array
+	private function handoff(array $body, string $api = '/api'): array
 	{
-		$response = $this->makeRequest('POST', '/api/handoff', [
+		$response = $this->makeRequest('POST', $api . '/handoff', [
 			'body' => $body === [] ? '' : json_encode($body),
 			'headers' => ['Content-Type' => 'application/json'],
 		]);

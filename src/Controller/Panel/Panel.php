@@ -240,7 +240,7 @@ abstract class Panel
 
 	protected function panelPath(): string
 	{
-		return $this->config->panel->path;
+		return $this->config->panel->url;
 	}
 
 	/**

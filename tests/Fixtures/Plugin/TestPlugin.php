@@ -52,7 +52,7 @@ final class TestPlugin implements Plugin
 			$panel->post('/plans/{uid}', [PageController::class, 'plan'], 'plan');
 		});
 		$cms->css('theme.css');
-		$cms->css("{$cms->config->panel->path}/vendor/test-plugin/theme.css");
+		$cms->css("{$cms->config->panel->url}/vendor/test-plugin/theme.css");
 		$cms->section('Test Plugin')->link('Test Page', $cms->panelUrl());
 		$cms->section('Test Plugin')->link('Other Page', $cms->panelUrl('/sub'));
 		$cms->allow('role:admin', 'test-plugin.view-stats');

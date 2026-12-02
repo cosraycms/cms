@@ -65,7 +65,8 @@ final class PanelPublishTest extends TestCase
 		$config = $this->settings(['panel.path' => $panel, 'app.url_prefix' => '/site']);
 		$client = new Client($config, $this->root . '/panel');
 		$this->publish($config, $client);
-		$target = $config->path->public . $client->url();
+		// The prefix is the web server's mount, not a directory.
+		$target = $config->path->public . substr($client->url(), strlen('/site'));
 
 		foreach ([
 			'src/panel.js',

@@ -111,7 +111,7 @@ final class MaintenanceMode implements Middleware
 
 		return $this->factory
 			->response(303)
-			->withHeader('Location', $this->config->app->urlPrefix . $this->config->panel->path)
+			->withHeader('Location', $this->config->panel->url)
 			->withHeader('Set-Cookie', $cookie);
 	}
 

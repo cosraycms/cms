@@ -111,7 +111,7 @@ final class VerifyCsrf implements Middleware
 	/** The page explaining the refusal, linking back to the page the form was on. */
 	private function expiredUrl(Request $request): string
 	{
-		$url = rtrim($this->config->panel->path, '/') . '/expired';
+		$url = rtrim($this->config->panel->url, '/') . '/expired';
 		$referer = parse_url($request->getHeaderLine('Referer'));
 		$host = $request->getUri()->getHost();
 

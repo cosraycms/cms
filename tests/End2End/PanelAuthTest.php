@@ -235,6 +235,39 @@ final class PanelAuthTest extends End2EndTestCase
 		);
 	}
 
+	public function testThePanelStaysBelowTheUrlPrefix(): void
+	{
+		$this->app = $this->createApp(['app.url_prefix' => '/site']);
+		$this->createTestUser([
+			'uid' => 'prefixed-user',
+			'username' => 'prefixed-user',
+			'password' => self::passwordHash(),
+		]);
+
+		$guest = $this->makeRequest('GET', '/site/panel/media');
+		$this->assertSame('/site/panel/login?next=%2Fsite%2Fpanel%2Fmedia', $guest->getHeaderLine('Location'));
+
+		$login = $this->getHtmlResponse($this->makeRequest('GET', '/site/panel/login'));
+		$this->assertStringContainsString('action="/site/panel/login"', $login);
+
+		foreach (['' => '/site/panel', '/site/panel/media' => '/site/panel/media'] as $next => $target) {
+			$signedIn = $this->makeRequest('POST', '/site/panel/login', [
+				'body' => ['login' => 'prefixed-user', 'password' => 'password', 'next' => $next],
+			]);
+			$this->assertSame($target, $signedIn->getHeaderLine('Location'));
+		}
+
+		$html = $this->getHtmlResponse($this->makeRequest('GET', '/site/panel', [
+			'authToken' => $this->createAuthenticatedUser('editor'),
+		]));
+		$this->assertStringContainsString('window.COSRAY_BASE_PATH = "/site/panel/";', $html);
+		$this->assertStringContainsString('href="/site/panel/media"', $html);
+		$this->assertDoesNotMatchRegularExpression('#(?:href|src|action)="/panel#', $html);
+		$this->assertMatchesRegularExpression('#src="(/site/panel/assets/[^"]+)"#', $html);
+		preg_match('#src="(/site/panel/assets/[^"]+)"#', $html, $script);
+		$this->assertResponseOk($this->makeRequest('GET', $script[1]));
+	}
+
 	public function testUserWithoutPanelPermissionGetsRedirectedToLogin(): void
 	{
 		$token = $this->createAuthenticatedUser('system');

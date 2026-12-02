@@ -19,6 +19,11 @@ final class Panel
 		get => $this->config->get('panel.path');
 	}
 
+	/** The URL path of the panel: `panel.path` below `app.url_prefix`. */
+	public string $url {
+		get => rtrim($this->config->app->urlPrefix, '/') . $this->path;
+	}
+
 	/** @var list<non-empty-string> */
 	public array $theme {
 		get => $this->themeCache ??= self::strings($this->config->get('panel.theme'));

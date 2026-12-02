@@ -1497,7 +1497,7 @@ final class Editor extends Panel
 		$tokens = PreviewToken::fromConfig($this->config);
 
 		if ($template === null || $tokens === null) {
-			return '/preview/' . rawurlencode($uid);
+			return rtrim($this->config->app->urlPrefix, '/') . '/preview/' . rawurlencode($uid);
 		}
 
 		return strtr($template, [

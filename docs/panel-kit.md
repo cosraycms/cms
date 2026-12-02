@@ -91,7 +91,7 @@ Plugin controllers extend [Panel](../src/Controller/Panel/Panel.php), whose cons
 | `context(array $data)` | the page's context for the panel layout, merged with `$data` |
 | `render($factory, $template, $context, $status)` | a rendered page with another status than 200 |
 | `url($path, $query)` | a URL below the plugin's pages |
-| `panelPath()` | `panel.path` |
+| `panelPath()` | the panel's URL path, `panel.path` below `app.url_prefix` |
 | `target()` | the id of the element an htmx request swaps, `''` otherwise |
 | `permits($permission)` | whether the signed-in user has a permission |
 | `currentUser()` | the signed-in `User` |
