@@ -1,6 +1,6 @@
 # API
 
-Cosray's JSON API serves headless frontends and integrations: a frontend reads published content, often without a token, and an integration reads every state with a token. Both use the same endpoints; [node permissions](application.md#node-permissions) decide what a client sees. The implementation lives in [Api/](../src/Api/).
+Cosray's JSON API serves headless frontends and integrations: a frontend reads published content, and an integration reads and writes every state. Clients send a token, unless a site lets anyone read what is public. Both use the same endpoints; [node permissions](application.md#node-permissions) decide what a client sees. The implementation lives in [Api/](../src/Api/).
 
 ## Enabling it
 
@@ -14,17 +14,19 @@ $app = App::create($root, [
 ]);
 ```
 
+By default every request needs a token, and one without answers `401`. `'api.anonymous' => true` lets anyone read published nodes of routable types, the menus and single assets: what the website shows, but listable as a whole, with a type's `#[Permission]` deciding which nodes are left out. [Previews](#previews) and [page URLs](#routing) work either way.
+
 `api.origins` lists the origins whose browser scripts may call the API; `'*'` allows any. With listed origins every response varies on `Origin`, so a shared cache does not hand one origin's answer to another. The API reads no cookies, so it never allows credentials. `api.max_age` lets shared caches keep anonymous reads for that many seconds; without it they revalidate. Responses to requests with a token are never cached.
 
 Node paths at or below `api.path` are refused when saved, like the panel's. `app.url_prefix` applies as for every route: with `/site`, the API answers below `/site/api`.
 
 ## Requests and responses
 
-Clients authenticate with an [API token](application.md#api-tokens) in `Authorization: Bearer <token>`; the API reads no cookies. A request without the header is anonymous. A header that is not a bearer token, or a token that is unknown, revoked or expired, answers `401` instead of falling back to anonymous access.
+Clients authenticate with an [API token](application.md#api-tokens) in `Authorization: Bearer <token>`; the API reads no cookies. A request without the header is anonymous and refused unless [`api.anonymous`](#enabling-it) is set. A header that is not a bearer token, or a token that is unknown, revoked or expired, answers `401` instead of falling back to anonymous access.
 
-Without a token, a client reads published nodes of routable types: what the website shows. With a token, it reads what its user's roles allow. A node the client may not read answers `404`, as if it did not exist.
+Without a token, where that is allowed, a client reads published nodes of routable types. With a token, it reads what its user's roles allow. A node the client may not read answers `404`, as if it did not exist.
 
-Responses are JSON. Errors are [problem details](https://www.rfc-editor.org/rfc/rfc9457) with `Content-Type: application/problem+json`, `status`, `title` and usually a `detail`; invalid content adds `errors`. `400` means a malformed request, `401` a token that does not authenticate, `403` a write the token may not make, `404` an unknown endpoint or a node the client may not read, `409` a conflict such as a duplicate uid or handle, `412` a failed `If-Match`, `415` a body that is not JSON, `422` invalid content, and `503` an unreachable database, with `Retry-After`. A site's own `error.renderer` does not change them.
+Responses are JSON. Errors are [problem details](https://www.rfc-editor.org/rfc/rfc9457) with `Content-Type: application/problem+json`, `status`, `title` and usually a `detail`; invalid content adds `errors`. `400` means a malformed request, `401` a missing token or one that does not authenticate, `403` a write the token may not make, `404` an unknown endpoint or a node the client may not read, `409` a conflict such as a duplicate uid or handle, `412` a failed `If-Match`, `415` a body that is not JSON, `422` invalid content, and `503` an unreachable database, with `Retry-After`. A site's own `error.renderer` does not change them.
 
 `?locale=` selects the locale values resolve in, through its fallbacks; it defaults to the default locale, and an unknown locale answers `400`.
 
@@ -201,7 +203,7 @@ Requesting a page URL itself with `Accept: application/json` answers with the sa
 
 ## Assets
 
-`GET /api/assets/{uid}` answers with a catalog entry: `uid`, `url`, `filename`, `kind`, `mime`, `bytes`, `width`, `height`, `alt` and `title` in the request locale, `caption` as `{html}` or null, `attribution`, `focal`, and `sizes`. Anyone may read it, as its file is public anyway.
+`GET /api/assets/{uid}` answers with a catalog entry: `uid`, `url`, `filename`, `kind`, `mime`, `bytes`, `width`, `height`, `alt` and `title` in the request locale, `caption` as `{html}` or null, `attribution`, `focal`, and `sizes`. It needs no permission, as its file is public anyway.
 
 `GET /api/assets` lists the catalog, newest first, and takes `kind` (image, video, audio, document), `q` matching the filename and the catalog's texts, `status` (`unused`, `no-alt`), `since`, `limit` and `offset`; it needs `read-nodes`. `POST /api/assets` uploads the multipart field `file`, needs `edit-nodes`, and takes an optional `type` (image, video or file, read off the file otherwise) and `meta`, JSON with `alt`, `title` and `caption` maps and an `attribution`; a caption is plain text or a [caption document](richtext-format.md#captions). It answers `201` with the new entry, `200` with the existing one when the catalog already holds the same bytes, and `422` when the file is refused.
 

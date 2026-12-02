@@ -20,7 +20,7 @@ final class ApiWriteTest extends End2EndTestCase
 	{
 		parent::setUp();
 
-		$this->app = $this->createApp(['api.path' => '/api']);
+		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true]);
 		$this->loadFixtures('basic-types');
 	}
 

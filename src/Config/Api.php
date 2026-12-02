@@ -15,6 +15,11 @@ final class Api
 		get => self::mount($this->config->get('api.path'));
 	}
 
+	/** Whether clients without a token may read what everyone may read. */
+	public bool $anonymous {
+		get => $this->config->get('api.anonymous');
+	}
+
 	/** @var list<string> */
 	public array $origins {
 		get => array_values(array_filter(

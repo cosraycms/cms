@@ -31,7 +31,11 @@ final class ApiDeliveryTest extends End2EndTestCase
 
 		$this->publicDir = sys_get_temp_dir() . '/cosray-api-' . bin2hex(random_bytes(4));
 		mkdir("{$this->publicDir}/assets", 0o755, true);
-		$this->app = $this->createApp(['api.path' => '/api', 'path.public' => $this->publicDir]);
+		$this->app = $this->createApp([
+			'api.path' => '/api',
+			'api.anonymous' => true,
+			'path.public' => $this->publicDir,
+		]);
 		$this->loadFixtures('basic-types');
 	}
 
@@ -261,7 +265,11 @@ final class ApiDeliveryTest extends End2EndTestCase
 
 	public function testCorsAllowsTheConfiguredOrigins(): void
 	{
-		$this->app = $this->createApp(['api.path' => '/api', 'api.origins' => ['https://front.example']]);
+		$this->app = $this->createApp([
+			'api.path' => '/api',
+			'api.anonymous' => true,
+			'api.origins' => ['https://front.example'],
+		]);
 
 		$preflight = $this->makeRequest('OPTIONS', '/api/nodes', ['headers' => [
 			'Origin' => 'https://front.example',
@@ -286,7 +294,12 @@ final class ApiDeliveryTest extends End2EndTestCase
 
 	public function testAnyOriginGetsTheSameAnswerWithoutVaryingOnIt(): void
 	{
-		$this->app = $this->createApp(['api.path' => '/api', 'api.origins' => ['*'], 'api.max_age' => 60]);
+		$this->app = $this->createApp([
+			'api.path' => '/api',
+			'api.anonymous' => true,
+			'api.origins' => ['*'],
+			'api.max_age' => 60,
+		]);
 
 		$sameOrigin = $this->makeRequest('GET', '/api');
 		$crossOrigin = $this->makeRequest('GET', '/api', ['headers' => ['Origin' => 'https://front.example']]);
@@ -299,7 +312,7 @@ final class ApiDeliveryTest extends End2EndTestCase
 
 	public function testSharedCachesKeepOnlyAnonymousReads(): void
 	{
-		$this->app = $this->createApp(['api.path' => '/api', 'api.max_age' => 60]);
+		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true, 'api.max_age' => 60]);
 
 		$this->assertSame('public, max-age=60', $this->makeRequest('GET', '/api')->getHeaderLine('Cache-Control'));
 		$this->assertSame('private, no-store', $this->makeRequest('GET', '/api/nope')->getHeaderLine('Cache-Control'));
@@ -307,7 +320,7 @@ final class ApiDeliveryTest extends End2EndTestCase
 		$this->authenticateAs('editor');
 		$this->assertSame('private, no-store', $this->makeRequest('GET', '/api')->getHeaderLine('Cache-Control'));
 
-		$this->app = $this->createApp(['api.path' => '/api']);
+		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true]);
 		$this->defaultAuthToken = null;
 		$this->assertSame('no-cache', $this->makeRequest('GET', '/api')->getHeaderLine('Cache-Control'));
 	}

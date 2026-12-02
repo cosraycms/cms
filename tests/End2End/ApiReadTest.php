@@ -19,7 +19,7 @@ final class ApiReadTest extends End2EndTestCase
 	{
 		parent::setUp();
 
-		$this->app = $this->createApp(['api.path' => '/api']);
+		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true]);
 		$this->loadFixtures('basic-types');
 	}
 
@@ -31,6 +31,29 @@ final class ApiReadTest extends End2EndTestCase
 
 		$this->assertSame(404, $response->getStatusCode());
 		$this->assertStringNotContainsString('problem+json', $response->getHeaderLine('Content-Type'));
+	}
+
+	public function testOnlyTokensReadUnlessTheSiteOpensTheApi(): void
+	{
+		$this->app = $this->createApp(['api.path' => '/api']);
+		$this->page('api-closed', ['en' => 'Closed']);
+
+		foreach (['', '/nodes', '/nodes/api-closed', '/search?q=closed', '/menus', '/unknown'] as $path) {
+			$response = $this->makeRequest('GET', '/api' . $path);
+
+			$this->problem($response, 401);
+			$this->assertSame('Bearer realm="api"', $response->getHeaderLine('WWW-Authenticate'));
+		}
+
+		$this->problem($this->makeRequest('GET', '/api/nodes', ['query' => ['preview' => 'forged']]), 401);
+		$this->problem($this->makeRequest('GET', '/api/nodes/api-closed', ['query' => ['preview' => 'forged']]), 401);
+
+		$this->authenticateAs('editor');
+
+		$this->assertSame(
+			'Closed',
+			$this->json($this->makeRequest('GET', '/api/nodes/api-closed'))['fields']['title'],
+		);
 	}
 
 	public function testTheIndexDescribesLocalesAndTheTypesAnonymousClientsRead(): void
@@ -290,7 +313,7 @@ final class ApiReadTest extends End2EndTestCase
 
 	public function testTheApiFollowsTheUrlPrefix(): void
 	{
-		$this->app = $this->createApp(['api.path' => '/api', 'app.url_prefix' => '/cms']);
+		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true, 'app.url_prefix' => '/cms']);
 		$this->page('api-prefixed', ['en' => 'Prefixed'], path: '/prefixed');
 
 		$node = $this->json($this->makeRequest('GET', '/cms/api/nodes/api-prefixed'));

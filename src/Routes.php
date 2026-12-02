@@ -136,6 +136,7 @@ class Routes
 			new Api\Headers($responses, $this->config->api->origins, $this->config->api->maxAge),
 			new Api\Problems($responses, $this->logger, $this->config->debug()),
 			$this->users,
+			$this->config->api->anonymous,
 		)->add($app, $path);
 	}
 

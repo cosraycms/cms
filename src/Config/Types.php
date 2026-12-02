@@ -50,6 +50,7 @@ namespace Cosray\Config;
  *     'panel.embed': list<string>,
  *
  *     'api.path': ?string,
+ *     'api.anonymous': bool,
  *     'api.origins': list<string>,
  *     'api.max_age': int,
  *     'api.preview': ?string,

@@ -100,6 +100,8 @@ final class Defaults
 	{
 		return [
 			'api.path' => null,
+			// Lets clients without a token read what everyone may read.
+			'api.anonymous' => false,
 			// Origins whose browser scripts may call the API; '*' allows any.
 			'api.origins' => [],
 			// Seconds shared caches may keep anonymous reads; 0 asks them to revalidate.

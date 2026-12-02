@@ -47,9 +47,7 @@ final class ApiPreviewTest extends End2EndTestCase
 		$this->assertSame('private, no-store', $response->getHeaderLine('Cache-Control'));
 		$this->assertSame(
 			'Live',
-			json_decode((string) $this->makeRequest('GET', '/api/nodes/previewed', [
-				'authToken' => '',
-			])->getBody(), true)['fields']['title'],
+			json_decode((string) $this->makeRequest('GET', '/api/nodes/previewed')->getBody(), true)['fields']['title'],
 		);
 	}
 
