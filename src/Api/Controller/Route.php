@@ -62,7 +62,7 @@ final class Route
 		$locale = isset($params['locale']) ? $context->locale() : $context->locales()->get((string) $row['locale']);
 		$data = $context->withLocale($locale, static fn(): array => $serializer->node(
 			$node,
-			NodeQuery::source($params['view'] ?? null),
+			NodeQuery::view($params['view'] ?? null),
 			NodeQuery::fields($params['fields'] ?? null),
 		));
 

@@ -6,6 +6,7 @@ namespace Cosray\Tests\Unit;
 
 use Celema\Core\Request;
 use Celema\Wire\Creator;
+use Closure;
 use Cosray\Assets\Repository as AssetRepository;
 use Cosray\Config;
 use Cosray\Exception\RuntimeException;
@@ -96,6 +97,11 @@ final class FieldCapabilityPropertiesTest extends TestCase
 			public function locales(): Locales
 			{
 				return $this->locales;
+			}
+
+			public function withLocale(Locale $locale, Closure $callback): mixed
+			{
+				return $callback();
 			}
 
 			public function origin(): string

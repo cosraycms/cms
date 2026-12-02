@@ -29,6 +29,12 @@ class Locale
 		$this->urlPrefix = $urlPrefix ?: $id;
 	}
 
+	/** The locale without its fallbacks, for reading only its own content. */
+	public function alone(): self
+	{
+		return clone($this, ['fallback' => null]);
+	}
+
 	/**
 	 * The next locale in the fallback chain, used for content translations
 	 * stored in the database and for UI strings translated through verba.

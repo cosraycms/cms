@@ -55,7 +55,7 @@ The field schema lists every field with its `name`, its `type` (the field class 
 
 A node carries `uid`, `type` (the type handle), `handle`, `parent` (a uid), `locale`, `title`, `path` (in the locale or its fallbacks), `paths` by locale, `published`, `hidden`, and `created`, `changed` and `deleted` as UTC RFC 3339 times. Paths leave out `app.url_prefix`. No user data appears. A [record](content.md#publication) has no publication and carries neither `published` nor `hidden`.
 
-The resolved view, the default, adds `fields`: every value resolved for the locale, ready to render. `view=source` adds `content` instead: the stored values of every locale, without the field class, in the shape writes accept. `fields=title,teaser` limits either view to the named fields; names a node lacks are skipped.
+The resolved view, the default, adds `fields`: every value resolved for the locale, ready to render. `view=locales` adds `fields` with every translated field as a map by locale; see [values by locale](#values-by-locale). `view=source` adds `content` instead: the stored values of every locale, without the field class, in the shape writes accept. `fields=title,teaser` limits any view to the named fields; names a node lacks are skipped.
 
 ```json
 {
@@ -102,6 +102,25 @@ The resolved view, the default, adds `fields`: every value resolved for the loca
 | Blocks | `{columns, blocks}`; each block has `uid`, `type` by handle, `layout`, `fields` and `meta`, its settings such as `class` resolved like values; a split has `blocks` instead of `fields`, and its `type` is null |
 
 File URLs are absolute, also in the HTML of rich text and in links to files: they start with the scheme and host of the request, or those of `app.url` where there is no request, and include `app.url_prefix`. Links to pages stay root-relative, so a frontend can route them. Templates keep root-relative file URLs. An image the resize pipeline cannot process, such as an SVG, gives its original URL for every size. A file whose catalog entry is gone is left out.
+
+### Values by locale
+
+`view=locales` serves clients that need every language at once or apply fallbacks of their own. A translated field is a map of the locales that have a value, each in the shape above and resolved without fallbacks; an empty map means no locale has one:
+
+```json
+{
+	"fields": {
+		"number": "A-17",
+		"title": { "de": "Angebot" },
+		"intro": {
+			"en": { "html": "<p>What we do.</p>" },
+			"de": { "html": "<p>Was wir tun.</p>" }
+		}
+	}
+}
+```
+
+This goes for every field with `#[Translate]`, in either mode: a Blocks field is a map of `{columns, blocks}`, and a file whose texts alone are translated is in every locale with that locale's texts. Other fields have their plain value. Entries stay a list, with maps at the rows' translated fields. Links keep their fallbacks, so a link to a page leads to it where the page has no path in the locale. The node's `title` and `path` resolve for the request locale as in the resolved view.
 
 ## Listing nodes
 

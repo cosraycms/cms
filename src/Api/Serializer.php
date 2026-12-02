@@ -7,18 +7,23 @@ namespace Cosray\Api;
 use Cosray\Assets\Asset;
 use Cosray\Context;
 use Cosray\DateTime\Codec;
+use Cosray\Field\Capability\Translatable;
+use Cosray\Field\Entries as EntriesField;
+use Cosray\Field\Field;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
 use Cosray\Richtext\Inline;
+use Cosray\Value\Blocks;
 use DateTimeImmutable;
 use stdClass;
 
 /**
- * Nodes as the API delivers them. Both views share the node's identity and
- * state; the resolved view adds `fields`, every value resolved for the
- * request locale through `Value::json()`, the source view adds `content`,
- * the stored values of every locale without the field class.
+ * Nodes as the API delivers them. Every view shares the node's identity and
+ * state. The resolved view adds `fields`, every value resolved for the
+ * request locale through `Value::json()`, and the locales view does the same
+ * with translated values by locale. The source view adds `content`, the
+ * stored values of every locale without the field class.
  */
 final class Serializer
 {
@@ -31,7 +36,7 @@ final class Serializer
 	 * @param ?list<string> $fields only these fields; null for all, unknown names are skipped
 	 * @return array<string, mixed>
 	 */
-	public function node(object $node, bool $source = false, ?array $fields = null): array
+	public function node(object $node, View $view = View::Resolved, ?array $fields = null): array
 	{
 		$inner = Wrapper::unwrap($node);
 		$data = Factory::dataFor($inner);
@@ -64,13 +69,14 @@ final class Serializer
 			unset($result['published'], $result['hidden']);
 		}
 
-		if ($source) {
-			$result['content'] = self::object($this->content($inner, $data, $names));
-		} else {
-			$result['fields'] = self::object($this->fields($inner, $names));
-		}
-
-		return $result;
+		return [
+			...$result,
+			...match ($view) {
+				View::Resolved => ['fields' => self::object($this->fields($inner, $names))],
+				View::Locales => ['fields' => self::object($this->localeFields($inner, $names))],
+				View::Source => ['content' => self::object($this->content($inner, $data, $names))],
+			},
+		];
 	}
 
 	/**
@@ -142,6 +148,76 @@ final class Serializer
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * @param list<string> $names
+	 * @return array<string, mixed>
+	 */
+	private function localeFields(object $node, array $names): array
+	{
+		$translated = [];
+		$fields = [];
+
+		foreach ($names as $name) {
+			$fields[$name] = self::localeField(Factory::fieldFor($node, $name), $translated);
+		}
+
+		if ($translated === []) {
+			return $fields;
+		}
+
+		$owner = $translated[0][0]->owner;
+
+		foreach (iterator_to_array($owner->locales()) as $locale) {
+			$owner->withLocale($locale->alone(), static function () use ($translated, $locale): void {
+				foreach ($translated as [$field, $values]) {
+					$value = $field->value();
+					$json = $value->json();
+					$empty = in_array($json, [null, '', []], true) || $value instanceof Blocks && !$value->isset();
+
+					if (!$empty) {
+						$values->{$locale->id} = $json;
+					}
+				}
+			});
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * The field's value, or where it is translated the map its values by
+	 * locale go into. The rows of an entries field are never translated
+	 * themselves, but their fields may be.
+	 *
+	 * @param list<array{Field, stdClass}> $translated
+	 */
+	private static function localeField(Field $field, array &$translated): mixed
+	{
+		if ($field instanceof EntriesField) {
+			$rows = [];
+
+			foreach ($field->value() as $entry) {
+				$fields = [];
+
+				foreach ($entry->fields() as $name => $sub) {
+					$fields[$name] = self::localeField($sub, $translated);
+				}
+
+				$rows[] = ['uid' => $entry->uid(), 'type' => $field->rowHandle($entry->type), 'fields' => $fields];
+			}
+
+			return $rows;
+		}
+
+		if ($field instanceof Translatable && $field->isTranslatable()) {
+			$translated[] = [$field, $values = new stdClass()];
+
+			return $values;
+		}
+
+		return $field->value()->json();
 	}
 
 	/**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests;
 
 use Celema\Wire\Creator;
+use Closure;
 use Cosray\Assets\Repository;
 use Cosray\Config;
 use Cosray\Exception\RuntimeException;
@@ -53,6 +54,11 @@ abstract class RichtextOwnerTestCase extends TestCase
 			public function locales(): Locales
 			{
 				return $this->locales;
+			}
+
+			public function withLocale(Locale $locale, Closure $callback): mixed
+			{
+				return $callback();
 			}
 
 			public function origin(): string

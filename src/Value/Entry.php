@@ -54,6 +54,12 @@ class Entry extends Value
 		return is_string($uid) ? $uid : null;
 	}
 
+	/** @return array<string, Field\Field> */
+	public function fields(): array
+	{
+		return $this->fields;
+	}
+
 	/** @return array{uid: ?string, type: string, fields: array<string, mixed>} */
 	#[Override]
 	public function raw(): array

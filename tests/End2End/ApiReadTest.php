@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\End2End;
 
+use Cosray\Bootstrap;
+use Cosray\Config;
 use Cosray\Field\Text;
+use Cosray\Field\Textarea;
 use Cosray\Tests\End2EndTestCase;
+use Cosray\Tests\Fixtures\Block\TextBlock;
+use Cosray\Tests\Fixtures\Node\TestEntry;
+use Cosray\Tests\Fixtures\Node\TestLocalesDocument;
+use Cosray\Tests\Fixtures\Node\TestNodeWithEntries;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -21,6 +29,16 @@ final class ApiReadTest extends End2EndTestCase
 
 		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true]);
 		$this->loadFixtures('basic-types');
+	}
+
+	#[Override]
+	protected function createBootstrap(Config $config): Bootstrap
+	{
+		$bootstrap = parent::createBootstrap($config);
+		$bootstrap->node(TestNodeWithEntries::class);
+		$bootstrap->node(TestLocalesDocument::class);
+
+		return $bootstrap;
 	}
 
 	public function testTheApiAnswersOnlyWhenItHasAPath(): void
@@ -134,6 +152,65 @@ final class ApiReadTest extends End2EndTestCase
 		$this->assertEquals(['en' => 'English', 'de' => 'Deutsch'], $node['content']['title']['value']);
 		$this->assertArrayNotHasKey('type', $node['content']['title']);
 		$this->assertArrayNotHasKey('fields', $node);
+	}
+
+	public function testTheLocalesViewGivesTranslatedValuesByLocaleWithoutFallbacks(): void
+	{
+		$this->localesDocument('api-locales');
+
+		$read = fn(array $query): array => $this->json($this->makeRequest('GET', '/api/nodes/api-locales', [
+			'query' => ['view' => 'locales', ...$query],
+		]));
+		$node = $read([]);
+		$fields = $node['fields'];
+
+		$this->assertArrayNotHasKey('content', $node);
+		$this->assertSame('X1', $fields['code']);
+		$this->assertSame(['en' => 'Name'], $fields['name']);
+		$this->assertSame(['de' => ['html' => '<p>Hallo</p>']], $fields['body']);
+		$this->assertSame(['de'], array_keys($fields['sections']));
+		$this->assertSame('text', $fields['sections']['de']['blocks'][0]['type']);
+		$this->assertSame('Abschnitt', $fields['sections']['de']['blocks'][0]['fields']['text']);
+		$this->assertSame('test-entry', $fields['rows'][0]['type']);
+		$this->assertSame(['en' => 'Row', 'de' => 'Zeile'], $fields['rows'][0]['fields']['title']);
+		$this->assertSame([], $fields['rows'][0]['fields']['content']);
+		$this->assertSame('Name', $read(['locale' => 'de'])['title']);
+		$this->assertSame($fields, $read(['locale' => 'de'])['fields']);
+		$this->assertSame(['name' => ['en' => 'Name']], $read(['fields' => 'name'])['fields']);
+	}
+
+	public function testTheLocalesViewWorksInListsAndKeepsLinkTargets(): void
+	{
+		$this->page('api-linked', ['en' => 'Linked'], path: '/linked');
+		$this->localesDocument('api-linking', [
+			'type' => 'doc',
+			'content' => [[
+				'type' => 'paragraph',
+				'content' => [[
+					'type' => 'text',
+					'text' => 'Mehr',
+					'marks' => [['type' => 'link', 'attrs' => ['node' => 'api-linked']]],
+				]],
+			]],
+		]);
+		$this->authenticateAs('editor');
+
+		$list = $this->json($this->makeRequest('POST', '/api/nodes/query', [
+			'body' => json_encode(['uid' => ['api-linking'], 'view' => 'locales']),
+			'headers' => ['Content-Type' => 'application/json'],
+		]));
+
+		$this->assertSame(
+			['de' => ['html' => '<p><a href="/linked">Mehr</a></p>']],
+			$list['items'][0]['fields']['body'],
+		);
+	}
+
+	public function testAnUnknownViewIsABadRequest(): void
+	{
+		$this->page('api-view', ['en' => 'View']);
+
+		$this->problem($this->makeRequest('GET', '/api/nodes/api-view', ['query' => ['view' => 'raw']]), 400);
 	}
 
 	public function testUnpublishedNodesAndRoutelessTypesNeedAToken(): void
@@ -321,14 +398,6 @@ final class ApiReadTest extends End2EndTestCase
 		$this->assertSame('/prefixed', $node['path']);
 	}
 
-	protected function createBootstrap(\Cosray\Config $config): \Cosray\Bootstrap
-	{
-		$bootstrap = parent::createBootstrap($config);
-		$bootstrap->node(\Cosray\Tests\Fixtures\Node\TestNodeWithEntries::class);
-
-		return $bootstrap;
-	}
-
 	/**
 	 * @param array<string, string> $title
 	 */
@@ -341,6 +410,58 @@ final class ApiReadTest extends End2EndTestCase
 			$published,
 		);
 		$this->createTestPath($nodeId, $path ?? "/test/{$uid}");
+	}
+
+	/** @param ?array<string, mixed> $body */
+	private function localesDocument(string $uid, ?array $body = null): void
+	{
+		$this->authenticateAs('editor');
+		$response = $this->makeRequest('PUT', "/api/nodes/{$uid}", [
+			'body' => json_encode([
+				'type' => 'test-locales-document',
+				'published' => true,
+				'content' => [
+					'code' => ['value' => ['zxx' => 'X1']],
+					'name' => ['value' => ['en' => 'Name']],
+					'body' => [
+						'format' => 'cosray-richtext',
+						'version' => 1,
+						'value' => [
+							'de' => $body ?? [
+								'type' => 'doc',
+								'content' => [[
+									'type' => 'paragraph',
+									'content' => [['type' => 'text', 'text' => 'Hallo']],
+								]],
+							],
+						],
+					],
+					'sections' => [
+						'value' => [
+							'de' => [[
+								'uid' => 'b1',
+								'type' => TextBlock::class,
+								'layout' => ['colspan' => 12, 'rowspan' => 1, 'col' => 1, 'row' => 1],
+								'fields' => ['text' => ['type' => Textarea::class, 'value' => ['zxx' => 'Abschnitt']]],
+							]],
+						],
+					],
+					'rows' => [
+						'value' => [
+							'zxx' => [[
+								'uid' => 'r1',
+								'type' => TestEntry::class,
+								'fields' => [
+									'title' => ['type' => Text::class, 'value' => ['de' => 'Zeile', 'en' => 'Row']],
+								],
+							]],
+						],
+					],
+				],
+			]),
+			'headers' => ['Content-Type' => 'application/json'],
+		]);
+		$this->assertSame(201, $response->getStatusCode(), (string) $response->getBody());
 	}
 
 	/** @param array<string, mixed> $content */

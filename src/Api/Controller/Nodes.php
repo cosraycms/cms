@@ -99,7 +99,7 @@ final class Nodes
 
 		return $this->responses->json($this->serializer->node(
 			$node,
-			NodeQuery::source($params['view'] ?? null),
+			NodeQuery::view($params['view'] ?? null),
 			NodeQuery::fields($params['fields'] ?? null),
 		), headers: ['ETag' => Serializer::etag($node)]);
 	}
@@ -230,7 +230,7 @@ final class Nodes
 			$items = [];
 
 			foreach ($nodes as $node) {
-				$item = $this->serializer->node($node, $query->source, $query->fields);
+				$item = $this->serializer->node($node, $query->view, $query->fields);
 				$search = $node->meta->search;
 
 				if ($search !== null) {
@@ -292,7 +292,7 @@ final class Nodes
 				$last = Wrapper::unwrap($node);
 
 				if (self::passes($last, $query) && $this->access->reads($user, $node)) {
-					$items[] = $this->serializer->node($node, $query->source, $query->fields);
+					$items[] = $this->serializer->node($node, $query->view, $query->fields);
 
 					continue;
 				}
@@ -511,7 +511,7 @@ final class Nodes
 		return $this->responses->json(
 			$this->serializer->node(
 				$node,
-				NodeQuery::source($params['view'] ?? null),
+				NodeQuery::view($params['view'] ?? null),
 				NodeQuery::fields($params['fields'] ?? null),
 			),
 			$status,

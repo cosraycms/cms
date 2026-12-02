@@ -60,7 +60,7 @@ final readonly class NodeQuery
 		public int $limit = self::DEFAULT_LIMIT,
 		public int $offset = 0,
 		public ?array $fields = null,
-		public bool $source = false,
+		public View $view = View::Resolved,
 		public ?SyncCursor $sync = null,
 		public bool $ordered = false,
 	) {}
@@ -97,14 +97,16 @@ final readonly class NodeQuery
 		return self::from($body, $filter);
 	}
 
-	/** Whether the request asks for the source view. */
-	public static function source(mixed $view): bool
+	public static function view(mixed $view): View
 	{
-		return match ($view) {
-			null, '', 'resolved' => false,
-			'source' => true,
-			default => throw self::invalid('`view` is `resolved` or `source`.'),
-		};
+		if ($view === null || $view === '') {
+			return View::Resolved;
+		}
+
+		return (
+			(is_string($view) ? View::tryFrom($view) : null)
+				?? throw self::invalid('`view` is `resolved`, `locales` or `source`.')
+		);
 	}
 
 	/** @return ?list<string> */
@@ -164,7 +166,7 @@ final readonly class NodeQuery
 			),
 			offset: self::int($params['offset'] ?? null, 'offset', 0, 0, PHP_INT_MAX),
 			fields: self::fields($params['fields'] ?? null),
-			source: self::source($params['view'] ?? null),
+			view: self::view($params['view'] ?? null),
 			sync: $sync,
 			ordered: isset($params['order']),
 		);

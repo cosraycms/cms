@@ -7,6 +7,7 @@ namespace Cosray\References;
 use Cosray\Assets\Asset;
 use Cosray\Field\Field;
 use Cosray\Field\Owner;
+use Cosray\Locale;
 use Override;
 
 /**
@@ -39,7 +40,8 @@ final class OwnerResolver implements Resolver
 			return null;
 		}
 
-		$path = $this->localize($map);
+		// A link keeps its target even where values leave out the fallbacks.
+		$path = self::along($this->owner->locales()->get($this->owner->locale()->id), $map);
 
 		return is_string($path) ? $path : null;
 	}
@@ -48,8 +50,12 @@ final class OwnerResolver implements Resolver
 	#[Override]
 	public function localize(array $map): mixed
 	{
-		$locale = $this->owner->locale();
+		return self::along($this->owner->locale(), $map);
+	}
 
+	/** @param array<mixed> $map */
+	private static function along(?Locale $locale, array $map): mixed
+	{
 		while ($locale) {
 			if (
 				($map[$locale->id] ?? null) !== null

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Node;
 
+use Closure;
 use Cosray\Assets\Repository;
 use Cosray\Config;
 use Cosray\Context;
@@ -41,6 +42,12 @@ class FieldOwner implements Owner
 	public function locales(): Locales
 	{
 		return $this->context->locales();
+	}
+
+	#[Override]
+	public function withLocale(Locale $locale, Closure $callback): mixed
+	{
+		return $this->context->withLocale($locale, $callback);
 	}
 
 	#[Override]

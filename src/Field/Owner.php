@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Field;
 
+use Closure;
 use Cosray\Assets\Repository;
 use Cosray\Config;
 use Cosray\Locale;
@@ -19,6 +20,9 @@ interface Owner
 	public function defaultLocale(): Locale;
 
 	public function locales(): Locales;
+
+	/** Runs the callback with values resolving in another locale. */
+	public function withLocale(Locale $locale, Closure $callback): mixed;
 
 	public function origin(): string;
 

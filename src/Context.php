@@ -143,7 +143,8 @@ final class Context
 		return $this->translators[$locale->id] ??= new Translator(
 			$locale->id,
 			$this->locales()->catalogs(),
-			$locale->fallbacks(),
+			// A locale read without its fallbacks still has the strings of them.
+			$this->locales()->get($locale->id)->fallbacks(),
 		);
 	}
 
