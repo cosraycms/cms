@@ -393,6 +393,7 @@ final class BlocksValueTest extends TestCase
 		$json = json_decode(json_encode($blocks->json(), JSON_THROW_ON_ERROR), true);
 		$this->assertSame('Hello', $json['blocks'][0]['fields']['text']);
 		$this->assertSame($raw['blocks'][0]['handle'], $json['blocks'][0]['type']);
+		$this->assertSame(['class' => 'wide'], $json['blocks'][0]['meta']);
 		$this->assertSame([], $this->createBlocksValue([])->json()['blocks']);
 	}
 
@@ -970,8 +971,30 @@ final class BlocksValueTest extends TestCase
 		$this->assertSame(['class' => ['zxx' => 'band']], $split['meta']);
 		$this->assertSame(['Top', 'Bottom'], array_column(array_column($split['blocks'], 'fields'), 'text'));
 		$this->assertSame('text', $split['blocks'][0]['handle']);
-		$this->assertSame('Bottom', $blocks->json()['blocks'][0]['blocks'][1]['fields']['text']);
 		$this->assertSame('rows', $blocks->first()?->split());
+	}
+
+	public function testSplitsAnswerTheirBlocksByHandle(): void
+	{
+		$json = $this->createBlocksValue([
+			$this->split(
+				[
+					$this->text('Top', ['colspan' => 6, 'rowspan' => 1], uid: 'b1'),
+					$this->text('Bottom', ['colspan' => 6, 'rowspan' => 1], uid: 'b2'),
+				],
+				['colspan' => 6, 'rowspan' => 2],
+				meta: ['class' => ['zxx' => 'band']],
+			),
+		])->json();
+		$split = $json['blocks'][0];
+
+		$this->assertSame(['uid', 'type', 'layout', 'blocks', 'meta'], array_keys($split));
+		$this->assertNull($split['type']);
+		$this->assertSame(['class' => 'band'], $split['meta']);
+		$this->assertSame(['text', 'text'], array_column($split['blocks'], 'type'));
+		$this->assertArrayNotHasKey('handle', $split['blocks'][0]);
+		$this->assertSame('Bottom', $split['blocks'][1]['fields']['text']);
+		$this->assertSame('{}', json_encode($split['blocks'][0]['meta']));
 	}
 
 	public function testReadersClampSplitBlocksIntoTheirArea(): void

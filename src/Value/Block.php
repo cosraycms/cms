@@ -12,6 +12,7 @@ use Cosray\Exception\NoSuchProperty;
 use Cosray\Field;
 use Cosray\Markup;
 use Override;
+use stdClass;
 
 use function Cosray\escape;
 
@@ -138,18 +139,47 @@ class Block extends Value
 	#[Override]
 	public function json(): array
 	{
-		$json = $this->resolve(static fn(Value $value): mixed => $value->json());
-		$json['type'] = $json['handle'];
-		unset($json['handle']);
+		$meta = [];
 
-		return $json;
+		foreach (array_keys(is_array($this->data['meta'] ?? null) ? $this->data['meta'] : []) as $key) {
+			$value = $this->meta((string) $key);
+
+			if ($value !== null) {
+				$meta[$key] = $value;
+			}
+		}
+
+		return [
+			'uid' => $this->uid(),
+			'type' => $this->handle(),
+			'layout' => $this->layout->array(),
+			...(
+				$this->type === null
+					? ['blocks' => array_map(static fn(Block $block): array => $block->json(), $this->blocks)]
+					: ['fields' => self::object($this->values(static fn(Value $value): mixed => $value->json()))]
+			),
+			'meta' => self::object($meta),
+		];
 	}
 
-	/** @return array<string, mixed> */
+	/** @return array{uid: ?string, type: ?string, handle: ?string, layout: array{colspan: int, rowspan: int, col?: int, row?: int}, fields?: array<string, mixed>, blocks?: list<array<string, mixed>>, meta: array<mixed>} */
 	#[Override]
 	public function raw(): array
 	{
-		return $this->resolve(static fn(Value $value): mixed => $value->raw());
+		$meta = $this->data['meta'] ?? [];
+
+		return [
+			'uid' => $this->uid(),
+			'type' => $this->type,
+			'handle' => $this->handle(),
+			'layout' => $this->layout->array(),
+			...(
+				$this->type === null
+					? ['blocks' => array_map(static fn(Block $block): array => $block->raw(), $this->blocks)]
+					: ['fields' => $this->values(static fn(Value $value): mixed => $value->raw())]
+			),
+			'meta' => is_array($meta) ? $meta : [],
+		];
 	}
 
 	#[Override]
@@ -237,28 +267,19 @@ class Block extends Value
 
 	/**
 	 * @param callable(Value): mixed $resolve
-	 * @return array{uid: ?string, type: ?string, handle: ?string, layout: array{colspan: int, rowspan: int, col?: int, row?: int}, fields?: array<string, mixed>, blocks?: list<array<string, mixed>>, meta: array<mixed>}
+	 * @return array<string, mixed>
 	 */
-	private function resolve(callable $resolve): array
+	private function values(callable $resolve): array
 	{
-		$meta = $this->data['meta'] ?? [];
-		$result = [
-			'uid' => $this->uid(),
-			'type' => $this->type,
-			'handle' => $this->handle(),
-			'layout' => $this->layout->array(),
-		];
+		return array_map(static fn(Field\Field $field): mixed => $resolve($field->value()), $this->fields);
+	}
 
-		if ($this->type === null) {
-			$result['blocks'] = array_map(static fn(Block $block): array => $block->resolve($resolve), $this->blocks);
-		} else {
-			$result['fields'] = array_map(static fn(Field\Field $field): mixed => $resolve(
-				$field->value(),
-			), $this->fields);
-		}
-
-		$result['meta'] = is_array($meta) ? $meta : [];
-
-		return $result;
+	/**
+	 * @param array<array-key, mixed> $map
+	 * @return array<array-key, mixed>|stdClass
+	 */
+	private static function object(array $map): array|stdClass
+	{
+		return $map === [] ? new stdClass() : $map;
 	}
 }

@@ -99,7 +99,7 @@ The resolved view, the default, adds `fields`: every value resolved for the loca
 | Reference | A list of `{uid}` |
 | Link | `{href, target?, rel?}`, like an image's link, or null without a target or when it is gone |
 | Entries | A list of `{uid, type, fields}`, `type` naming the row type by handle |
-| Blocks | `{columns, blocks}`; each block has `uid`, `type`, `layout`, `fields` and `meta`, a split `blocks` instead of `fields` |
+| Blocks | `{columns, blocks}`; each block has `uid`, `type` by handle, `layout`, `fields` and `meta`, its settings such as `class` resolved like values; a split has `blocks` instead of `fields`, and its `type` is null |
 
 File URLs are absolute, also in the HTML of rich text and in links to files: they start with the scheme and host of the request, or those of `app.url` where there is no request, and include `app.url_prefix`. Links to pages stay root-relative, so a frontend can route them. Templates keep root-relative file URLs. An image the resize pipeline cannot process, such as an SVG, gives its original URL for every size. A file whose catalog entry is gone is left out.
 
