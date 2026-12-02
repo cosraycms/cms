@@ -1697,19 +1697,36 @@ final class Editor extends Panel
 	 */
 	private function embedContent(array $data): array
 	{
-		$given = json_decode((string) $this->request->param('content', ''), true);
+		$content = $this->request->param('content', '');
 
-		if (!is_array($given)) {
+		if ($content === '') {
 			return $data;
 		}
 
+		$given = is_string($content) ? json_decode($content, true) : null;
+
+		if (!is_array($given) || $given !== [] && array_is_list($given)) {
+			throw $this->invalidContent('`content` is a JSON object of fields.');
+		}
+
 		foreach ($given as $name => $value) {
-			if (is_array($value) && is_array($data['content'][$name] ?? null)) {
-				$data['content'][$name] = array_replace_recursive($data['content'][$name], $value);
+			if (!is_array($data['content'][$name] ?? null)) {
+				throw $this->invalidContent("The node type has no field '{$name}'.");
 			}
+
+			if (!is_array($value) || array_key_exists('value', $value) && !is_array($value['value'])) {
+				throw $this->invalidContent("`{$name}` is an object like {\"value\": {\"zxx\": …}}.");
+			}
+
+			$data['content'][$name] = array_replace_recursive($data['content'][$name], $value);
 		}
 
 		return $data;
+	}
+
+	private function invalidContent(string $message): HttpBadRequest
+	{
+		return new HttpBadRequest($this->request, payload: ['message' => $message]);
 	}
 
 	private function types(): Types

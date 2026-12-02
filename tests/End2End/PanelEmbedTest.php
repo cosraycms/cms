@@ -138,6 +138,25 @@ final class PanelEmbedTest extends End2EndTestCase
 		);
 	}
 
+	public function testEmbeddedCreationRefusesContentItCannotFillIn(): void
+	{
+		$this->authenticateAs('editor');
+
+		foreach ([
+			'{"title": "Plain"}',
+			'{"title": {"value": "Plain"}}',
+			'{"unknown": {"value": {"zxx": "Value"}}}',
+			'["title"]',
+			'no json',
+		] as $content) {
+			$response = $this->makeRequest('GET', '/panel/node/create/test-document', [
+				'query' => ['from' => 'embed', 'content' => $content],
+			]);
+
+			$this->assertSame(400, $response->getStatusCode(), $content);
+		}
+	}
+
 	/**
 	 * @param array<string, string> $body
 	 * @return array{status: int, body: array<string, mixed>}
