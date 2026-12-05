@@ -193,7 +193,8 @@ $closeUrl = $screen->url(['file' => null]);
 		</div>
 
 		<footer class="cms-media-detail-foot">
-			<button type="submit" class="cms-button cms-button-danger" form="media-detail-delete">
+			<?php // The id keeps focus here when a refused delete swaps the detail. ?>
+			<button type="submit" class="cms-button cms-button-danger" id="media-detail-delete-button" form="media-detail-delete">
 				<?= Icon::render('trash3') ?>
 				<?= escape(__('common:delete')) ?>
 			</button>

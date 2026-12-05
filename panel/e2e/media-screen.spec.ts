@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { file, signIn } from './support';
+import { COVER, field, file, openNode, save, signIn, upload } from './support';
 
 test('searches texts, narrows to unused files and deletes a selection', async ({ page }) => {
 	await signIn(page);
@@ -79,4 +79,26 @@ test('deleting a file asks in a panel dialog first', async ({ page }) => {
 	await detail.getByRole('button', { name: 'Delete' }).click();
 	await question.getByRole('button', { name: 'Delete file' }).click();
 	await expect(tile).toHaveCount(0);
+});
+
+test('a refused delete keeps focus on the delete button', async ({ page }) => {
+	await openNode(page, 'focal');
+	await upload(field(page, COVER), 'screen-5.jpg');
+	await save(page);
+
+	await page.goto('/panel/media');
+	await page.locator('[data-media-tile]').filter({ hasText: 'screen-5.jpg' }).click();
+	const detail = page.locator('#media-detail');
+	await expect(detail.locator('.cms-media-detail-head h2')).toHaveText('screen-5.jpg');
+
+	const button = detail.getByRole('button', { name: 'Delete' });
+	await button.focus();
+	await page.keyboard.press('Enter');
+	await page
+		.getByRole('dialog', { name: 'Delete file' })
+		.getByRole('button', { name: 'Delete file' })
+		.click();
+
+	await expect(detail.getByRole('alert')).toBeVisible();
+	await expect(button).toBeFocused();
 });
