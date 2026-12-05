@@ -108,17 +108,17 @@ $listUrl = (string) $listUrl;
 										<?php // The name in the next cell names the user. ?>
 										<?php $this->include('component/avatar', ['avatar' => $row['avatar'], 'size' => 'sm']) ?>
 									</td>
-									<td class="cms-list-cell" role="cell">
+									<td class="cms-list-cell" role="cell" data-label="<?= escape(__('user:name')) ?>">
 										<?php if (is_string($row['url'])): ?>
 											<a class="cms-list-value" href="<?= escape($row['url']) ?>"><?= escape((string) $row['title']) ?></a>
 										<?php else: ?>
 											<span class="cms-list-value"><?= escape((string) $row['title']) ?></span>
 										<?php endif ?>
 									</td>
-									<td class="cms-list-cell" role="cell"><span class="cms-list-value"><?= escape((string) $row['email']) ?></span></td>
-									<td class="cms-list-cell" role="cell"><span class="cms-list-value"><?= escape((string) $row['type']) ?></span></td>
-									<td class="cms-list-cell" role="cell"><span class="cms-list-value"><?= escape(implode(', ', $row['roles'])) ?></span></td>
-									<td class="cms-list-cell cms-list-col-status" role="cell">
+									<td class="cms-list-cell" role="cell" data-label="<?= escape(__('user:email')) ?>"><span class="cms-list-value"><?= escape((string) $row['email']) ?></span></td>
+									<td class="cms-list-cell" role="cell" data-label="<?= escape(__('user:type')) ?>"><span class="cms-list-value"><?= escape((string) $row['type']) ?></span></td>
+									<td class="cms-list-cell" role="cell" data-label="<?= escape(__('user:roles')) ?>"><span class="cms-list-value"><?= escape(implode(', ', $row['roles'])) ?></span></td>
+									<td class="cms-list-cell cms-list-col-status" role="cell" data-label="<?= escape(__('collection:status')) ?>">
 										<span class="cms-status <?= $row['active'] ? 'is-published' : 'is-unpublished' ?>">
 											<?= escape($row['active'] ? __('user:active') : __('user:inactive')) ?>
 										</span>

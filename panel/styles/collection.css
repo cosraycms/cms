@@ -991,6 +991,11 @@
 			white-space: normal;
 		}
 
+		/* A grid item would stretch the badge across the value column. */
+		& .cms-list-cell > .cms-status {
+			justify-self: start;
+		}
+
 		& .cms-list-cell.cms-list-col-number {
 			justify-content: normal;
 			text-align: start;
