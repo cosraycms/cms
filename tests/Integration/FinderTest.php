@@ -426,6 +426,34 @@ final class FinderTest extends IntegrationTestCase
 		$this->assertSame('search-node-alpha', Factory::meta($nodes[0], 'uid'));
 	}
 
+	public function testFinderSearchesAnOptionFieldByValueAndLabel(): void
+	{
+		$labelled = $this->createTestType('test-labelled-options');
+		$other = $this->createTestType('ordered-test-page');
+		$option = static fn(string $value): array => ['type' => 'option', 'value' => ['zxx' => $value]];
+
+		foreach ([
+			'room-single' => [$labelled, ['room' => $option('single'), 'size' => $option('s')]],
+			'room-double' => [$labelled, ['room' => $option('double'), 'size' => $option('l')]],
+			'room-other' => [$other, ['room' => $option('l')]],
+		] as $uid => [$type, $content]) {
+			$this->createTestNode(['uid' => $uid, 'type' => $type, 'content' => $content]);
+		}
+
+		$search = fn(string $query, string ...$types): array => array_map(
+			static fn(object $node): string => Factory::meta($node, 'uid'),
+			iterator_to_array(
+				$this->createCms()->nodes()->types(...$types)->search($query, ['room', 'size'])->order('uid'),
+			),
+		);
+
+		$this->assertSame(['room-double'], $search('large', 'test-labelled-options', 'ordered-test-page'));
+		$this->assertSame(['room-double'], $search('double room', 'test-labelled-options'));
+		$this->assertSame(['room-single'], $search('single', 'test-labelled-options'));
+		// Labels belong to the type that declares them.
+		$this->assertSame([], $search('large', 'ordered-test-page'));
+	}
+
 	public function testFinderSearchesMaterializedTitleValues(): void
 	{
 		$typeId = $this->createTestType('ordered-test-page');

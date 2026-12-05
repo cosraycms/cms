@@ -8,6 +8,7 @@ use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
+use Cosray\Field\Option;
 use Cosray\Fulltext\Configurations;
 use Cosray\Fulltext\Query;
 use Cosray\Fulltext\Search;
@@ -26,6 +27,8 @@ final class Nodes implements Iterator
 
 	private string $whereFields = '';
 	private string $whereTypes = '';
+	/** @var list<string> the handles types() narrowed to, empty for every type */
+	private array $typeHandles = [];
 	private string $order = '';
 	/** @var array<string, string> */
 	private array $orderParams = [];
@@ -153,10 +156,11 @@ final class Nodes implements Iterator
 	 * A search on `$fields`: each word or phrase of the query occurs in one
 	 * of them, words of three characters and more also inside longer words.
 	 * `uid` matches a whole uid or its start, `type` a type's handle or its
-	 * label as the panel shows it. With `$fulltext`, a word may also match
-	 * through the node's full-text document in the current locale, and
-	 * results order by relevance unless order() is set; unlike fulltext(),
-	 * it does not require an active URL unless activeUrl() asks for one.
+	 * label as the panel shows it, an option field its value or its
+	 * option's label. With `$fulltext`, a word may also match through the
+	 * node's full-text document in the current locale, and results order by
+	 * relevance unless order() is set; unlike fulltext(), it does not require
+	 * an active URL unless activeUrl() asks for one.
 	 *
 	 * @param array<string> $fields
 	 */
@@ -193,7 +197,7 @@ final class Nodes implements Iterator
 				'uid', 'id' => $uid = true,
 				'title' => $texts[] = SearchCompiler::TITLE,
 				'type' => $types = ['t.handle', $this->typeLabels()],
-				default => $texts[] = $this->fieldExpression($field),
+				default => array_push($texts, ...$this->fieldTexts($field)),
 			};
 		}
 
@@ -222,6 +226,7 @@ final class Nodes implements Iterator
 	public function types(string ...$types): self
 	{
 		$this->whereTypes = $this->typesCondition(array_values($types));
+		$this->typeHandles = $this->handles(array_values($types));
 
 		return $this;
 	}
@@ -229,6 +234,7 @@ final class Nodes implements Iterator
 	public function type(string $type): self
 	{
 		$this->whereTypes = $this->typesCondition([$type]);
+		$this->typeHandles = $this->handles([$type]);
 
 		return $this;
 	}
@@ -632,6 +638,66 @@ final class Nodes implements Iterator
 		);
 	}
 
+	/**
+	 * What a search on a field matches: its value, and for an option field
+	 * also the translated label of the stored option, as a column shows it.
+	 *
+	 * @return list<string>
+	 */
+	private function fieldTexts(string $field): array
+	{
+		$value = $this->fieldExpression($field);
+		$labels = isset($this->builtins[$field]) ? null : $this->optionLabels($field, $value);
+
+		return $labels === null ? [$value] : [$value, $labels];
+	}
+
+	/**
+	 * The translated label of the option `$value` holds, per type, for the
+	 * types in reach whose field of that name is an option field with
+	 * labels; null when there is none.
+	 */
+	private function optionLabels(string $field, string $value): ?string
+	{
+		$db = $this->context->db;
+		$types = $this->context->container->tag(Bootstrap::NODE_TAG);
+		$cases = [];
+
+		foreach ($types->entries() as $handle) {
+			$class = $types->entry($handle)->definition();
+
+			if (
+				$this->typeHandles !== []
+				&& !in_array($handle, $this->typeHandles, true)
+				|| !is_string($class)
+				|| !class_exists($class)
+			) {
+				continue;
+			}
+
+			$node = $this->nodeFactory->blueprint($class, $this->context, $this->cms);
+			$option = Factory::fieldsFor($node)[$field] ?? null;
+			$labels = [];
+
+			if (!$option instanceof Option) {
+				continue;
+			}
+
+			foreach ($option->getOptions() as $entry) {
+				if (is_array($entry) && is_scalar($entry['value'] ?? null) && is_string($entry['label'] ?? null)) {
+					$labels[] =
+						'WHEN ' . $db->quote((string) $entry['value']) . ' THEN ' . $db->quote(__($entry['label']));
+				}
+			}
+
+			if ($labels !== []) {
+				$cases[] = 'WHEN ' . $db->quote($handle) . " THEN CASE {$value} " . implode(' ', $labels) . ' END';
+			}
+		}
+
+		return $cases === [] ? null : 'CASE t.handle ' . implode(' ', $cases) . ' END';
+	}
+
 	/** Each registered type's label as the panel shows it, translated. */
 	private function typeLabels(): string
 	{
@@ -655,16 +721,24 @@ final class Nodes implements Iterator
 		return $labels === [] ? "''" : 'CASE t.handle ' . implode(' ', $labels) . ' END';
 	}
 
+	/**
+	 * @param list<string> $types classes or handles
+	 * @return list<string>
+	 */
+	private function handles(array $types): array
+	{
+		return array_map(
+			fn(string $type): string => class_exists($type) ? (string) $this->types->get($type, 'handle') : $type,
+			$types,
+		);
+	}
+
 	/** @param list<string> $types */
 	private function typesCondition(array $types): string
 	{
 		$result = [];
 
-		foreach ($types as $type) {
-			if (class_exists($type)) {
-				$type = (string) $this->types->get($type, 'handle');
-			}
-
+		foreach ($this->handles($types) as $type) {
 			$result[] = 't.handle = ' . $this->context->db->quote($type);
 		}
 

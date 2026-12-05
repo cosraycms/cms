@@ -267,7 +267,7 @@ Column::text(__('Venue'), static fn(Wrapper $node): string => $node->venue->city
 Column::type()->search(false);
 ```
 
-A column searched this way matches words by the rules of the [combined search](fulltext.md#combined-with-a-field-search), substring matches included, so it suits identifiers, codes and names that full-text analysis does not; prose belongs in the full-text document. A closure's column without fields, or `search()` on a meta value other than `meta.name`, `meta.uid` or `meta.handle`, is a configuration error.
+A column searched this way matches words by the rules of the [combined search](fulltext.md#combined-with-a-field-search), substring matches included, so it suits identifiers, codes and names that full-text analysis does not; prose belongs in the full-text document. An option column matches both the stored value and the label it shows, while its sort orders by the stored value. A closure's column without fields, or `search()` on a meta value other than `meta.name`, `meta.uid` or `meta.handle`, is a configuration error.
 
 #### User columns
 
