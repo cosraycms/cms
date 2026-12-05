@@ -58,10 +58,13 @@ $maxDepth = $maxDepth === null ? null : (int) $maxDepth;
 							required
 							pattern="[a-z0-9-]{1,32}"
 							value="<?= escape($handle) ?>"
-							aria-describedby="menu-handle-help"
+							aria-describedby="menu-handle-help<?= isset($errors['menu']) ? ' menu-handle-error' : '' ?>"
 							<?= isset($errors['menu']) ? 'aria-invalid="true"' : '' ?> />
 					</div>
 					<p class="cms-menus-help" id="menu-handle-help"><?= escape(__('menu:handle-help')) ?></p>
+					<?php if (isset($errors['menu'])): ?>
+						<p class="cms-field-error" id="menu-handle-error"><?= escape((string) $errors['menu']) ?></p>
+					<?php endif ?>
 				</div>
 
 				<?php $this->include('menu/localized', [
@@ -93,7 +96,7 @@ $maxDepth = $maxDepth === null ? null : (int) $maxDepth;
 					</div>
 					<p class="cms-menus-help" id="menu-max-depth-help"><?= escape(__('menu:max-depth-help')) ?></p>
 					<?php if (isset($errors['maxDepth'])): ?>
-						<p class="cms-menus-error" id="menu-max-depth-error"><?= escape((string) $errors['maxDepth']) ?></p>
+						<p class="cms-field-error" id="menu-max-depth-error"><?= escape((string) $errors['maxDepth']) ?></p>
 					<?php endif ?>
 				</div>
 

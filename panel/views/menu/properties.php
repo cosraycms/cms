@@ -51,7 +51,7 @@ $manages = (bool) $manages;
 						<?= isset($errors['maxDepth']) ? 'aria-describedby="menu-max-depth-error" aria-invalid="true"' : '' ?> />
 				</div>
 				<?php if (isset($errors['maxDepth'])): ?>
-					<p class="cms-menus-error" id="menu-max-depth-error"><?= escape((string) $errors['maxDepth']) ?></p>
+					<p class="cms-field-error" id="menu-max-depth-error"><?= escape((string) $errors['maxDepth']) ?></p>
 				<?php endif ?>
 			</div>
 
@@ -70,7 +70,7 @@ $manages = (bool) $manages;
 						<?= isset($errors['menu']) ? 'aria-describedby="menu-handle-error" aria-invalid="true"' : '' ?> />
 				</div>
 				<?php if (isset($errors['menu'])): ?>
-					<p class="cms-menus-error" id="menu-handle-error"><?= escape((string) $errors['menu']) ?></p>
+					<p class="cms-field-error" id="menu-handle-error"><?= escape((string) $errors['menu']) ?></p>
 				<?php endif ?>
 			</div>
 

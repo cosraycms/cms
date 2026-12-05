@@ -56,6 +56,6 @@ $described = trim((is_string($help) ? "{$id}-help " : '') . (is_string($error) ?
 			<?= $helpHidden ? 'hidden' : '' ?>><?= escape($help) ?></p>
 	<?php endif ?>
 	<?php if (is_string($error)): ?>
-		<p class="cms-menus-error" id="<?= escape($id) ?>-error"><?= escape($error) ?></p>
+		<p class="cms-field-error" id="<?= escape($id) ?>-error"><?= escape($error) ?></p>
 	<?php endif ?>
 </div>

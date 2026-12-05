@@ -74,7 +74,7 @@ $section = static fn(string $names): bool => !in_array($type, explode(' ', $name
 				</select>
 			</div>
 			<?php if (isset($errors['type'])): ?>
-				<p class="cms-menus-error"><?= escape((string) $errors['type']) ?></p>
+				<p class="cms-field-error"><?= escape((string) $errors['type']) ?></p>
 			<?php endif ?>
 		</div>
 
@@ -119,7 +119,7 @@ $section = static fn(string $names): bool => !in_array($type, explode(' ', $name
 				<div class="cms-menu-tree-picker-results" data-menu-picker-results hidden></div>
 			</div>
 			<?php if (isset($errors['node'])): ?>
-				<p class="cms-menus-error"><?= escape((string) $errors['node']) ?></p>
+				<p class="cms-field-error"><?= escape((string) $errors['node']) ?></p>
 			<?php endif ?>
 		</div>
 
@@ -189,7 +189,7 @@ $section = static fn(string $names): bool => !in_array($type, explode(' ', $name
 				<div class="cms-menu-tree-picker-results" data-menu-picker-results hidden></div>
 			</div>
 			<?php if (isset($errors['asset'])): ?>
-				<p class="cms-menus-error"><?= escape((string) $errors['asset']) ?></p>
+				<p class="cms-field-error"><?= escape((string) $errors['asset']) ?></p>
 			<?php endif ?>
 		</div>
 
@@ -247,7 +247,7 @@ $section = static fn(string $names): bool => !in_array($type, explode(' ', $name
 				<div class="cms-menu-tree-picker-results" data-menu-picker-results hidden></div>
 			</div>
 			<?php if (isset($errors['image'])): ?>
-				<p class="cms-menus-error"><?= escape((string) $errors['image']) ?></p>
+				<p class="cms-field-error"><?= escape((string) $errors['image']) ?></p>
 			<?php endif ?>
 		</div>
 
@@ -267,7 +267,7 @@ $section = static fn(string $names): bool => !in_array($type, explode(' ', $name
 					<?= isset($errors['class']) ? 'aria-invalid="true"' : '' ?> />
 			</div>
 			<?php if (isset($errors['class'])): ?>
-				<p class="cms-menus-error"><?= escape((string) $errors['class']) ?></p>
+				<p class="cms-field-error"><?= escape((string) $errors['class']) ?></p>
 			<?php endif ?>
 		</div>
 

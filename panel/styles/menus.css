@@ -139,10 +139,6 @@
 			margin-left: var(--cms-space-5);
 		}
 
-		& .cms-menus-error {
-			margin: 0;
-		}
-
 		/* Under the handle, which is what it is about. The columns it spans
 		   are all intrinsic, so it has to be kept out of their sizing or a
 		   long sentence widens the buttons instead of wrapping. */
@@ -166,12 +162,6 @@
 				grid-column: 2 / -1;
 			}
 		}
-	}
-
-	& .cms-menus-error {
-		margin: var(--cms-space-1) 0 0;
-		color: var(--cms-color-danger-text);
-		font-size: var(--cms-font-size-xs);
 	}
 
 	& .cms-menu-tree-workspace {
