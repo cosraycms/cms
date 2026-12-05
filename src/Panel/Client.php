@@ -55,8 +55,10 @@ final class Client
 	 * A static `import … from '…'`, `import '…'` or `export … from '…'`. The
 	 * served modules are formatted, unminified source, where statements start
 	 * after whitespace or a brace; `import(` and a JSDoc `@import` never match.
+	 * The lookbehind, unlike a leading `(?:^|[\s;{}])`, lets PCRE skip to the
+	 * keywords instead of trying a match at every whitespace character.
 	 */
-	private const string STATIC_IMPORT = '/(?:^|[\s;{}])(?:import|export)\s+(?:[^\'"`;]*?\sfrom\s*)?[\'"]([^\'"\n]+)[\'"]/';
+	private const string STATIC_IMPORT = '/(?<![^\s;{}])(?:import|export)\s+(?:[^\'"`;]*?\sfrom\s*)?[\'"]([^\'"\n]+)[\'"]/';
 
 	public readonly string $dir;
 	private ?string $version = null;
