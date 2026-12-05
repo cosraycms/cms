@@ -9,6 +9,7 @@ use Celema\Core\Factory\Factory;
 use Celema\Core\Request;
 use Celema\Core\Response;
 use Cosray\Config;
+use Cosray\Session;
 use Cosray\User\Tokens as TokenStore;
 use DateTimeImmutable;
 use Throwable;
@@ -18,6 +19,9 @@ use ValueError;
 final class Tokens extends Panel
 {
 	protected const string AREA = 'system';
+
+	/** Carries a new token from its creation to the page that shows it once. */
+	private const string CREATED = 'tokens.created';
 
 	public function __construct(
 		Config $config,
@@ -31,11 +35,19 @@ final class Tokens extends Panel
 	/** @return array<string, mixed> */
 	public function index(): array
 	{
-		return $this->page();
+		$session = $this->session();
+		$created = $session?->pull(self::CREATED, null);
+
+		return $this->page(created: is_string($created) ? $created : null);
 	}
 
-	/** @return array<string, mixed> */
-	public function store(): array
+	/**
+	 * A created token is shown on the page a redirect leads to, so that
+	 * reloading that page cannot send the form again and create another.
+	 *
+	 * @return array<string, mixed>|Response
+	 */
+	public function store(Factory $factory): array|Response
 	{
 		$data = $this->formData();
 		$name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
@@ -58,7 +70,15 @@ final class Tokens extends Panel
 			);
 		}
 
-		return $this->page(created: $created['token']);
+		$session = $this->session();
+
+		if ($session === null) {
+			return $this->page(created: $created['token']);
+		}
+
+		$session->set(self::CREATED, $created['token']);
+
+		return Response::create($factory)->redirect($this->panelPath() . '/profile/tokens', 303);
 	}
 
 	public function revoke(Factory $factory, string $uid): Response
@@ -66,6 +86,13 @@ final class Tokens extends Panel
 		$this->tokens->revoke($this->currentUser(), $uid);
 
 		return Response::create($factory)->redirect($this->panelPath() . '/profile/tokens', 303);
+	}
+
+	private function session(): ?Session
+	{
+		$session = $this->request->get('session', null);
+
+		return $session instanceof Session && $session->active() ? $session : null;
 	}
 
 	/** @return array<string, mixed> */

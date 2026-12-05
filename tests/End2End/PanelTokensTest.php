@@ -28,9 +28,10 @@ final class PanelTokensTest extends End2EndTestCase
 			'name' => 'Shop import',
 			'expires' => '2099-12-31',
 		]]);
-		$html = $this->getHtmlResponse($created);
+		$this->assertResponseStatus(303, $created);
+		$this->assertSame('/panel/profile/tokens', $created->getHeaderLine('Location'));
 
-		$this->assertResponseOk($created);
+		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/profile/tokens'));
 		$this->assertSame(1, preg_match('/readonly value="([a-f0-9]{64})"/', $html, $match), $html);
 		$users = new Users($this->db());
 		$user = $users->byAuthToken($match[1]);
