@@ -233,6 +233,44 @@ describe('richtext dialogs', () => {
 		expect(content.querySelector('a')?.textContent).toBe('Hello');
 		expect(notify).toHaveBeenCalledOnce();
 	});
+
+	it('keeps the picked page marked when a later search lists it again', async () => {
+		await editor();
+		const pages = [
+			{ uid: 'home', title: 'Home', type: 'page', typeLabel: 'Page' },
+			{ uid: 'about', title: 'About', type: 'page', typeLabel: 'Page' },
+		];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(JSON.stringify({ ok: true, nodes: pages }))),
+		);
+		await action('richtext:add-page-link');
+		[...document.querySelectorAll<HTMLElement>('dialog [role="tab"]')]
+			.find((tab) => tab.textContent?.includes('node:page'))!
+			.click();
+		const input = document.querySelector<HTMLInputElement>('dialog input[type="search"]')!;
+		const search = async (term: string) => {
+			const before = document.querySelector('dialog .cms-nodesearch-results');
+			input.value = term;
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			await vi.waitFor(() => {
+				const list = document.querySelector('dialog .cms-nodesearch-results');
+				expect(list).not.toBeNull();
+				expect(list).not.toBe(before);
+			});
+		};
+		const marked = () =>
+			[...document.querySelectorAll('dialog .cms-nodesearch-result.is-active')].map(
+				(result) => result.querySelector('.cms-nodesearch-title')?.textContent,
+			);
+
+		await search('o');
+		document.querySelectorAll<HTMLElement>('dialog .cms-nodesearch-result')[1]!.click();
+		expect(marked()).toEqual(['About']);
+
+		await search('ou');
+		expect(marked()).toEqual(['About']);
+	});
 });
 
 // The picker the dialogs embed, as the server would render it.

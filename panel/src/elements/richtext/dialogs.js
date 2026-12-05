@@ -85,7 +85,7 @@ export function nodeTitle(uid) {
 
 /**
  * A node search for link targets: the current pick on top, results below
- * the search box as they arrive.
+ * the search box as they arrive, the pick marked among them.
  *
  * @param {string} selected
  * @param {(node: NodeInfo) => void} pick
@@ -103,6 +103,7 @@ function nodeSearch(selected, pick) {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer;
 	let request = 0;
+	let picked = selected;
 
 	/** @param {NodeInfo} node */
 	function showCurrent(node) {
@@ -126,6 +127,7 @@ function nodeSearch(selected, pick) {
 			const choice = document.createElement('button');
 			choice.type = 'button';
 			choice.className = 'cms-nodesearch-result';
+			choice.classList.toggle('is-active', node.uid === picked);
 			choice.append(create('span', 'cms-nodesearch-title', node.title || node.uid));
 
 			if (node.typeLabel) {
@@ -137,6 +139,7 @@ function nodeSearch(selected, pick) {
 					other.classList.toggle('is-active', other === choice);
 				}
 
+				picked = node.uid;
 				showCurrent(node);
 				pick(node);
 			});
