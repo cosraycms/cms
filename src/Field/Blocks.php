@@ -250,25 +250,8 @@ class Blocks extends Field implements
 		$rows = $this->rowsShape();
 
 		if ($this->isAsymmetricallyTranslated()) {
-			$locales = $this->owner->locales();
-			$defaultLocale = $locales->getDefault()->id;
-			$i18nShape = Shapes::create();
-
-			foreach ($locales as $locale) {
-				$localeField = $i18nShape
-					->add($locale->id, $rows)
-					->label($this->valueLabel($locale))
-					->prepare(Prepare::nullAsEmpty(...));
-
-				if ($this->isRequired() && $locale->id === $defaultLocale) {
-					$localeField->rules('required');
-				} else {
-					$localeField->optional()->nullable();
-				}
-			}
-
 			$value = $shape
-				->add('value', $i18nShape)
+				->add('value', $this->localeShape($rows, prepare: Prepare::nullAsEmpty(...)))
 				->rules(...$this->validators)
 				->prepare(Prepare::nullAsEmpty(...));
 		} else {

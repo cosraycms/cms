@@ -89,28 +89,12 @@ class File extends Field implements Capability\Limitable, Capability\Translatabl
 		$this->addType($shape);
 
 		if ($this->isAsymmetricallyTranslated()) {
-			$i18nShape = Shapes::create();
-			$locales = $this->owner->locales();
-			$defaultLocale = $locales->getDefault()->id;
-
-			foreach ($locales as $locale) {
-				$localeValidators = $limitValidators;
-				$localeField = $i18nShape
-					->add($locale->id, $this->fileListShape($locale->id === $defaultLocale))
-					->label($this->valueLabel($locale))
-					->prepare(Prepare::nullAsEmpty(...));
-
-				if ($this->isRequired() && $locale->id === $defaultLocale) {
-					$localeValidators[] = 'required';
-				} else {
-					$localeField->optional()->nullable();
-				}
-
-				$localeField->rules(...$localeValidators);
-			}
-
 			$value = $shape
-				->add('value', $i18nShape)
+				->add('value', $this->localeShape(
+					$this->fileListShape(...),
+					$limitValidators,
+					Prepare::nullAsEmpty(...),
+				))
 				->rules(...$this->validators)
 				->prepare(Prepare::nullAsEmpty(...));
 		} else {

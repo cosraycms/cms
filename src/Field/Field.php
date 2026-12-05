@@ -7,6 +7,7 @@ namespace Cosray\Field;
 use Celema\Sire\Contract;
 use Celema\Sire\Extra;
 use Celema\Sire\Shape;
+use Closure;
 use Cosray\Exception\RuntimeException;
 use Cosray\Field\Schema\Handler;
 use Cosray\Locale;
@@ -266,6 +267,45 @@ abstract class Field implements
 		}
 
 		return $label . ' (' . $locale->title . ')';
+	}
+
+	/**
+	 * A value per locale of the owner. A required field needs one only in
+	 * the default language; the others may wait for their translation.
+	 *
+	 * @param string|Contract\Validator|Closure(bool): (string|Contract\Validator) $type
+	 *        the value's type, or a closure that gets whether the locale is
+	 *        the default and returns it
+	 * @param list<string> $rules for each locale's value
+	 * @param ?Closure(mixed): mixed $prepare for each locale's value
+	 */
+	protected function localeShape(
+		string|Contract\Validator|Closure $type,
+		array $rules = [],
+		?Closure $prepare = null,
+	): Shape {
+		$shape = Shapes::create();
+		$locales = $this->owner->locales();
+		$default = $locales->getDefault()->id;
+
+		foreach ($locales as $locale) {
+			$isDefault = $locale->id === $default;
+			$field = $shape
+				->add($locale->id, $type instanceof Closure ? $type($isDefault) : $type)
+				->label($this->valueLabel($locale));
+
+			if ($prepare !== null) {
+				$field->prepare($prepare);
+			}
+
+			if ($this->isRequired() && $isDefault) {
+				$field->rules(...[...$rules, 'required']);
+			} else {
+				$field->rules(...$rules)->optional()->nullable();
+			}
+		}
+
+		return $shape;
 	}
 
 	/** @param list<string> $validators */

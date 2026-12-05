@@ -69,20 +69,7 @@ class Link extends Field implements Capability\Translatable
 		$this->addType($shape);
 
 		if ($this->isTranslatable()) {
-			$defaultLocale = $this->owner->locales()->getDefault()->id;
-			$i18nShape = Shapes::create();
-
-			foreach ($this->owner->locales() as $locale) {
-				$localeField = $i18nShape->add($locale->id, LinkTarget::shape())->label($this->valueLabel($locale));
-
-				if ($this->isRequired() && $locale->id === $defaultLocale) {
-					$localeField->rules('required');
-				} else {
-					$localeField->optional()->nullable();
-				}
-			}
-
-			$value = $shape->add('value', $i18nShape)->rules(...$this->validators);
+			$value = $shape->add('value', $this->localeShape(LinkTarget::shape()))->rules(...$this->validators);
 		} else {
 			$value = $shape->add('value', $this->zxxShape(LinkTarget::shape(), $this->validators));
 		}

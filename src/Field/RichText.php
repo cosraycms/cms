@@ -90,28 +90,7 @@ class RichText extends Text implements Capability\ToolsAware
 		$doc = $this->docValidator();
 
 		if ($this->isTranslatable()) {
-			$locales = $this->owner->locales();
-			$defaultLocale = $locales->getDefault()->id;
-			$i18nShape = Shapes::create();
-
-			foreach ($locales as $locale) {
-				$localeValidators = [];
-
-				if ($this->isRequired() && $locale->id === $defaultLocale) {
-					$localeValidators[] = 'required';
-				}
-
-				$localeField = $i18nShape
-					->add($locale->id, $doc)
-					->label($this->valueLabel($locale))
-					->rules(...$localeValidators);
-
-				if (!in_array('required', $localeValidators, true)) {
-					$localeField->optional()->nullable();
-				}
-			}
-
-			$value = $shape->add('value', $i18nShape)->rules(...$this->validators);
+			$value = $shape->add('value', $this->localeShape($doc))->rules(...$this->validators);
 		} else {
 			$value = $shape->add('value', $this->zxxShape($doc, $this->validators));
 		}
