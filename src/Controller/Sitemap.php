@@ -14,8 +14,9 @@ use XMLWriter;
 
 /**
  * `/sitemap.xml` and `/robots.txt`. A file of either name in the public
- * directory wins. While `app.disallow_robots` is set, the NoIndex
- * middleware answers robots.txt before this controller does.
+ * directory wins, except while `app.disallow_robots` is set: then there is
+ * no sitemap, and the NoIndex middleware answers robots.txt before this
+ * controller does.
  */
 final readonly class Sitemap
 {
@@ -25,13 +26,17 @@ final readonly class Sitemap
 
 	public function sitemap(Context $context, Entries $entries): Response
 	{
+		if ($context->config->app->disallowRobots) {
+			throw new HttpNotFound($context->httpRequest());
+		}
+
 		$file = $this->publicFile($context, 'sitemap.xml');
 
 		if ($file !== null) {
 			return $file;
 		}
 
-		if ($entries->url() === null || $context->config->app->disallowRobots) {
+		if ($entries->url() === null) {
 			throw new HttpNotFound($context->httpRequest());
 		}
 

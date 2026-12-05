@@ -116,6 +116,28 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertSame("User-agent: *\nDisallow: /\n", (string) $this->makeRequest('GET', '/robots.txt')->getBody());
 	}
 
+	public function testAPublicSitemapReplacesTheGeneratedOneUnlessRobotsAreDisallowed(): void
+	{
+		$publicDir = sys_get_temp_dir() . '/cosray-sitemap-' . bin2hex(random_bytes(4));
+		mkdir($publicDir, 0o755, true);
+		file_put_contents("{$publicDir}/sitemap.xml", '<urlset/>');
+
+		try {
+			$this->app = $this->createApp(['app.url' => 'https://example.org', 'path.public' => $publicDir]);
+			$this->assertSame('<urlset/>', (string) $this->makeRequest('GET', '/sitemap.xml')->getBody());
+
+			$this->app = $this->createApp([
+				'app.url' => 'https://example.org',
+				'app.disallow_robots' => true,
+				'path.public' => $publicDir,
+			]);
+			$this->assertSame(404, $this->makeRequest('GET', '/sitemap.xml')->getStatusCode());
+		} finally {
+			unlink("{$publicDir}/sitemap.xml");
+			rmdir($publicDir);
+		}
+	}
+
 	#[Override]
 	protected function createLocales(): CorePlugin
 	{
