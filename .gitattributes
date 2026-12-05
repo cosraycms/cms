@@ -1,4 +1,6 @@
-* text=lf
+* text=auto eol=lf
+# Vendored modules ship as their packages publish them.
+/panel/modules/** -text
 
 /.* export-ignore
 /*.dist export-ignore
