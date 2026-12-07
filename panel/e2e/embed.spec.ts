@@ -109,6 +109,24 @@ test('what an embed refuses shows its own page, which lets the host close it', a
 	}
 });
 
+test('an editor opened without the library uploads and offers no browsing', async ({ page }) => {
+	await host(page, await handoff(page, { edit: 'browserarticle', fields: ['cover'] }));
+	const browsing = page.frameLocator('iframe');
+
+	await expect(browsing.getByRole('button', { name: 'Choose from media' })).toBeVisible();
+
+	await host(
+		page,
+		await handoff(page, { edit: 'browserarticle', fields: ['cover'], library: false }),
+	);
+	const uploading = page.frameLocator('iframe');
+
+	await expect(
+		uploading.getByRole('button', { name: 'upload a file from your device' }),
+	).toBeVisible();
+	await expect(uploading.getByRole('button', { name: 'Choose from media' })).toHaveCount(0);
+});
+
 test('a frame whose session is unknown tells its host', async ({ page }) => {
 	await host(page, `http://127.0.0.1:2140/panel/~${'0'.repeat(64)}/node/browserarticle`);
 

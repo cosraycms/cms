@@ -6,8 +6,9 @@ namespace Cosray\Panel;
 
 /**
  * What an embedded editor may do: edit one node, or create one node of a
- * type and then edit it, limited to fields and locales. Requests below
- * `{panel}/~{key}` carry it as the request attribute `embed`.
+ * type and then edit it, limited to fields and locales, with or without
+ * the media library. Requests below `{panel}/~{key}` carry it as the
+ * request attribute `embed`.
  */
 final readonly class Embed
 {
@@ -17,6 +18,7 @@ final readonly class Embed
 	 * @param ?list<string> $locales the content locales shown; null for all
 	 * @param array<string, mixed> $content source values a node to create starts with
 	 * @param list<string> $origins the origins messages go to, `panel.embed`
+	 * @param bool $library whether the editor browses the media library; without it, it only uploads
 	 */
 	public function __construct(
 		public string $base,
@@ -26,6 +28,7 @@ final readonly class Embed
 		public ?array $locales,
 		public array $content,
 		public array $origins,
+		public bool $library = true,
 	) {}
 
 	public function edits(string $uid): bool

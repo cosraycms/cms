@@ -189,6 +189,16 @@ describe('the frame', () => {
 		expect(ajax).toHaveBeenCalledWith('GET', '/panel/media/picker', expect.anything());
 	});
 
+	it('offers only the upload where the page may not browse the library', async () => {
+		delete window.Cosray;
+		installBridge({ ...system, library: false });
+		const { element } = await files(5);
+		const bar = element.querySelector<HTMLElement>('.cms-media-field > .cms-media-field-bar')!;
+
+		expect(bar.querySelector('.cms-media-field-browse')).toBeNull();
+		expect(bar.querySelector('.cms-media-field-choose')).not.toBeNull();
+	});
+
 	it('marks its group invalid by the editor messages, across renders', async () => {
 		const { element } = await files(5, 2, { descriptionId: 'help' });
 		const group = () => element.querySelector('.cms-media-field[role="group"]');
@@ -332,6 +342,24 @@ describe('filled single field', () => {
 		library.click();
 		await tick();
 		expect(document.querySelector('.cms-modal')).not.toBeNull();
+	});
+
+	it('replaces its file by an upload alone where the page may not browse the library', async () => {
+		delete window.Cosray;
+		installBridge({ ...system, library: false });
+		const { element } = await media('cosray-file', {
+			value: { zxx: [{ uid: 'guide' }] },
+			field: { name: 'single', limit: { min: 0, max: 1 } },
+			assets,
+		} as HostPayload);
+		const picker = element.querySelector<HTMLInputElement>('input[type="file"]')!;
+		const click = vi.spyOn(picker, 'click').mockImplementation(() => {});
+
+		expect(element.querySelector('.cms-media-replace-menu')).toBeNull();
+
+		element.querySelector<HTMLButtonElement>('.cms-media-replace')!.click();
+		expect(click).toHaveBeenCalledOnce();
+		expect(document.querySelector('.cms-modal')).toBeNull();
 	});
 });
 

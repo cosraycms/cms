@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Controller\Panel;
 
+use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
@@ -15,6 +16,7 @@ use Cosray\Assets\Meta;
 use Cosray\Exception\IngestError;
 use Cosray\Locales;
 use Cosray\Middleware\Permission;
+use Cosray\Panel\Embed as EmbedScope;
 use Cosray\Panel\MediaScreen;
 use Cosray\Panel\System;
 use Cosray\References\Usage;
@@ -78,6 +80,7 @@ final class Media extends Panel
 	 */
 	public function search(Database $db, Factory $factory): Response
 	{
+		$this->assertLibrary();
 		$kind = $this->request->param('kind', '');
 		$q = $this->request->param('q', '');
 		$page = new Library($db, $this->config)->page(
@@ -100,6 +103,7 @@ final class Media extends Panel
 	 */
 	public function picker(Database $db): array
 	{
+		$this->assertLibrary();
 		$screen = MediaScreen::fromParams($this->panelPath() . '/media/picker', $this->request->params());
 
 		return [
@@ -218,6 +222,19 @@ final class Media extends Panel
 		}
 
 		return $response->json(['ok' => true]);
+	}
+
+	/**
+	 * An embedded editor whose application turned the library off uploads
+	 * files and browses none: the catalog is one for all who edit.
+	 */
+	private function assertLibrary(): void
+	{
+		$scope = $this->request->get('embed', null);
+
+		if ($scope instanceof EmbedScope && !$scope->library) {
+			throw new HttpForbidden($this->request);
+		}
 	}
 
 	private function screen(): MediaScreen

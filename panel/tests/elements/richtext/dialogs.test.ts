@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../src/elements/richtext.js';
 import { installBridge } from '../../../src/lib/bridge-standalone';
-import type { UploadResult } from '../../../src/lib/bridge';
+import type { BridgeSystem, UploadResult } from '../../../src/lib/bridge';
 import { install as installMenus } from '../../../src/lib/action-menu';
 
 vi.mock('../../../src/lib/locale.js', () => ({ __: (id: string) => id }));
@@ -9,18 +9,26 @@ vi.mock('../../../src/lib/locale.js', () => ({ __: (id: string) => id }));
 const tick = () => Promise.resolve();
 let stopMenus: () => void;
 
+const system: BridgeSystem = {
+	locale: 'en',
+	defaultLocale: 'en',
+	locales: [{ id: 'en', title: 'English' }],
+	customLocales: [],
+	prefix: '/panel',
+	assets: '/assets',
+	debug: false,
+	allowedFiles: { file: [], image: ['png'], video: [] },
+};
+
+/** The page of an embedded editor that only uploads. */
+function withoutLibrary() {
+	delete window.Cosray;
+	installBridge({ ...system, library: false });
+}
+
 beforeEach(() => {
 	stopMenus = installMenus();
-	installBridge({
-		locale: 'en',
-		defaultLocale: 'en',
-		locales: [{ id: 'en', title: 'English' }],
-		customLocales: [],
-		prefix: '/panel',
-		assets: '/assets',
-		debug: false,
-		allowedFiles: { file: [], image: ['png'], video: [] },
-	});
+	installBridge(system);
 	// The dialogs load the library picker through htmx.
 	vi.stubGlobal('htmx', { ajax: vi.fn().mockResolvedValue(undefined) });
 });
@@ -232,6 +240,59 @@ describe('richtext dialogs', () => {
 		expect(content.querySelector('a')?.getAttribute('data-asset')).toBe('doc');
 		expect(content.querySelector('a')?.textContent).toBe('Hello');
 		expect(notify).toHaveBeenCalledOnce();
+	});
+
+	it('asks for an image by upload alone where the page may not browse the library', async () => {
+		withoutLibrary();
+		const { content } = await editor();
+		vi.spyOn(window.Cosray!, 'upload').mockResolvedValue({
+			ok: true,
+			uid: 'uploaded',
+			filename: 'image.png',
+			url: '/assets/image.png',
+		});
+
+		await action('image:insert');
+		expect(vi.mocked(window.htmx.ajax)).not.toHaveBeenCalled();
+		expect(document.querySelector('dialog .cms-image-dialog-library')).toBeNull();
+		expect(document.querySelector('dialog .cms-modal-footer .cms-button-primary')).toBeNull();
+
+		const input = document.querySelector<HTMLInputElement>('dialog input[type="file"]')!;
+		Object.defineProperty(input, 'files', { value: [new File(['image'], 'image.png')] });
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		await vi.waitFor(() =>
+			expect(content.querySelector('img[data-uid="uploaded"]')).not.toBeNull(),
+		);
+	});
+
+	it('links the selection to a file uploaded on the files tab where the page may not browse', async () => {
+		withoutLibrary();
+		const { content } = await editor();
+		vi.spyOn(window.Cosray!, 'upload').mockResolvedValue({
+			ok: true,
+			uid: 'terms',
+			filename: 'terms.pdf',
+			url: '/assets/terms.pdf',
+		});
+
+		await action('richtext:add-page-link');
+		[...document.querySelectorAll<HTMLElement>('dialog [role="tab"]')]
+			.find((tab) => tab.textContent?.includes('media:files-documents'))!
+			.click();
+		await tick();
+		const input = document.querySelector<HTMLInputElement>(
+			'dialog .cms-link-dialog-panel input[type="file"]',
+		)!;
+		Object.defineProperty(input, 'files', { value: [new File(['pdf'], 'terms.pdf')] });
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		const confirm = document.querySelector<HTMLButtonElement>(
+			'dialog .cms-modal-footer .cms-button-primary',
+		)!;
+		await vi.waitFor(() => expect(confirm.disabled).toBe(false));
+		await action('link:add');
+
+		expect(vi.mocked(window.htmx.ajax)).not.toHaveBeenCalled();
+		expect(content.querySelector('a')?.getAttribute('data-asset')).toBe('terms');
 	});
 
 	it('keeps the picked page marked when a later search lists it again', async () => {

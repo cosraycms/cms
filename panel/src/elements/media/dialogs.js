@@ -6,7 +6,7 @@
 
 import { cosray } from '../../lib/bridge.js';
 import { patchItemMeta } from '../../lib/content.js';
-import { browseLibrary } from '../../lib/library-browser.js';
+import { browseLibrary, libraryOffered } from '../../lib/library-browser.js';
 import { __ } from '../../lib/locale.js';
 import { button, frame } from '../../lib/modal.js';
 import { metaFields } from './meta-fields.js';
@@ -14,7 +14,8 @@ import { posterRow } from './poster-row.js';
 import { contentLocales } from './views.js';
 
 /**
- * The library to pick one asset from; a pick closes the dialog.
+ * The library to pick one asset from; a pick closes the dialog. Where the
+ * page may not browse it, the dialog takes an upload instead.
  *
  * @param {HTMLElement | undefined} owner
  * @param {UploadType} kind
@@ -26,7 +27,7 @@ export function libraryDialog(owner, kind, pick) {
 			const library = document.createElement('div');
 			frame(
 				host,
-				__('media:choose-from-library'),
+				libraryOffered() ? __('media:choose-from-library') : __('upload:from-device'),
 				[library],
 				[button(__('common:cancel'), 'secondary', () => handle.close())],
 			);

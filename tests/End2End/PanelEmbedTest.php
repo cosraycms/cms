@@ -263,6 +263,34 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(204, $this->makeRequest('GET', $base . '/alive', ['authToken' => ''])->getStatusCode());
 	}
 
+	public function testAnEmbedWithoutTheLibraryUploadsAndBrowsesNothing(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$scripted = ['authToken' => '', 'headers' => ['HX-Request' => 'true']];
+
+		$open = $this->handoff(['edit' => 'doc'])['body']['url'];
+		$this->assertStringContainsString(
+			'"library":true',
+			$this->getHtmlResponse($this->makeRequest('GET', $open, ['authToken' => ''])),
+		);
+		$this->assertResponseOk($this->makeRequest('GET', $this->base($open) . '/media/picker', $scripted));
+
+		$closed = $this->handoff(['edit' => 'doc', 'library' => false])['body']['url'];
+		$this->assertStringContainsString(
+			'"library":false',
+			$this->getHtmlResponse($this->makeRequest('GET', $closed, ['authToken' => ''])),
+		);
+
+		foreach (['/media/picker', '/media/search?q=a'] as $path) {
+			$refused = $this->makeRequest('GET', $this->base($closed) . $path, $scripted);
+			$this->assertSame(403, $refused->getStatusCode(), $path);
+		}
+
+		// A string is kept free for a part of the library.
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'library' => 'tenant-1'])['status']);
+	}
+
 	public function testWhatAnEmbedRefusesShowsItsOwnPageInTheFrame(): void
 	{
 		$this->authenticateAs('editor');

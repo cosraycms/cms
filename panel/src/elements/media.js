@@ -15,6 +15,7 @@ import { cosray } from '../lib/bridge.js';
 import { ZXX, patchItemMeta, pruneItemMeta } from '../lib/content.js';
 import { applyControlAria, fallbackLabel, reportChange } from '../lib/control.js';
 import { resolveFallback } from '../lib/fallback.js';
+import { libraryOffered } from '../lib/library-browser.js';
 import { __, __n } from '../lib/locale.js';
 import { alert } from '../lib/modal.js';
 import { editDialog, libraryDialog } from './media/dialogs.js';
@@ -443,7 +444,7 @@ class MediaControl extends HTMLElement {
 		/** @param {string} uid */
 		const asset = (uid) => this.#asset(uid);
 		const upload = () => this.#picker?.click();
-		const library = () => this.#library(identity);
+		const library = libraryOffered() ? () => this.#library(identity) : undefined;
 		/** @type {Node[]} */
 		const nodes = [];
 
@@ -618,19 +619,23 @@ class MediaControl extends HTMLElement {
 
 	/**
 	 * @param {number} count
-	 * @param {{ multiple: boolean, empty: boolean, full: boolean, loading: boolean, library: () => void, upload: () => void }} state
+	 * @param {{ multiple: boolean, empty: boolean, full: boolean, loading: boolean, library?: () => void, upload: () => void }} state
 	 * @returns {HTMLElement}
 	 */
 	#bar(count, { multiple, empty, full, loading, library, upload }) {
 		const max = this.#max;
 		const bar = create('div', 'cms-media-field-bar');
-		const browse = button(
-			'cms-media-field-browse cms-button cms-button-secondary cms-button-small',
-			'',
-			library,
-		);
-		browse.append(svg('folder2-open'), ' ', __('media:browse'));
-		browse.disabled = full;
+		if (library) {
+			const browse = button(
+				'cms-media-field-browse cms-button cms-button-secondary cms-button-small',
+				'',
+				library,
+			);
+			browse.append(svg('folder2-open'), ' ', __('media:browse'));
+			browse.disabled = full;
+			bar.append(browse);
+		}
+
 		const allowed = cosray().system().allowedFiles[this.#type];
 		const choose = button(
 			'cms-media-field-choose',
@@ -644,7 +649,7 @@ class MediaControl extends HTMLElement {
 		text.append(before, choose, after);
 		const hint = create('span', 'cms-media-field-hint');
 		hint.append(svg('cloud-upload'), text);
-		bar.append(browse, hint);
+		bar.append(hint);
 		let tally = '';
 
 		if (loading) {
@@ -670,7 +675,7 @@ class MediaControl extends HTMLElement {
 	 *
 	 * @param {HTMLElement} body
 	 * @param {FileItem} item
-	 * @param {{ block: boolean, loading: boolean, readonly: boolean, store: (items: FileItem[]) => void, edit: () => void, removeAll: () => void, upload: () => void, library: () => void }} options
+	 * @param {{ block: boolean, loading: boolean, readonly: boolean, store: (items: FileItem[]) => void, edit: () => void, removeAll: () => void, upload: () => void, library?: () => void }} options
 	 */
 	#single(body, item, { block, loading, readonly, store, edit, removeAll, upload, library }) {
 		const type = this.#type === 'video' ? 'video' : 'image';
@@ -780,7 +785,7 @@ class MediaControl extends HTMLElement {
 	 *
 	 * @param {string} identity
 	 * @param {FileItem[]} items
-	 * @param {{ multiple: boolean, loading: boolean, readonly: boolean, removeAt: (index: number) => void, move: (from: number, to: number) => void, upload: () => void, library: () => void }} options
+	 * @param {{ multiple: boolean, loading: boolean, readonly: boolean, removeAt: (index: number) => void, move: (from: number, to: number) => void, upload: () => void, library?: () => void }} options
 	 * @returns {HTMLElement}
 	 */
 	#rows(identity, items, { multiple, loading, readonly, removeAt, move, upload, library }) {

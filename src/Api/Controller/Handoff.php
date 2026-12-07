@@ -90,7 +90,7 @@ final class Handoff
 			$scope = array_key_exists('edit', $body)
 				? $this->editing($request, $body, $user, $context, $cms)
 				: $this->creating($request, $body, $user, $context, $cms, $writer);
-			$key = new EmbedSessions($config)->open($user, $scope);
+			$key = new EmbedSessions($config)->open($user, [...$scope, 'library' => self::library($request, $body)]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
 				: '/node/create/' . rawurlencode((string) $scope['type']);
@@ -229,6 +229,23 @@ final class Handoff
 		}
 
 		return $locales;
+	}
+
+	/**
+	 * Whether the editor browses the media library, which it does unless the
+	 * body says `false`. A string is kept free for a part of the library.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function library(Request $request, array $body): bool
+	{
+		$library = $body['library'] ?? true;
+
+		if (!is_bool($library)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`library` is true or false.']);
+		}
+
+		return $library;
 	}
 
 	/**

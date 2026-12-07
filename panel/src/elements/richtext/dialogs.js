@@ -7,7 +7,7 @@
 
 import { cosray } from '../../lib/bridge.js';
 import { icon } from '../../lib/icons.js';
-import { browseLibrary } from '../../lib/library-browser.js';
+import { browseLibrary, libraryOffered } from '../../lib/library-browser.js';
 import { RELS, safeHref } from '../../lib/link-url.js';
 import { __ } from '../../lib/locale.js';
 import { button, frame } from '../../lib/modal.js';
@@ -442,6 +442,7 @@ export function openLinkDialog({ owner, href, node, asset, blank, rel, add }) {
 /**
  * Asks for an image: a fresh upload inserts at once, a library pick after
  * confirming. An upload finishing after the dialog closed inserts nothing.
+ * Where the page may not browse the library, the dialog only uploads.
  *
  * @param {object} options
  * @param {HTMLElement} options.owner
@@ -509,28 +510,30 @@ export function openImageDialog({ owner, add }) {
 				});
 			});
 
+			const browses = libraryOffered();
 			const row = create('div', 'cms-image-dialog-upload');
-			row.append(
-				file,
-				upload,
-				create('span', 'cms-image-dialog-hint', __('upload:or-from-library')),
-			);
+			row.append(file, upload);
 			const library = create('div', 'cms-image-dialog-library');
 			const body = create('div', 'cms-image-dialog');
-			body.append(row, library);
-			frame(
-				host,
-				__('image:insert'),
-				[body],
-				[button(__('common:cancel'), 'secondary', () => handle.close()), confirm],
-			);
-			stopBrowsing = browseLibrary(library, {
-				kind: 'image',
-				pick: (item) => {
-					selected = item;
-					confirm.disabled = false;
-				},
-			});
+			body.append(row);
+			const cancel = button(__('common:cancel'), 'secondary', () => handle.close());
+
+			if (browses) {
+				row.append(create('span', 'cms-image-dialog-hint', __('upload:or-from-library')));
+				body.append(library);
+			}
+
+			frame(host, __('image:insert'), [body], browses ? [cancel, confirm] : [cancel]);
+
+			if (browses) {
+				stopBrowsing = browseLibrary(library, {
+					kind: 'image',
+					pick: (item) => {
+						selected = item;
+						confirm.disabled = false;
+					},
+				});
+			}
 
 			return () => {
 				disposed = true;

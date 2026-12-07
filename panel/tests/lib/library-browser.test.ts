@@ -1,8 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { browseLibrary } from '../../src/lib/library-browser.js';
+import type { BridgeSystem, UploadResult } from '../../src/lib/bridge';
+import { installBridge } from '../../src/lib/bridge-standalone';
+import { browseLibrary, libraryOffered } from '../../src/lib/library-browser.js';
 
 vi.mock('../../src/lib/runtime.js', () => ({ panelBase: () => '/panel/' }));
+vi.mock('../../src/lib/locale.js', () => ({ __: (id: string) => id }));
+
+const system: BridgeSystem = {
+	locale: 'en',
+	defaultLocale: 'en',
+	locales: [{ id: 'en', title: 'English' }],
+	customLocales: [],
+	prefix: '',
+	assets: '/assets',
+	debug: false,
+	allowedFiles: { file: ['pdf'], image: ['png'], video: ['mp4'] },
+};
 
 const ajax = vi.fn<(verb: string, path: string, context: { target: Element }) => Promise<void>>();
 
@@ -27,6 +41,8 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	document.body.replaceChildren();
+	delete window.Cosray;
+	ajax.mockClear();
 });
 
 describe('library browser', () => {
@@ -65,5 +81,78 @@ describe('library browser', () => {
 		stop();
 		container.querySelector<HTMLElement>('[data-pick]')!.click();
 		expect(pick).toHaveBeenCalledOnce();
+	});
+});
+
+describe('library browser where the page may not browse', () => {
+	/** Chooses a file in the container's hidden input, as the device's chooser would. */
+	async function choose(container: HTMLElement, result: UploadResult) {
+		const upload = vi.spyOn(window.Cosray!, 'upload').mockResolvedValue(result);
+		const input = container.querySelector<HTMLInputElement>('input[type=file]')!;
+		Object.defineProperty(input, 'files', {
+			configurable: true,
+			value: [new File(['x'], 'terms.pdf')],
+		});
+		input.dispatchEvent(new Event('change'));
+		await vi.waitFor(() => expect(upload).toHaveBeenCalled());
+		await Promise.resolve();
+
+		return upload;
+	}
+
+	beforeEach(() => {
+		installBridge({ ...system, library: false });
+	});
+
+	it('says so, and the library is offered unless the page says otherwise', () => {
+		expect(libraryOffered()).toBe(false);
+
+		delete window.Cosray;
+		installBridge(system);
+		expect(libraryOffered()).toBe(true);
+	});
+
+	it('takes an upload in place of the library and hands it over like a pick', async () => {
+		const container = document.createElement('div');
+		const pick = vi.fn();
+
+		browseLibrary(container, { kind: 'file', pick });
+		const upload = await choose(container, {
+			ok: true,
+			uid: 'new',
+			filename: 'terms.pdf',
+			url: '/assets/new/terms.pdf',
+		});
+
+		expect(ajax).not.toHaveBeenCalled();
+		expect(container.querySelector('input')!.accept).toBe('.pdf');
+		expect(upload).toHaveBeenCalledWith('file', expect.any(File));
+		expect(pick).toHaveBeenCalledWith(
+			expect.objectContaining({ uid: 'new', filename: 'terms.pdf', kind: 'file' }),
+		);
+		expect(container.textContent).toContain('terms.pdf');
+	});
+
+	it('shows why an upload failed and picks nothing', async () => {
+		const container = document.createElement('div');
+		const pick = vi.fn();
+
+		browseLibrary(container, { kind: 'image', pick });
+		await choose(container, { ok: false, error: 'Too large' });
+
+		expect(pick).not.toHaveBeenCalled();
+		expect(container.querySelector('.cms-field-error')!.textContent).toBe('Too large');
+		expect(container.querySelector('button')!.disabled).toBe(false);
+	});
+
+	it('hands nothing over once stopped', async () => {
+		const container = document.createElement('div');
+		const pick = vi.fn();
+
+		const stop = browseLibrary(container, { kind: 'image', pick });
+		stop();
+		await choose(container, { ok: true, uid: 'late', filename: 'late.png' });
+
+		expect(pick).not.toHaveBeenCalled();
 	});
 });

@@ -33,7 +33,7 @@ let ids = 0;
  * @property {(index: number) => void} remove
  * @property {(from: number, to: number) => void} move
  * @property {() => void} upload
- * @property {() => void} library
+ * @property {() => void} [library] Opens the library, where the page may browse it.
  */
 
 /**
@@ -160,7 +160,9 @@ export function galleryView(options) {
 			const count = __n('image:count', 'image:count-plural', items.length);
 			bar.append(
 				create('span', 'cms-gallery-status', options.loading ? __('upload:uploading') : count),
-				button('cms-gallery-button', __('media:choose-from-library'), options.library),
+				...(options.library
+					? [button('cms-gallery-button', __('media:choose-from-library'), options.library)]
+					: []),
 				button('cms-gallery-button', __('image:add'), options.upload),
 			);
 			root.append(bar);

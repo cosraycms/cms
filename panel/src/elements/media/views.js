@@ -194,10 +194,12 @@ export function contentLocales(locales, locale) {
 }
 
 /**
- * The menu a filled single field replaces its file through.
+ * The menu a filled single field replaces its file through: from the
+ * library or by an upload. Without the library it is one button that
+ * uploads.
  *
  * @param {() => void} upload
- * @param {() => void} library
+ * @param {(() => void) | undefined} library
  * @param {string} [look] The trigger's look; a figure's hover bar draws its own quiet one.
  * @param {'start' | 'end'} [align]
  * @returns {HTMLElement[]}
@@ -208,6 +210,10 @@ export function replaceMenu(
 	look = 'cms-button cms-button-secondary cms-button-small',
 	align = 'end',
 ) {
+	if (!library) {
+		return [button(`cms-media-replace ${look}`, __('media:replace'), upload)];
+	}
+
 	const id = `cms-replace-${++ids}`;
 	const trigger = create('button', `cms-media-replace ${look}`);
 	trigger.setAttribute('type', 'button');
@@ -252,7 +258,7 @@ export function replaceMenu(
  * @property {boolean} [inert] Shown, not editable, as in a fallback preview or a read-only field.
  * @property {() => void} [edit]
  * @property {() => void} [remove]
- * @property {{ upload: () => void, library: () => void }} [replace] A single field replaces its
+ * @property {{ upload: () => void, library?: () => void }} [replace] A single field replaces its
  *     file from the row.
  */
 
@@ -459,7 +465,7 @@ export function videoPlayer(info, poster) {
  * @param {() => void} options.edit
  * @param {() => void} options.remove
  * @param {() => void} options.upload
- * @param {() => void} options.library
+ * @param {() => void} [options.library]
  * @param {('alt' | 'caption' | 'attribution')[]} options.offered The texts the field offers.
  * @param {HTMLElement | null} options.link Where the image links to, when it does.
  * @param {RequiredItem[]} options.required What the field requires of each image.
@@ -714,7 +720,7 @@ export function effectiveAttribution(item, info) {
  * @param {() => void} [options.edit] Opens the details, which a read-only image offers too.
  * @param {() => void} options.remove
  * @param {() => void} options.upload
- * @param {() => void} options.library
+ * @param {() => void} [options.library]
  * @returns {{ element: HTMLElement, setCaption: (caption: string | RichtextDoc) => void }}
  */
 export function figure({

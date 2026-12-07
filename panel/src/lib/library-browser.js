@@ -1,7 +1,10 @@
 // Embeds the asset library in a control's dialog. The server renders the
 // picker (search, tiles, further pages) and htmx drives it; this loads it
-// into place and reports the asset of a picked tile.
+// into place and reports the asset of a picked tile. Where the page may
+// not browse the library, an upload takes its place.
 
+import { cosray } from './bridge.js';
+import { __ } from './locale.js';
 import { panelBase } from './runtime.js';
 
 /**
@@ -19,11 +22,93 @@ import { panelBase } from './runtime.js';
  */
 
 /**
+ * Whether the page's controls browse the media library. An embedded editor
+ * can be limited to uploads, as the library is one for all who edit.
+ */
+export function libraryOffered() {
+	return window.Cosray?.system().library !== false;
+}
+
+/**
+ * An upload in place of the library: the new file is handed over like a pick.
+ *
+ * @param {HTMLElement} container
+ * @param {BrowseOptions} options
+ * @returns {() => void} Stops reporting picks.
+ */
+function uploadInstead(container, { kind = null, pick }) {
+	const type = kind ?? 'file';
+	let stopped = false;
+	const file = document.createElement('input');
+	file.type = 'file';
+	file.hidden = true;
+	file.accept = cosray()
+		.system()
+		.allowedFiles[type].map((suffix) => `.${suffix}`)
+		.join(',');
+	const trigger = document.createElement('button');
+	trigger.type = 'button';
+	trigger.className = 'cms-button cms-button-secondary';
+	trigger.textContent = __('upload:from-device');
+	trigger.addEventListener('click', () => file.click());
+	const status = document.createElement('p');
+	status.setAttribute('role', 'status');
+
+	file.addEventListener('change', async () => {
+		const chosen = file.files?.[0];
+		file.value = '';
+
+		if (!chosen) return;
+
+		trigger.disabled = true;
+		status.className = '';
+		status.textContent = __('upload:uploading');
+		const result = await cosray().upload(type, chosen);
+
+		if (stopped) return;
+
+		trigger.disabled = false;
+
+		if (!result.ok || !result.uid) {
+			// A toast would wait behind the dialog the upload sits in.
+			status.className = 'cms-field-error';
+			status.textContent = result.error ?? __('upload:failed');
+
+			return;
+		}
+
+		status.textContent = result.filename ?? '';
+		pick({
+			uid: result.uid,
+			filename: result.filename ?? '',
+			url: result.url ?? '',
+			thumbUrl: result.thumbUrl ?? result.url ?? '',
+			kind: type,
+			mime: result.mime,
+			bytes: result.bytes,
+			width: result.width,
+			height: result.height,
+			meta: result.meta,
+		});
+	});
+
+	container.replaceChildren(file, trigger, status);
+
+	return () => {
+		stopped = true;
+	};
+}
+
+/**
  * @param {HTMLElement} container
  * @param {BrowseOptions} options
  * @returns {() => void} Stops reporting picks.
  */
 export function browseLibrary(container, { kind = null, selected = null, pick }) {
+	if (!libraryOffered()) {
+		return uploadInstead(container, { kind, pick });
+	}
+
 	const params = new URLSearchParams();
 
 	if (kind === 'image' || kind === 'video') {

@@ -14,11 +14,13 @@ use Cosray\Locales;
  */
 final class System
 {
+	/** @param bool $library whether the page's controls browse the media library or only upload */
 	public function __construct(
 		private readonly Config $config,
 		private readonly Locales $locales,
 		#[\SensitiveParameter]
 		private readonly string $csrfToken,
+		private readonly bool $library = true,
 	) {}
 
 	/** @return array<string, mixed> */
@@ -45,6 +47,7 @@ final class System
 			'customLocales' => [],
 			'prefix' => $config->app->urlPrefix,
 			'assets' => $config->path->assets,
+			'library' => $this->library,
 			'allowedFiles' => [
 				'file' => array_merge(...array_values($config->upload->file)),
 				'image' => array_merge(...array_values($config->upload->image)),

@@ -12,6 +12,7 @@ import { patchItemMeta } from '../../lib/content.js';
 import { docText } from '../../lib/inline-doc.js';
 import { extension, humanSize } from '../../lib/library.js';
 import { __ } from '../../lib/locale.js';
+import { libraryOffered } from '../../lib/library-browser.js';
 import { libraryDialog } from './dialogs.js';
 import { imageStage } from './image-stage.js';
 import { linkRow } from '../link/row.js';
@@ -335,13 +336,15 @@ export function imageDialog({
 					.system()
 					.allowedFiles.image.map((suffix) => `.${suffix}`)
 					.join(',');
-				const [trigger, menu] = replaceMenu(
+				const [trigger, ...menu] = replaceMenu(
 					() => picker.click(),
-					() =>
-						libraryDialog(owner, 'image', (item) => {
-							picked(item);
-							swap({ uid: item.uid });
-						}),
+					libraryOffered()
+						? () =>
+								libraryDialog(owner, 'image', (item) => {
+									picked(item);
+									swap({ uid: item.uid });
+								})
+						: undefined,
 					'cms-button cms-button-secondary',
 					'start',
 				);
@@ -374,7 +377,7 @@ export function imageDialog({
 						if (uid) swap({ uid }, target);
 					});
 				});
-				footer.append(trigger, menu, picker, cancel, confirm);
+				footer.append(trigger, ...menu, picker, cancel, confirm);
 			}
 
 			host.classList.add('cms-image-details');

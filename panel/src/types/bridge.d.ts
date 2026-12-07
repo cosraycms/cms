@@ -31,6 +31,8 @@ export type BridgeSystem = {
 	assets: string;
 	debug: boolean;
 	allowedFiles: { file: string[]; image: string[]; video: string[] };
+	/** False where the page may not browse the media library: its controls only upload. */
+	library?: boolean;
 };
 
 /**

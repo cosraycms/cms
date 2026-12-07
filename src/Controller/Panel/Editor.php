@@ -1842,6 +1842,7 @@ final class Editor extends Panel
 			iterator_to_array($context->locales(), false),
 		);
 		$languages = $this->origin()['embed']['lang'] ?? null;
+		$scope = $this->request->get('embed', null);
 
 		if ($languages !== null) {
 			$narrowed = array_values(array_filter(
@@ -1859,7 +1860,12 @@ final class Editor extends Panel
 			'defaultLocale' => in_array($context->locales()->getDefault()->id, array_column($locales, 'id'), true)
 				? $context->locales()->getDefault()->id
 				: $locales[0]['id'],
-			'system' => new System($this->config, $context->locales(), $this->csrfToken())->payload(),
+			'system' => new System(
+				$this->config,
+				$context->locales(),
+				$this->csrfToken(),
+				library: !$scope instanceof EmbedScope || $scope->library,
+			)->payload(),
 			'generatedPaths' => $generatedPaths,
 			'pathSourceFields' => $pathSourceFields,
 			'meta' => $meta,
