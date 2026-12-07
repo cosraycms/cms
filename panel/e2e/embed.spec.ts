@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createServer, type Server } from 'node:http';
+
+// The host runs on another site than the panel, as an embedding application
+// usually does: localhost and 127.0.0.1 are different sites to the browser.
+const HOST = 'http://localhost:2141';
+const TOKEN = 'browser-tests-api-token';
+
+async function handoff(page: Page, body: object): Promise<string> {
+	const response = await page.request.post('/api/handoff', {
+		headers: { Authorization: `Bearer ${TOKEN}` },
+		data: body,
+	});
+	expect(response.status()).toBe(201);
+
+	return ((await response.json()) as { url: string }).url;
+}
+
+let frameUrl = '';
+let server: Server;
+
+// A real server rather than a routed page: Chrome blocks a page without a
+// local address from framing a local one.
+test.beforeAll(async () => {
+	server = createServer((_request, response) => {
+		response.writeHead(200, { 'Content-Type': 'text/html' });
+		response.end(`<!doctype html><title>Host</title>
+			<ol id="messages"></ol>
+			<iframe src="${frameUrl}" style="width: 1200px; height: 800px"></iframe>
+			<script>
+				addEventListener('message', (event) => {
+					const item = document.createElement('li');
+					item.textContent = event.origin + ' ' + JSON.stringify(event.data);
+					document.getElementById('messages').append(item);
+				});
+			</script>`);
+	});
+	await new Promise<void>((resolve) => server.listen(2141, 'localhost', resolve));
+});
+
+test.afterAll(async () => {
+	await new Promise((resolve) => server.close(resolve));
+});
+
+/** Opens a host page that frames `url` and records the frame's messages. */
+async function host(page: Page, url: string): Promise<void> {
+	frameUrl = url;
+	await page.goto(`${HOST}/edit`);
+}
+
+test('an editor framed on another site saves without cookies and reports to its host', async ({
+	page,
+	context,
+}) => {
+	const url = await handoff(page, { edit: 'browserarticle', fields: ['teaser'] });
+	await host(page, url);
+	const frame = page.frameLocator('iframe');
+	const teaser = frame.getByLabel('Teaser');
+	const messages = page.locator('#messages');
+
+	await expect(teaser).toBeVisible();
+	await expect(frame.getByLabel('Title')).toHaveCount(0);
+
+	await teaser.fill('Written in a frame');
+	await expect(messages).toContainText('{"type":"cms-dirty","uid":"browserarticle"}');
+	await frame.getByRole('button', { name: /^(Save|Publish)$/ }).click();
+	await expect(messages).toContainText('{"type":"cms-ok","uid":"browserarticle"}');
+	await expect(messages.locator('li').first()).toContainText('http://127.0.0.1:2140 ');
+
+	expect(await context.cookies('http://127.0.0.1:2140')).toEqual([]);
+
+	await page.goto(`${HOST}/edit`);
+	await expect(page.frameLocator('iframe').getByLabel('Teaser')).toHaveValue('Written in a frame');
+});
+
+test('a frame whose session is unknown tells its host', async ({ page }) => {
+	await host(page, `http://127.0.0.1:2140/panel/~${'0'.repeat(64)}/node/browserarticle`);
+
+	await expect(page.locator('#messages')).toContainText('{"type":"cms-unauthorized","uid":null}');
+	await expect(page.frameLocator('iframe').getByRole('heading')).toBeVisible();
+});

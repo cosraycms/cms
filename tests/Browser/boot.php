@@ -27,6 +27,9 @@ $app = App::create($root, [
 	'log.file' => "{$root}/.run/var/log/app.log",
 	'path.views' => '/views',
 	'media.sizes' => ['wide' => ['width' => 600]],
+	'api.path' => '/api',
+	// A host page on another site, which the embed spec fakes in the browser.
+	'panel.embed' => ['http://localhost:2141'],
 ]);
 $locales = new Locales();
 $locales->add('en', title: 'English', pgDict: 'english');

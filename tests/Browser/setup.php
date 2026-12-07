@@ -68,6 +68,11 @@ $db->prepare(
 	"INSERT INTO cms.users (uid, username, email, password, roles, active, data, creator, editor)
 	VALUES ('browsertester', 'tester', 'tester@example.com', :password, ARRAY['admin'], true, '{\"name\": \"Tester\"}', 1, 1)",
 )->execute(['password' => password_hash('browser-tests-password', PASSWORD_ARGON2ID)]);
+// The embed spec hands the tester over with this API token.
+$db->prepare(
+	"INSERT INTO cms.auth_tokens (token, uid, usr, name, creator, editor)
+	SELECT :token, 'browsertoken', usr, 'browser tests', 1, 1 FROM cms.users WHERE uid = 'browsertester'",
+)->execute(['token' => hash('sha256', 'browser-tests-api-token')]);
 // A node and its main revision are written together.
 $db->beginTransaction();
 $type = (int) $db->query("INSERT INTO cms.types (handle) VALUES ('media-page') RETURNING type")->fetchColumn();
