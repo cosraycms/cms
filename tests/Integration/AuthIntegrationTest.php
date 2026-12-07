@@ -404,11 +404,23 @@ final class AuthIntegrationTest extends IntegrationTestCase
 
 		$this->assertInstanceOf(\Cosray\User::class, $user);
 		$this->assertEquals($userId, $user->id);
+		$this->assertFalse($auth->authenticateByOneTimeToken($token, false), 'A token is used once.');
+	}
 
-		// Cleanup
-		$this->db()->execute('DELETE FROM cms.one_time_tokens WHERE token = :token', [
-			'token' => $tokenHash,
-		])->run();
+	public function testAuthenticateByOneTimeTokenRefusesAnExpiredToken(): void
+	{
+		$userId = $this->createTestUser([
+			'uid' => 'expired-onetime-user',
+			'email' => 'expired-onetime@example.com',
+		]);
+		$token = bin2hex(random_bytes(32));
+
+		$this->db()->execute(
+			"INSERT INTO cms.one_time_tokens (token, usr, created) VALUES (:token, :usr, now() - interval '6 minutes')",
+			['token' => hash('sha256', $token), 'usr' => $userId],
+		)->run();
+
+		$this->assertFalse($this->createAuth($this->psrRequest())->authenticateByOneTimeToken($token, false));
 	}
 
 	public function testAuthenticateByOneTimeTokenWithInvalidToken(): void
@@ -419,82 +431,6 @@ final class AuthIntegrationTest extends IntegrationTestCase
 		$result = $auth->authenticateByOneTimeToken('invalid-token', false);
 
 		$this->assertFalse($result);
-	}
-
-	public function testGetOneTimeTokenCreatesToken(): void
-	{
-		$userId = $this->createTestUser([
-			'uid' => 'create-onetime-user',
-			'email' => 'create-onetime@example.com',
-		]);
-
-		// Create auth token
-		$authToken = bin2hex(random_bytes(32));
-		$authTokenHash = hash('sha256', $authToken);
-
-		$this->db()->execute(
-			'INSERT INTO cms.auth_tokens (token, uid, usr, creator, editor) VALUES (:token, md5(:token), :usr, 1, 1)',
-			['token' => $authTokenHash, 'usr' => $userId],
-		)->run();
-
-		$request = $this->psrRequest()->withHeader('Authorization', 'Bearer ' . $authToken);
-		// Pass PSR request directly
-		$auth = $this->createAuth($request);
-
-		$oneTimeToken = $auth->getOneTimeToken($authToken);
-
-		$this->assertNotFalse($oneTimeToken);
-		$this->assertIsString($oneTimeToken);
-		$this->assertGreaterThan(0, strlen($oneTimeToken));
-
-		// Cleanup
-		$this->db()->execute('DELETE FROM cms.auth_tokens WHERE token = :token', [
-			'token' => $authTokenHash,
-		])->run();
-		$this->db()->execute('DELETE FROM cms.one_time_tokens WHERE usr = :usr', [
-			'usr' => $userId,
-		])->run();
-	}
-
-	public function testGetOneTimeTokenReturnsFalseForInvalidAuthToken(): void
-	{
-		$request = $this->psrRequest();
-		$auth = $this->createAuth($request);
-
-		$result = $auth->getOneTimeToken('invalid-auth-token');
-
-		$this->assertFalse($result);
-	}
-
-	public function testInvalidateOneTimeTokenRemovesToken(): void
-	{
-		$userId = $this->createTestUser([
-			'uid' => 'invalidate-onetime-user',
-			'email' => 'invalidate@example.com',
-		]);
-
-		// Create one-time token
-		$token = bin2hex(random_bytes(32));
-		$tokenHash = hash('sha256', $token);
-
-		$this->db()->execute(
-			'INSERT INTO cms.one_time_tokens (token, usr) VALUES (:token, :usr)',
-			['token' => $tokenHash, 'usr' => $userId],
-		)->run();
-
-		$request = $this->psrRequest();
-		$auth = $this->createAuth($request);
-
-		// Invalidate the token
-		$auth->invalidateOneTimeToken($token);
-
-		// Verify token is removed
-		$exists = $this->db()->execute(
-			'SELECT EXISTS(SELECT 1 FROM cms.one_time_tokens WHERE token = :token) as exists',
-			['token' => $tokenHash],
-		)->one()['exists'];
-
-		$this->assertFalse($exists);
 	}
 
 	public function testLogoutWithoutSessionDoesNothing(): void

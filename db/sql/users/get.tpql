@@ -34,12 +34,6 @@ INNER JOIN
 		at.usr = u.usr
 <?php endif ?>
 
-<?php if (isset($onetimetoken)): ?>
-INNER JOIN
-	/*:cms.prefix:*/one_time_tokens ott ON
-		ott.usr = u.usr
-<?php endif ?>
-
 <?php if (isset($sessionhash)) : ?>
 INNER JOIN
 	/*:cms.prefix:*/login_sessions s ON
@@ -57,9 +51,6 @@ WHERE
 <?php elseif (isset($token)): ?>
 	at.token = :token
 	AND (at.expires IS NULL OR at.expires > now())
-<?php elseif (isset($onetimetoken)): ?>
-	ott.token = :onetimetoken
-	AND ott.created >= now() - interval '5 minutes'
 <?php else: ?>
 	u.uid = :uid
 <?php endif ?>

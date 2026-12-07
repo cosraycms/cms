@@ -56,23 +56,17 @@ class Users
 		return $user;
 	}
 
+	/** The user a one-time token was issued for, using the token up. */
 	public function byOneTimeToken(#[\SensitiveParameter] string $token): ?User
 	{
-		$hashedToken = hash('sha256', $token);
+		$claim = $this->db
+			->users
+			->claimOneTimeToken([
+				'token' => hash('sha256', $token),
+			])
+			->first();
 
-		$user = $this->getUserOrNull(
-			$this->db->users->get([
-				'onetimetoken' => $hashedToken,
-			])->first(),
-		);
-
-		if ($user) {
-			$this->db->users->removeOneTimeToken([
-				'token' => $hashedToken,
-			])->run();
-		}
-
-		return $user;
+		return is_array($claim) ? $this->byId((int) $claim['usr']) : null;
 	}
 
 	public function bySession(string $hash): ?User
@@ -257,13 +251,6 @@ class Users
 		])->run();
 
 		return $token;
-	}
-
-	public function removeOneTimeToken(#[\SensitiveParameter] string $token): void
-	{
-		$this->db->users->removeOneTimeToken([
-			'token' => hash('sha256', $token),
-		])->run();
 	}
 
 	/** @return array<string, string> */

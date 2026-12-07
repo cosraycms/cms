@@ -110,26 +110,6 @@ class Auth
 		return $user;
 	}
 
-	public function getOneTimeToken(
-		#[\SensitiveParameter]
-		string $token,
-	): string|false {
-		$user = $this->users->byAuthToken($token);
-
-		if (!$user) {
-			return false;
-		}
-
-		return $this->users->createOneTimeToken($user->id);
-	}
-
-	public function invalidateOneTimeToken(
-		#[\SensitiveParameter]
-		string $token,
-	): void {
-		$this->users->removeOneTimeToken($token);
-	}
-
 	public function user(): ?User
 	{
 		// A request with a bearer token skips the CSRF check, so its cookies
