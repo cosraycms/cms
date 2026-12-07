@@ -469,7 +469,7 @@ final class Editor extends Panel
 	 */
 	public function history(Context $context, Cms $cms, string $node): array
 	{
-		$result = $this->origin()['embed'] === null ? $cms->node->working($node) : null;
+		$result = $cms->node->working($node);
 		$history = $result === null ? null : $cms->node->history($node);
 
 		if ($result === null || $history === null) {
@@ -550,7 +550,7 @@ final class Editor extends Panel
 	 */
 	public function versionDiff(Context $context, Cms $cms, string $node, string $revision): array
 	{
-		$result = $this->origin()['embed'] === null ? $cms->node->working($node) : null;
+		$result = $cms->node->working($node);
 		$history = $result === null ? null : $cms->node->history($node);
 
 		if ($result === null || $history === null) {
