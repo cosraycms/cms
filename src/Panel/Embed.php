@@ -7,8 +7,9 @@ namespace Cosray\Panel;
 /**
  * What an embedded editor may do: edit one node, or create one node of a
  * type and then edit it, limited to fields and locales, with or without
- * the media library. Requests below `{panel}/~{key}` carry it as the
- * request attribute `embed`.
+ * the media library, reading all nodes its user reads or only those of a
+ * filter. Requests below `{panel}/~{key}` carry it as the request
+ * attribute `embed`.
  */
 final readonly class Embed
 {
@@ -19,6 +20,8 @@ final readonly class Embed
 	 * @param array<string, mixed> $content source values a node to create starts with
 	 * @param list<string> $origins the origins messages go to, `panel.embed`
 	 * @param bool $library whether the editor browses the media library; without it, it only uploads
+	 * @param ?array<array-key, mixed> $within a filter, as Finder\Nodes::match() takes it, on the
+	 *        nodes the editor's pickers find and name; null for all the user reads
 	 */
 	public function __construct(
 		public string $base,
@@ -29,6 +32,7 @@ final readonly class Embed
 		public array $content,
 		public array $origins,
 		public bool $library = true,
+		public ?array $within = null,
 	) {}
 
 	public function edits(string $uid): bool

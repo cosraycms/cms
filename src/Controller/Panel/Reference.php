@@ -6,10 +6,13 @@ namespace Cosray\Controller\Panel;
 
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
+use Cosray\Api\NodeQuery;
 use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Field\Reference as ReferenceField;
+use Cosray\Finder\Nodes;
 use Cosray\Node\Wrapper;
+use Cosray\Panel\Embed as EmbedScope;
 use Cosray\Schema\Pick;
 use ReflectionNamedType;
 use ReflectionProperty;
@@ -20,6 +23,8 @@ use ReflectionProperty;
  * the client): non-deleted, optionally type/filter constrained, any
  * publication state, hidden included, current node excluded. Rows whose
  * node type is no longer registered are omitted because they cannot be hydrated.
+ * An embedded editor whose application limited what it reads finds and
+ * names only the nodes of that filter.
  */
 final class Reference extends Panel
 {
@@ -45,8 +50,8 @@ final class Reference extends Panel
 			return $this->result($factory, [], false);
 		}
 
-		$finder = $cms
-			->nodes($constraints['where'])
+		$finder = $this
+			->within($cms->nodes($constraints['where']))
 			->deleted(false)
 			->published($constraints['published'])
 			->hidden($constraints['hidden'])
@@ -94,8 +99,8 @@ final class Reference extends Panel
 			return $this->result($factory, [], false);
 		}
 
-		$finder = $cms
-			->nodes()
+		$finder = $this
+			->within($cms->nodes())
 			->deleted(false)
 			->published(null)
 			->hidden(null)
@@ -147,8 +152,8 @@ final class Reference extends Panel
 
 		$byUid = [];
 
-		foreach ($cms
-			->nodes()
+		foreach ($this
+			->within($cms->nodes())
 			->deleted(false)
 			->published(null)
 			->hidden(null)
@@ -168,6 +173,16 @@ final class Reference extends Panel
 		}
 
 		return $this->result($factory, $ordered, false);
+	}
+
+	/** Narrows a search to the nodes an embedded editor reads, where its application limited them. */
+	private function within(Nodes $finder): Nodes
+	{
+		$scope = $this->request->get('embed', null);
+
+		return $scope instanceof EmbedScope && $scope->within !== null
+			? $finder->match($scope->within, NodeQuery::BUILTINS)
+			: $finder;
 	}
 
 	/** @return array{uid: string, title: string, type: string, typeLabel: string} */

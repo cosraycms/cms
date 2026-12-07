@@ -10,11 +10,14 @@ use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Exception\HttpUnauthorized;
 use Celema\Core\Request;
+use Celema\Quma\Exception\DataError;
+use Cosray\Api\NodeQuery;
 use Cosray\Api\Responses;
 use Cosray\Api\Writer;
 use Cosray\Cms;
 use Cosray\Config;
 use Cosray\Context;
+use Cosray\Exception\ParserException;
 use Cosray\Node\Factory;
 use Cosray\Node\Wrapper;
 use Cosray\Panel\EmbedSessions;
@@ -87,10 +90,15 @@ final class Handoff
 				]);
 			}
 
+			$within = self::within($request, $body, $cms);
 			$scope = array_key_exists('edit', $body)
-				? $this->editing($request, $body, $user, $context, $cms)
+				? $this->editing($request, $body, $user, $context, $cms, $within)
 				: $this->creating($request, $body, $user, $context, $cms, $writer);
-			$key = new EmbedSessions($config)->open($user, [...$scope, 'library' => self::library($request, $body)]);
+			$key = new EmbedSessions($config)->open($user, [
+				...$scope,
+				'library' => self::library($request, $body),
+				'within' => $within,
+			]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
 				: '/node/create/' . rawurlencode((string) $scope['type']);
@@ -113,10 +121,17 @@ final class Handoff
 
 	/**
 	 * @param array<array-key, mixed> $body
+	 * @param ?array<array-key, mixed> $within
 	 * @return array{node: string, type: null, fields: ?list<string>, locales: ?list<string>, content: array{}}
 	 */
-	private function editing(Request $request, array $body, User $user, Context $context, Cms $cms): array
-	{
+	private function editing(
+		Request $request,
+		array $body,
+		User $user,
+		Context $context,
+		Cms $cms,
+		?array $within,
+	): array {
 		$uid = $body['edit'];
 
 		if (!is_string($uid) || $uid === '') {
@@ -125,7 +140,13 @@ final class Handoff
 
 		$node = $cms->node->get(['uid' => $uid, 'published' => null]);
 
-		if ($node === null || !$this->access->reads($user, $node)) {
+		// A node outside `within` is as unknown as one the user may not read.
+		if (
+			$node === null
+			|| !$this->access->reads($user, $node)
+			|| $within !== null
+			&& !self::matches($request, $cms, $uid, $within)
+		) {
 			throw new HttpNotFound($request, payload: ['message' => "There is no node '{$uid}'."]);
 		}
 
@@ -229,6 +250,56 @@ final class Handoff
 		}
 
 		return $locales;
+	}
+
+	/**
+	 * The filter on the nodes the session reads, or null when the body
+	 * leaves it out. Compiling it tells a malformed one before a frame opens.
+	 *
+	 * @param array<array-key, mixed> $body
+	 * @return ?array<array-key, mixed>
+	 */
+	private static function within(Request $request, array $body, Cms $cms): ?array
+	{
+		$within = $body['within'] ?? null;
+
+		if ($within === null) {
+			return null;
+		}
+
+		// An empty filter would limit nothing, where its sender meant to limit.
+		if (!is_array($within) || $within === [] || array_is_list($within)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`within` is a filter, an object with members.']);
+		}
+
+		try {
+			$cms->nodes()->match($within, NodeQuery::BUILTINS);
+		} catch (ParserException $e) {
+			throw new HttpBadRequest($request, payload: ['message' => $e->getMessage()], previous: $e);
+		}
+
+		return $within;
+	}
+
+	/** @param array<array-key, mixed> $within */
+	private static function matches(Request $request, Cms $cms, string $uid, array $within): bool
+	{
+		try {
+			return $cms
+				->nodes()
+				->published(null)
+				->hidden(null)
+				->deleted(null)
+				->only($uid)
+				->match($within, NodeQuery::BUILTINS)
+				->count() > 0;
+		} catch (DataError $e) {
+			throw new HttpBadRequest(
+				$request,
+				payload: ['message' => '`within` does not fit the stored values.'],
+				previous: $e,
+			);
+		}
 	}
 
 	/**

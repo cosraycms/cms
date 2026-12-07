@@ -291,6 +291,41 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'library' => 'tenant-1'])['status']);
 	}
 
+	public function testAnEmbedLimitedByAFilterOpensFindsAndNamesOnlyItsNodes(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('mine', 'tenant-1');
+		$this->document('also-mine', 'tenant-1');
+		$this->document('theirs', 'tenant-2');
+		$within = ['internalId' => 'tenant-1'];
+
+		$this->assertSame(404, $this->handoff(['edit' => 'theirs', 'within' => $within])['status']);
+
+		$limited = $this->base($this->handoff(['edit' => 'mine', 'within' => $within])['body']['url']);
+		$open = $this->base($this->handoff(['edit' => 'mine'])['body']['url']);
+		$named = '/reference/labels?uids=also-mine,theirs';
+
+		$this->assertSame(['also-mine'], $this->picked($limited . '/reference/nodes?node=mine'));
+		$this->assertSame(['also-mine'], $this->picked($limited . $named));
+		$this->assertEqualsCanonicalizing(
+			['also-mine', 'theirs'],
+			$this->picked($open . '/reference/nodes?node=mine'),
+		);
+		$this->assertSame(['also-mine', 'theirs'], $this->picked($open . $named));
+	}
+
+	public function testAHandoffRefusesAFilterItCannotApply(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+
+		// The last names a builtin that is none of a client's.
+		foreach (['tenant-1', [], [['internalId' => 'tenant-1']], ['or' => 'tenant-1'], ['creator' => 1]] as $within) {
+			$status = $this->handoff(['edit' => 'doc', 'within' => $within])['status'];
+			$this->assertSame(400, $status, json_encode($within));
+		}
+	}
+
 	public function testWhatAnEmbedRefusesShowsItsOwnPageInTheFrame(): void
 	{
 		$this->authenticateAs('editor');
@@ -485,6 +520,19 @@ final class PanelEmbedTest extends End2EndTestCase
 		];
 	}
 
+	/**
+	 * The uids a picker's request answers with.
+	 *
+	 * @return list<string>
+	 */
+	private function picked(string $url): array
+	{
+		$response = $this->makeRequest('GET', $url, ['authToken' => '', 'headers' => ['HX-Request' => 'true']]);
+		$this->assertResponseOk($response);
+
+		return array_column(json_decode((string) $response->getBody(), true)['nodes'], 'uid');
+	}
+
 	/** A page load the embed refuses leads to its own page instead of showing anything. */
 	private function assertRefused(string $base, ResponseInterface $response): void
 	{
@@ -524,13 +572,16 @@ final class PanelEmbedTest extends End2EndTestCase
 		session_id($previous);
 	}
 
-	private function document(string $uid): void
+	private function document(string $uid, string $internalId = 'an-id'): void
 	{
 		$type = (int) $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-document'")->one()['type'];
 		$this->createTestNode([
 			'uid' => $uid,
 			'type' => $type,
-			'content' => ['title' => ['type' => Text::class, 'value' => ['zxx' => 'A document']]],
+			'content' => [
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'A document']],
+				'internalId' => ['type' => Text::class, 'value' => ['zxx' => $internalId]],
+			],
 		]);
 	}
 }
