@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cosray\Middleware;
 
+use Celema\Core\Exception\HttpForbidden;
+use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Cosray\Config;
 use Cosray\Panel\EmbedSessions;
@@ -24,6 +26,8 @@ use Psr\Http\Server\RequestHandlerInterface as Handler;
  * user who lost panel access, a page load leads to the page that tells the
  * frame, and a script's request is told with the `cosray:embed-expired`
  * event: the open editor then tells the frame and keeps what was typed.
+ * A page load the editor refuses leads to the embed's own page for that,
+ * where the site's error page would otherwise show in the frame.
  */
 final class EmbedSession implements Middleware
 {
@@ -55,12 +59,26 @@ final class EmbedSession implements Middleware
 				return $this->expired($request);
 			}
 
-			$response = $handler->handle(
-				$request
-					->withAttribute('session', $session)
-					->withAttribute('user', $user)
-					->withAttribute('embed', $this->sessions->embed($session, $key)),
-			);
+			$embed = $this->sessions->embed($session, $key);
+
+			try {
+				$response = $handler->handle(
+					$request
+						->withAttribute('session', $session)
+						->withAttribute('user', $user)
+						->withAttribute('embed', $embed),
+				);
+			} catch (HttpForbidden|HttpNotFound $refusal) {
+				// What is outside the embed's scope, or a node that is gone.
+				// A script deals with the status itself.
+				if (self::scripted($request)) {
+					throw $refusal;
+				}
+
+				$response = $this->factory
+					->response(303)
+					->withHeader('Location', $embed->base . '/unavailable');
+			}
 
 			// The key is in the address: no cache keeps the pages.
 			return $response->withHeader('Cache-Control', 'no-store');
@@ -88,13 +106,7 @@ final class EmbedSession implements Middleware
 
 	private function expired(Request $request): Response
 	{
-		$scripted =
-			$request->hasHeader('HX-Request')
-			|| $request->hasHeader('X-Requested-With')
-			|| $request->hasHeader(VerifyCsrf::HEADER)
-			|| str_contains($request->getHeaderLine('Accept'), 'application/json');
-
-		if ($scripted) {
+		if (self::scripted($request)) {
 			return $this->factory
 				->response(401)
 				->withHeader('HX-Reswap', 'none')
@@ -104,6 +116,17 @@ final class EmbedSession implements Middleware
 		return $this->factory
 			->response(303)
 			->withHeader('Location', $this->config->panel->url . '/~expired');
+	}
+
+	/** Whether a script of the panel sent the request, not the browser loading a page. */
+	private static function scripted(Request $request): bool
+	{
+		return (
+			$request->hasHeader('HX-Request')
+				|| $request->hasHeader('X-Requested-With')
+				|| $request->hasHeader(VerifyCsrf::HEADER)
+				|| str_contains($request->getHeaderLine('Accept'), 'application/json')
+		);
 	}
 
 	private static function key(string $path): ?string

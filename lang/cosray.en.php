@@ -8,6 +8,8 @@ return [
 		'auth:csrf-expired' => 'The page was open for too long, so nothing was saved for security reasons. Reload the page and try again. Copy unsaved changes first, as reloading discards them.',
 		'auth:embed-expired' => 'This editing session has ended. Close the editor and open it again.',
 		'auth:embed-expired-unsaved' => 'Copy unsaved changes first, as closing the editor discards them.',
+		'auth:embed-unavailable' => 'This editor cannot show the requested page. Close the editor and open it again.',
+		'auth:embed-unavailable-title' => 'Not available in this editor',
 		'auth:expired-back' => 'Back',
 		'auth:expired-reload' => 'Reload page',
 		'auth:expired-text' => 'The page was open for too long, so the form was not accepted for security reasons. Go back and try again.',

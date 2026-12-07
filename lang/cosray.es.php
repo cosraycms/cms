@@ -8,6 +8,8 @@ return [
 		'auth:csrf-expired' => 'La página llevaba demasiado tiempo abierta, así que por motivos de seguridad no se ha guardado nada. Recarga la página e inténtalo de nuevo. Antes, copia los cambios sin guardar, porque al recargar se pierden.',
 		'auth:embed-expired' => 'Esta sesión de edición ha terminado. Cierra el editor y vuelve a abrirlo.',
 		'auth:embed-expired-unsaved' => 'Antes, copia los cambios sin guardar, porque al cerrar el editor se pierden.',
+		'auth:embed-unavailable' => 'Este editor no puede mostrar la página solicitada. Cierra el editor y vuelve a abrirlo.',
+		'auth:embed-unavailable-title' => 'No disponible en este editor',
 		'auth:expired-back' => 'Volver',
 		'auth:expired-reload' => 'Recargar la página',
 		'auth:expired-text' => 'La página llevaba demasiado tiempo abierta, así que por motivos de seguridad no se ha procesado el formulario. Vuelve atrás e inténtalo de nuevo.',

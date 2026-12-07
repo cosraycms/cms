@@ -92,6 +92,23 @@ test('an editor whose session ended tells its host and keeps what was typed', as
 	await expect(teaser).toHaveValue('Typed before the end');
 });
 
+test('what an embed refuses shows its own page, which lets the host close it', async ({ page }) => {
+	const url = await handoff(page, { edit: 'browserarticle' });
+	const base = url.slice(0, url.indexOf('/node/'));
+
+	// Creating is outside this embed's scope; the address after it is none of the editor's.
+	for (const path of ['/node/create/browserarticle', '/users']) {
+		await host(page, base + path);
+		const frame = page.frameLocator('iframe');
+
+		await expect(frame.getByRole('heading')).toHaveText('Not available in this editor');
+		await frame.getByRole('button', { name: 'Close' }).click();
+		await expect(page.locator('#messages')).toContainText(
+			'{"type":"cms-cancel","uid":"browserarticle"}',
+		);
+	}
+});
+
 test('a frame whose session is unknown tells its host', async ({ page }) => {
 	await host(page, `http://127.0.0.1:2140/panel/~${'0'.repeat(64)}/node/browserarticle`);
 

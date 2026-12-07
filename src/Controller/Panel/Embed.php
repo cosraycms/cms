@@ -6,6 +6,7 @@ namespace Cosray\Controller\Panel;
 
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
+use Cosray\Panel\Embed as EmbedScope;
 
 /** The embedded editor's own pages, beside the editor routes it shares with the panel. */
 final class Embed extends Panel
@@ -19,6 +20,26 @@ final class Embed extends Panel
 	public function expired(): array
 	{
 		return $this->context(['origins' => $this->config->panel->embed]);
+	}
+
+	/**
+	 * The page for what the embedded editor does not show: an address below
+	 * its key that is none of the editor's, and where a page load lands that
+	 * the editor refused. Its button and Escape let the frame close.
+	 */
+	public function unavailable(Factory $factory): Response
+	{
+		$scope = $this->request->get('embed', null);
+
+		return $this->render(
+			$factory,
+			'embed-unavailable',
+			$this->context([
+				'origins' => $this->config->panel->embed,
+				'uid' => $scope instanceof EmbedScope ? $scope->node : null,
+			]),
+			404,
+		);
 	}
 
 	/** Keeps the session of an open editor alive; the session middleware did the work. */

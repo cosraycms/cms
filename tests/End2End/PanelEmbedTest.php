@@ -216,13 +216,39 @@ final class PanelEmbedTest extends End2EndTestCase
 		$base = $this->base($this->handoff(['edit' => 'doc'])['body']['url']);
 
 		$this->assertResponseOk($this->makeRequest('GET', $base . '/node/doc', ['authToken' => '']));
-		$this->assertSame(403, $this->makeRequest('GET', $base . '/node/other', ['authToken' => ''])->getStatusCode());
-		$this->assertSame(
-			403,
-			$this->makeRequest('GET', $base . '/node/create/test-document', ['authToken' => ''])->getStatusCode(),
-		);
+		$this->assertRefused($base, $this->makeRequest('GET', $base . '/node/other', ['authToken' => '']));
+		$this->assertRefused($base, $this->makeRequest('GET', $base . '/node/create/test-document', [
+			'authToken' => '',
+		]));
 		$this->assertSame(404, $this->makeRequest('GET', $base . '/users', ['authToken' => ''])->getStatusCode());
 		$this->assertSame(204, $this->makeRequest('GET', $base . '/alive', ['authToken' => ''])->getStatusCode());
+	}
+
+	public function testWhatAnEmbedRefusesShowsItsOwnPageInTheFrame(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$this->document('other');
+		$base = $this->base($this->handoff(['edit' => 'doc'])['body']['url']);
+
+		// The page a refused page load leads to, and an address that is none of the editor's.
+		foreach (['/unavailable', '/users', '/node/doc/unknown/page'] as $path) {
+			$page = $this->makeRequest('GET', $base . $path, ['authToken' => '']);
+			$html = $this->getHtmlResponse($page);
+
+			$this->assertSame(404, $page->getStatusCode());
+			$this->assertStringContainsString('data-embed-cancel', $html);
+			$this->assertStringContainsString('data-embed-uid="doc"', $html);
+			$this->assertSame("frame-ancestors 'self' " . self::ADMIN, $page->getHeaderLine('Content-Security-Policy'));
+			$this->assertSame('no-store', $page->getHeaderLine('Cache-Control'));
+		}
+
+		// A script's request keeps its status and loads no page.
+		$scripted = $this->makeRequest('GET', $base . '/node/other', [
+			'authToken' => '',
+			'headers' => ['HX-Request' => 'true'],
+		]);
+		$this->assertSame(403, $scripted->getStatusCode());
 	}
 
 	public function testTheKeyOfAnEmbedIsNoPanelSessionCookie(): void
@@ -252,12 +278,8 @@ final class PanelEmbedTest extends End2EndTestCase
 
 		$this->assertResponseOk($this->makeRequest('GET', $first . '/node/first', ['authToken' => '']));
 		$this->assertResponseOk($this->makeRequest('GET', $second . '/node/second', ['authToken' => '']));
-		$this->assertSame(403, $this->makeRequest('GET', $first . '/node/second', [
-			'authToken' => '',
-		])->getStatusCode());
-		$this->assertSame(403, $this->makeRequest('GET', $second . '/node/first', [
-			'authToken' => '',
-		])->getStatusCode());
+		$this->assertRefused($first, $this->makeRequest('GET', $first . '/node/second', ['authToken' => '']));
+		$this->assertRefused($second, $this->makeRequest('GET', $second . '/node/first', ['authToken' => '']));
 
 		$this->assertSame($panel, session_id());
 		$this->assertResponseOk($this->makeRequest('GET', '/panel', ['authToken' => '']));
@@ -339,7 +361,7 @@ final class PanelEmbedTest extends End2EndTestCase
 				'authToken' => '',
 			])),
 		);
-		$this->assertSame(403, $this->makeRequest('GET', $url, ['authToken' => ''])->getStatusCode());
+		$this->assertRefused($base, $this->makeRequest('GET', $url, ['authToken' => '']));
 	}
 
 	public function testEmbeddedCreationStoresTheGivenValuesOfFieldsTheFormDoesNotSet(): void
@@ -394,6 +416,13 @@ final class PanelEmbedTest extends End2EndTestCase
 			'status' => $response->getStatusCode(),
 			'body' => json_decode((string) $response->getBody(), true) ?? [],
 		];
+	}
+
+	/** A page load the embed refuses leads to its own page instead of showing anything. */
+	private function assertRefused(string $base, ResponseInterface $response): void
+	{
+		$this->assertSame(303, $response->getStatusCode());
+		$this->assertSame($base . '/unavailable', $response->getHeaderLine('Location'));
 	}
 
 	/** The embed's panel base, `/panel/~{key}`, of a handed-off editor URL. */

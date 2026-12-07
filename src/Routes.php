@@ -564,7 +564,11 @@ class Routes
 					$this->verifyCsrf(),
 				);
 				$embed->get('/alive', [Panel\Embed::class, 'alive'], 'alive');
+				$embed->get('/unavailable', [Panel\Embed::class, 'unavailable'], 'unavailable');
 				$this->editorRoutes($embed, new PanelRenderers($app), null);
+				// Last, so an address the embed does not know shows its own
+				// page instead of reaching the page catchall.
+				$embed->get('/...slug', [Panel\Embed::class, 'unavailable'], 'missing');
 			},
 			'cms.panel.embed.',
 		);
