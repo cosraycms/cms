@@ -12,6 +12,7 @@ use Cosray\Field\Text;
 use Cosray\Schema\Allows;
 use Cosray\Schema\Columns;
 use Cosray\Schema\Label;
+use Cosray\Schema\Required;
 use Cosray\Schema\Translate;
 use Cosray\Schema\TranslateMode;
 
@@ -21,7 +22,7 @@ class TestLocalesDocument implements Title
 	#[Label('Code')]
 	public Text $code;
 
-	#[Label('Name'), Translate]
+	#[Label('Name'), Required, Translate]
 	public Text $name;
 
 	#[Label('Body'), Translate]

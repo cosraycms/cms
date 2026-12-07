@@ -1591,7 +1591,7 @@ final class Editor extends Panel
 	 *     backLabel: string,
 	 *     activeCollection: ?string,
 	 *     links: NodeUrls,
-	 *     embed: ?array{origins: list<string>, fields: ?list<string>, lang: ?list<string>, created: bool},
+	 *     embed: ?array{origins: list<string>, fields: ?list<string>, created: bool},
 	 * }
 	 */
 	private function origin(): array
@@ -1612,7 +1612,6 @@ final class Editor extends Panel
 				'embed' => [
 					'origins' => $scope->origins,
 					'fields' => $scope->fields,
-					'lang' => $scope->locales,
 					'created' => $this->request->param('created', '') === '1',
 				],
 			]);
@@ -1839,30 +1838,20 @@ final class Editor extends Panel
 				'title' => $locale->title,
 				'fallback' => $locale->fallback,
 			],
-			iterator_to_array($context->locales(), false),
+			// An embed that names its locales edits those, the first as the default.
+			iterator_to_array($context->selected(), false),
 		);
-		$languages = $this->origin()['embed']['lang'] ?? null;
 		$scope = $this->request->get('embed', null);
-
-		if ($languages !== null) {
-			$narrowed = array_values(array_filter(
-				$locales,
-				static fn(array $locale): bool => in_array($locale['id'], $languages, true),
-			));
-			$locales = $narrowed === [] ? $locales : $narrowed;
-		}
 
 		return $this->context([
 			...$this->origin(),
 			'mode' => $mode,
 			'node' => $node,
 			'locales' => $locales,
-			'defaultLocale' => in_array($context->locales()->getDefault()->id, array_column($locales, 'id'), true)
-				? $context->locales()->getDefault()->id
-				: $locales[0]['id'],
+			'defaultLocale' => $context->selected()->getDefault()->id,
 			'system' => new System(
 				$this->config,
-				$context->locales(),
+				$context->selected(),
 				$this->csrfToken(),
 				library: !$scope instanceof EmbedScope || $scope->library,
 			)->payload(),

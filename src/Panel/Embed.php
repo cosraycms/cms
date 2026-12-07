@@ -16,7 +16,7 @@ final readonly class Embed
 	/**
 	 * @param string $base the panel's base URL for the embed's requests, `{panel}/~{key}`
 	 * @param ?list<string> $fields the fields shown and saved; null for all
-	 * @param ?list<string> $locales the content locales shown; null for all
+	 * @param ?list<string> $locales the content locales edited, in the order values fall back along; null for all
 	 * @param array<string, mixed> $content source values a node to create starts with
 	 * @param list<string> $origins the origins messages go to, `panel.embed`
 	 * @param bool $library whether the editor browses the media library; without it, it only uploads

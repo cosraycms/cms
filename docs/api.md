@@ -30,6 +30,13 @@ Responses are JSON. Errors are [problem details](https://www.rfc-editor.org/rfc/
 
 `?locale=` selects the locale values resolve in, through its fallbacks; it defaults to the default locale, and an unknown locale answers `400`.
 
+`?locales=it,nl` names the locales a request reads and writes instead, for an application whose users each work in some of the site's locales. Their order replaces the configured fallbacks: values resolve in the first, Italian, then in Dutch and in no other, so `locales=it` reads Italian alone. The other locales are neither shown nor changed:
+
+- `title`, `path` and the resolved view follow the order, as do filters and sorting; the search runs in the first. `paths`, `view=locales` and `view=source` leave the other locales out.
+- A [write](#writing-nodes) sets the named locales alone, and a required value is needed in the first of them instead of the default locale.
+
+Send one of the two parameters: both together, an unknown locale or one named twice answer `400`. Ordering by title along such a list uses no index. The paths a type's route generates still cover every configured locale, so a route that takes a translated field needs a value each of them resolves.
+
 ## Endpoints
 
 | Endpoint | Answers with |
@@ -198,6 +205,8 @@ Writes send JSON in the source view: `content` maps fields to their stored value
 
 `PATCH /api/nodes/{uid}` takes a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396) as `application/merge-patch+json` or `application/json`: objects merge, `null` removes a member, and lists replace. `{"content": {"title": {"value": {"de": "Neu"}}}}` changes only the German title, `{"paths": {"de": null}}` drops the German path so it is generated again, and `{"published": false}` takes the node offline. Like a replacement, a patch drops stored values of fields the type no longer has; the node's history keeps them.
 
+With [`?locales=`](#requests-and-responses) a write keeps to the named locales. A `value` or a path for another locale answers `422`. What is stored for the others stays: `PUT` replaces the named locales' values and returns only them to the defaults, and a patch that drops a field or its `value` drops what they hold of it. This goes for each field's `value` by locale. What a value holds inside is written whole, such as the rows of an entries field or the texts of an image in a field without `#[Translate]`.
+
 Replacing and patching need the type's `change` permission, deleting its `delete` permission; deleting a node with children answers `409` unless `?children=true`, which needs only the permission for the node itself. A locked node answers `409` to every write and to deleting, as does deleting a subtree that holds one; a deleted node answers `404`.
 
 ### Concurrent writes
@@ -268,7 +277,7 @@ The application's server hands its user over with the user's API token. `POST /a
 {"next": "/node/k3x9a2"}
 ```
 
-`edit` opens the editor of a node the user may change; `create` opens a new node of a type the user may create, with `content` filled in. `content` uses the [source view](#writing-nodes) of a write, and every `value` is a map by locale, `zxx` for a field without translations. The user can change these values in the editor, except those of fields it does not show, hidden ones and those outside `fields`, and of `#[Immutable]` fields: they are stored as given. `fields` limits the fields the editor shows and saves. `locales` limits the content locales it shows, not what a save may set. Both default to all. An unknown node answers `404`, a locked one `409`, and unknown fields, locales or values `400` or `422`. Without `panel.embed`, `edit` and `create` answer `400`.
+`edit` opens the editor of a node the user may change; `create` opens a new node of a type the user may create, with `content` filled in. `content` uses the [source view](#writing-nodes) of a write, and every `value` is a map by locale, `zxx` for a field without translations. The user can change these values in the editor, except those of fields it does not show, hidden ones and those outside `fields`, and of `#[Immutable]` fields: they are stored as given. `fields` limits the fields the editor shows and saves. `locales` names the content locales it shows, as [`?locales=`](#requests-and-responses) does for a request: their order is the one values fall back along, a required value is needed in the first of them instead of the default locale, and a save leaves the other locales as they are. Both default to all. An unknown node answers `404`, a locked one `409`, and unknown fields, locales or values `400` or `422`. Without `panel.embed`, `edit` and `create` answer `400`.
 
 `within` limits the nodes the session reads to those a [filter](#filters) matches, for an application that keeps the content of its users apart, say by a field that names the owner:
 

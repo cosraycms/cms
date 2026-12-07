@@ -147,6 +147,33 @@ class Locales implements Iterator, Countable, CorePlugin
 	}
 
 	/**
+	 * These locales alone, in the given order, for a request that names
+	 * its own: the first is the default, and each falls back to the next
+	 * in place of its configured fallback. Unknown ids are left out.
+	 *
+	 * @param list<string> $ids
+	 */
+	public function ordered(array $ids): static
+	{
+		$ids = array_values(array_unique(array_filter($ids, $this->exists(...))));
+		$ordered = clone $this;
+		$ordered->locales = [];
+		$ordered->default = $ids[0] ?? null;
+
+		foreach ($ids as $position => $id) {
+			$ordered->locales[$id] = $this->locales[$id]->within($ordered, $ids[$position + 1] ?? null);
+		}
+
+		return $ordered;
+	}
+
+	/** @return list<string> */
+	public function ids(): array
+	{
+		return array_keys($this->locales);
+	}
+
+	/**
 	 * Counting must not move the cursor: callers ask how many locales there
 	 * are from inside a `foreach` over the same object.
 	 */

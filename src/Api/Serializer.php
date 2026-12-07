@@ -46,7 +46,7 @@ final class Serializer
 			$names = array_values(array_intersect($names, $fields));
 		}
 
-		$paths = is_array($data['paths'] ?? null) ? $data['paths'] : [];
+		$paths = $this->context->narrow(is_array($data['paths'] ?? null) ? $data['paths'] : []);
 		$wrapper = $node instanceof Wrapper ? $node : new Wrapper($inner, Factory::fieldNamesFor($inner), $this->types);
 		$result = [
 			'uid' => (string) $data['uid'],
@@ -169,7 +169,7 @@ final class Serializer
 
 		$owner = $translated[0][0]->owner;
 
-		foreach (iterator_to_array($owner->locales()) as $locale) {
+		foreach (iterator_to_array($owner->selected()) as $locale) {
 			$owner->withLocale($locale->alone(), static function () use ($translated, $locale): void {
 				foreach ($translated as [$field, $values]) {
 					$value = $field->value();
@@ -233,6 +233,13 @@ final class Serializer
 			$stored = $data['content'][$name] ?? [];
 			$value = array_merge(Factory::fieldFor($node, $name)->structure(), is_array($stored) ? $stored : []);
 			unset($value['type']);
+
+			$values = $value['value'] ?? null;
+
+			if ($this->context->narrowed() && is_array($values) && !array_is_list($values)) {
+				$value['value'] = self::object($this->context->narrow($values));
+			}
+
 			$content[$name] = $value;
 		}
 

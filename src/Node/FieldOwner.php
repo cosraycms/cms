@@ -45,6 +45,12 @@ class FieldOwner implements Owner
 	}
 
 	#[Override]
+	public function selected(): Locales
+	{
+		return $this->context->selected();
+	}
+
+	#[Override]
 	public function withLocale(Locale $locale, Closure $callback): mixed
 	{
 		return $this->context->withLocale($locale, $callback);

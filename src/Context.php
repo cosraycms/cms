@@ -12,10 +12,14 @@ use Celema\Verba\Translator;
 use Celema\Verba\Verba;
 use Celema\Wire\Creator;
 use Closure;
+use Psr\Http\Message\ServerRequestInterface as ServerRequest;
 use ReflectionClass;
 
 final class Context
 {
+	/** The request attribute holding the locales a request selected. */
+	private const string SELECTED = 'selectedLocales';
+
 	private ?Assets\Repository $assets = null;
 	private ?Node\UrlPaths $paths = null;
 	private ?Title\Sort $titleSort = null;
@@ -109,6 +113,62 @@ final class Context
 		}
 
 		return $locales;
+	}
+
+	/**
+	 * The locales this request reads and writes: those it named, in its
+	 * order, the first as their default and each falling back to the next,
+	 * or all configured ones. An embedded editor's handoff and the API's
+	 * `locales` name them. Stored titles, paths and the search index cover
+	 * every configured locale, which locales() keeps answering with.
+	 */
+	public function selected(): Locales
+	{
+		$selected = $this->currentRequest()?->get(self::SELECTED, null);
+
+		return $selected instanceof Locales ? $selected : $this->locales();
+	}
+
+	/** Whether the request named its locales, see selected(). */
+	public function narrowed(): bool
+	{
+		return $this->currentRequest()?->get(self::SELECTED, null) instanceof Locales;
+	}
+
+	/**
+	 * What of a map by locale the request reads and writes: the entries of
+	 * its selected locales and the neutral one, or all without a selection.
+	 *
+	 * @param array<array-key, mixed> $map
+	 * @return array<array-key, mixed>
+	 */
+	public function narrow(array $map): array
+	{
+		return (
+			$this->narrowed()
+				? array_intersect_key($map, array_flip([...$this->selected()->ids(), Field\Field::NEUTRAL_LOCALE]))
+				: $map
+		);
+	}
+
+	/**
+	 * The request with the named locales selected: its locale is the first
+	 * of them, so values resolve along the list. Without a known locale
+	 * among them nothing is selected.
+	 *
+	 * @param list<string> $ids
+	 */
+	public static function select(ServerRequest $request, Locales $locales, array $ids): ServerRequest
+	{
+		$selected = $locales->ordered($ids);
+
+		if (count($selected) === 0) {
+			return $request;
+		}
+
+		return $request
+			->withAttribute(self::SELECTED, $selected)
+			->withAttribute('locale', $selected->getDefault());
 	}
 
 	public function locale(): Locale

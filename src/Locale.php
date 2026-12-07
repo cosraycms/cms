@@ -35,6 +35,12 @@ class Locale
 		return clone($this, ['fallback' => null]);
 	}
 
+	/** The locale as one of another set, where it falls back to the given locale of that set. */
+	public function within(Locales $locales, ?string $fallback): self
+	{
+		return clone($this, ['locales' => $locales, 'fallback' => $fallback]);
+	}
+
 	/**
 	 * The next locale in the fallback chain, used for content translations
 	 * stored in the database and for UI strings translated through verba.

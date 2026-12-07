@@ -206,6 +206,70 @@ final class ApiReadTest extends End2EndTestCase
 		);
 	}
 
+	public function testARequestReadsOnlyTheLocalesItNamesInTheirOrder(): void
+	{
+		$this->localesDocument('api-ordered');
+
+		$read = fn(array $query): array => $this->json($this->makeRequest('GET', '/api/nodes/api-ordered', [
+			'query' => $query,
+		]));
+
+		// The configured chain leads from `de` to `en`, the request's own does not.
+		$this->assertSame('Name', $read(['locale' => 'de'])['fields']['name']);
+		$alone = $read(['locales' => 'de']);
+		$this->assertSame('de', $alone['locale']);
+		$this->assertSame('', $alone['fields']['name']);
+		$this->assertSame(['html' => '<p>Hallo</p>'], $alone['fields']['body']);
+
+		// `en` has no fallback configured; the request's order gives it one.
+		$this->assertNull($read(['locale' => 'en'])['fields']['body']);
+		$ordered = $read(['locales' => 'en, de']);
+		$this->assertSame('en', $ordered['locale']);
+		$this->assertSame('Name', $ordered['title']);
+		$this->assertSame(['html' => '<p>Hallo</p>'], $ordered['fields']['body']);
+
+		$byLocale = $read(['locales' => 'de', 'view' => 'locales'])['fields'];
+		$this->assertSame([], $byLocale['name']);
+		$this->assertSame(['de'], array_keys($byLocale['body']));
+		$this->assertSame(['de' => 'Zeile'], $byLocale['rows'][0]['fields']['title']);
+
+		$source = $read(['locales' => 'de', 'view' => 'source'])['content'];
+		$this->assertSame([], $source['name']['value']);
+		$this->assertSame(['de'], array_keys($source['body']['value']));
+		$this->assertSame(['zxx' => 'X1'], $source['code']['value']);
+		$this->assertSame(['en' => 'Name'], $read(['view' => 'source'])['content']['name']['value']);
+
+		// A filter compares the value the request's order resolves.
+		$found = fn(string $locales): int => $this->json($this->makeRequest('GET', '/api/nodes', [
+			'query' => ['locales' => $locales, 'type' => 'test-locales-document', 'filter' => '{"name": "Name"}'],
+		]))['total'];
+		$this->assertSame(0, $found('de'));
+		$this->assertSame(1, $found('de,en'));
+
+		$this->page('api-ordered-page', ['en' => 'Page'], path: '/ordered');
+		$page = fn(string $locales): array => $this->json($this->makeRequest('GET', '/api/nodes/api-ordered-page', [
+			'query' => ['locales' => $locales],
+		]));
+		$this->assertSame(['en' => '/ordered'], $page('de,en')['paths']);
+		$this->assertSame('/ordered', $page('de,en')['path']);
+		$this->assertSame([], $page('de')['paths']);
+		$this->assertNull($page('de')['path']);
+	}
+
+	public function testLocalesAreKnownNamedOnceAndNotSentWithALocale(): void
+	{
+		$this->localesDocument('api-ordered');
+
+		foreach ([
+			['locales' => 'de', 'locale' => 'de'],
+			['locales' => 'xx'],
+			['locales' => ''],
+			['locales' => 'de,de'],
+		] as $query) {
+			$this->problem($this->makeRequest('GET', '/api/nodes/api-ordered', ['query' => $query]), 400);
+		}
+	}
+
 	public function testAnUnknownViewIsABadRequest(): void
 	{
 		$this->page('api-view', ['en' => 'View']);

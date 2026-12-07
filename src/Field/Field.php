@@ -272,6 +272,7 @@ abstract class Field implements
 	/**
 	 * A value per locale of the owner. A required field needs one only in
 	 * the default language; the others may wait for their translation.
+	 * A request that selected locales of its own needs it in their first.
 	 *
 	 * @param string|Contract\Validator|Closure(bool): (string|Contract\Validator) $type
 	 *        the value's type, or a closure that gets whether the locale is
@@ -286,7 +287,7 @@ abstract class Field implements
 	): Shape {
 		$shape = Shapes::create();
 		$locales = $this->owner->locales();
-		$default = $locales->getDefault()->id;
+		$default = $this->owner->selected()->getDefault()->id;
 
 		foreach ($locales as $locale) {
 			$isDefault = $locale->id === $default;

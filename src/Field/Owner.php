@@ -21,6 +21,12 @@ interface Owner
 
 	public function locales(): Locales;
 
+	/**
+	 * The locales the request reads and writes, see Context::selected().
+	 * A required value is needed in their default locale.
+	 */
+	public function selected(): Locales;
+
 	/** Runs the callback with values resolving in another locale. */
 	public function withLocale(Locale $locale, Closure $callback): mixed;
 

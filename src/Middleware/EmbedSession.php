@@ -8,6 +8,8 @@ use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Cosray\Config;
+use Cosray\Context;
+use Cosray\Locales;
 use Cosray\Panel\EmbedSessions;
 use Cosray\Security\Policy;
 use Cosray\Session;
@@ -22,10 +24,11 @@ use Psr\Http\Server\RequestHandlerInterface as Handler;
 /**
  * Resumes the embedded editor's session named in the path, `{panel}/~{key}`,
  * in place of the cookie session, and gives the request its user, the
- * session and the embed's scope. With a missing or expired session, or a
- * user who may no longer edit embedded, a page load leads to the page that tells the
- * frame, and a script's request is told with the `cosray:embed-expired`
- * event: the open editor then tells the frame and keeps what was typed.
+ * session, the embed's scope and the locales it names. With a missing or
+ * expired session, or a user who may no longer edit embedded, a page load
+ * leads to the page that tells the frame, and a script's request is told
+ * with the `cosray:embed-expired` event: the open editor then tells the
+ * frame and keeps what was typed.
  * A page load the editor refuses leads to the embed's own page for that,
  * where the site's error page would otherwise show in the frame.
  */
@@ -60,6 +63,11 @@ final class EmbedSession implements Middleware
 			}
 
 			$embed = $this->sessions->embed($session, $key);
+			$locales = $request->getAttribute('locales');
+
+			if ($embed->locales !== null && $locales instanceof Locales) {
+				$request = Context::select($request, $locales, $embed->locales);
+			}
 
 			try {
 				$response = $handler->handle(

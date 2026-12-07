@@ -59,7 +59,9 @@ final class Route
 			return $this->responses->json(['redirect' => $redirect]);
 		}
 
-		$locale = isset($params['locale']) ? $context->locale() : $context->locales()->get((string) $row['locale']);
+		$locale = isset($params['locale']) || $context->narrowed()
+			? $context->locale()
+			: $context->locales()->get((string) $row['locale']);
 		$data = $context->withLocale($locale, static fn(): array => $serializer->node(
 			$node,
 			NodeQuery::view($params['view'] ?? null),

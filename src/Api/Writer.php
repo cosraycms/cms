@@ -72,6 +72,7 @@ final class Writer
 		self::assertUid($uid);
 		$node = $this->cms->nodeFactory()->blueprint($class, $this->context, $this->cms);
 		$this->assertPublication($node, $body);
+		$this->assertLocales($body['paths'] ?? null, ['paths'], '`paths`');
 		$data = [
 			'published' => self::bool($body, 'published', false),
 			'hidden' => self::bool($body, 'hidden', false),
@@ -79,7 +80,7 @@ final class Writer
 			'handle' => self::nullableString($body, 'handle', null),
 			'parent' => self::nullableString($body, 'parent', null),
 			'paths' => self::paths($body, []),
-			'content' => $this->content($node, $this->withDefaults($node, self::contentOf($body))),
+			'content' => $this->content($node, $this->withDefaults($node, $this->given($body))),
 		];
 
 		if ($uid !== null) {
@@ -123,7 +124,8 @@ final class Writer
 
 	/**
 	 * Replaces the content; fields the body leaves out return to their
-	 * defaults, while node members it leaves out keep their values.
+	 * defaults, while node members it leaves out keep their values. A
+	 * request that selected its locales replaces their values alone.
 	 *
 	 * @param array<array-key, mixed> $body
 	 */
@@ -139,7 +141,10 @@ final class Writer
 		}
 
 		$data = $this->data($inner, $body);
-		$data['content'] = $this->content($inner, $this->withDefaults($inner, self::contentOf($body)));
+		$content = $this->content($inner, $this->withDefaults($inner, $this->given($body)));
+		$stored = Factory::dataFor($inner)['content'] ?? null;
+		// Values of fields the type no longer has would fail the write.
+		$data['content'] = $this->keeping($content, array_intersect_key(is_array($stored) ? $stored : [], $content));
 		$this->store->save($inner, $data, $this->context->locales(), $actor);
 	}
 
@@ -206,8 +211,9 @@ final class Writer
 			}
 
 			$this->assertFields($node, $patch['content']);
+			$this->assertSelected($patch['content']);
 			$merged = MergePatch::apply($stored, $patch['content']);
-			$stored = is_array($merged) ? $merged : [];
+			$stored = $this->keeping(is_array($merged) ? $merged : [], $stored);
 		}
 
 		$data['content'] = $this->content($node, $stored);
@@ -237,6 +243,7 @@ final class Writer
 		}
 
 		$publication = !$this->assertPublication($node, $body);
+		$this->assertLocales($body['paths'] ?? null, ['paths'], '`paths`');
 
 		return [
 			'uid' => (string) $current($node, 'uid'),
@@ -247,6 +254,86 @@ final class Writer
 			'locked' => (bool) $current($node, 'locked'),
 			'paths' => self::paths($body, is_array($current($node, 'paths')) ? $current($node, 'paths') : []),
 		];
+	}
+
+	/**
+	 * The content a body gives. A request that selected its locales writes
+	 * no other: a value for one is refused.
+	 *
+	 * @param array<array-key, mixed> $body
+	 * @return array<array-key, mixed>
+	 */
+	private function given(array $body): array
+	{
+		$content = self::contentOf($body);
+		$this->assertSelected($content);
+
+		return $content;
+	}
+
+	/** @param array<array-key, mixed> $content */
+	private function assertSelected(array $content): void
+	{
+		foreach ($content as $name => $field) {
+			$values = is_array($field) ? $field['value'] ?? null : null;
+			$this->assertLocales($values, ['content', (string) $name, 'value'], "`{$name}.value`");
+		}
+	}
+
+	/**
+	 * @param mixed $map what a body gives by locale
+	 * @param list<string> $path
+	 */
+	private function assertLocales(mixed $map, array $path, string $member): void
+	{
+		$map = is_array($map) && !array_is_list($map) ? $map : [];
+
+		foreach (array_keys(array_diff_key($map, $this->context->narrow($map))) as $locale) {
+			throw self::invalid(
+				[...$path, (string) $locale],
+				'locale',
+				"{$member} names `{$locale}`, a locale the request's `locales` leaves out.",
+			);
+		}
+	}
+
+	/**
+	 * The content to write with the values stored for locales the request
+	 * did not select, which it leaves as they are.
+	 *
+	 * @param array<array-key, mixed> $content
+	 * @param array<array-key, mixed> $stored
+	 * @return array<array-key, mixed>
+	 */
+	private function keeping(array $content, array $stored): array
+	{
+		if (!$this->context->narrowed()) {
+			return $content;
+		}
+
+		foreach ($stored as $name => $field) {
+			$old = is_array($field) && is_array($field['value'] ?? null) ? $field['value'] : [];
+			$kept = array_is_list($old) ? [] : array_diff_key($old, $this->context->narrow($old));
+
+			if ($kept === []) {
+				continue;
+			}
+
+			// A patch that drops the field drops the selected locales' values.
+			if (!is_array($content[$name] ?? null)) {
+				$content[$name] = [...$field, 'value' => $kept];
+
+				continue;
+			}
+
+			$new = $content[$name]['value'] ?? [];
+
+			if (is_array($new) && ($new === [] || !array_is_list($new))) {
+				$content[$name]['value'] = $this->context->narrow($new) + $kept;
+			}
+		}
+
+		return $content;
 	}
 
 	/**

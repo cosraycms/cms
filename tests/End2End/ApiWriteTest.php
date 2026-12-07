@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Cosray\Tests\End2End;
 
 use Celema\Quma\Database;
+use Cosray\Bootstrap;
+use Cosray\Config;
 use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
+use Cosray\Tests\Fixtures\Node\TestLocalesDocument;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -22,6 +26,15 @@ final class ApiWriteTest extends End2EndTestCase
 
 		$this->app = $this->createApp(['api.path' => '/api', 'api.anonymous' => true]);
 		$this->loadFixtures('basic-types');
+	}
+
+	#[Override]
+	protected function createBootstrap(Config $config): Bootstrap
+	{
+		$bootstrap = parent::createBootstrap($config);
+		$bootstrap->node(TestLocalesDocument::class);
+
+		return $bootstrap;
 	}
 
 	public function testCreatingANodeGeneratesItsUid(): void
@@ -116,6 +129,76 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->assertSame('Second version', $replaced['fields']['title']);
 		$this->assertSame('', $replaced['fields']['intro']);
 		$this->assertTrue($replaced['published']);
+	}
+
+	public function testARequiredValueIsNeededInTheFirstLocaleARequestNames(): void
+	{
+		$this->authenticateAs('editor');
+		$body = [
+			'type' => 'test-locales-document',
+			'content' => ['name' => ['value' => ['de' => 'Nur deutsch']]],
+		];
+
+		// The configured default, `en`, has no name.
+		$this->problem($this->send('POST', '/api/nodes', $body), 422);
+		$this->problem($this->send('POST', '/api/nodes?locales=en,de', $body), 422);
+
+		$created = $this->json($this->send('POST', '/api/nodes?locales=de', $body), 201);
+		$this->assertSame('de', $created['locale']);
+		$this->assertSame('Nur deutsch', $created['fields']['name']);
+		$this->assertSame('Nur deutsch', $created['title']);
+	}
+
+	public function testAWriteLeavesTheLocalesItsRequestDoesNotNameAsTheyAre(): void
+	{
+		$this->authenticateAs('editor');
+		$uri = '/api/nodes/two-languages';
+		$doc = static fn(string $text): array => [
+			'type' => 'doc',
+			'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]],
+		];
+		$stored = fn(): array => $this->json($this->makeRequest('GET', $uri, [
+			'query' => ['view' => 'locales'],
+		]))['fields'];
+		$this->json($this->send('PUT', $uri, [
+			'type' => 'test-locales-document',
+			'content' => [
+				'name' => ['value' => ['en' => 'Name', 'de' => 'Namen']],
+				'body' => [
+					'format' => 'cosray-richtext',
+					'version' => 1,
+					'value' => ['en' => $doc('Hello'), 'de' => $doc('Hallo')],
+				],
+			],
+		]), 201);
+
+		// A value for a locale the request left out is refused, in a body and in a patch.
+		$english = ['content' => ['name' => ['value' => ['en' => 'Other']]]];
+		$this->problem($this->send('PUT', "{$uri}?locales=de", $english), 422);
+		$this->problem($this->send('PUT', "{$uri}?locales=de", ['paths' => ['en' => '/other']]), 422);
+		$this->problem(
+			$this->send('PATCH', "{$uri}?locales=de", $english, contentType: 'application/merge-patch+json'),
+			422,
+		);
+
+		// The body leaves the text out: it returns to its default in `de` alone.
+		$this->json($this->send('PUT', "{$uri}?locales=de", [
+			'content' => ['name' => ['value' => ['de' => 'Neu']]],
+		]));
+		$this->assertSame(['en' => 'Name', 'de' => 'Neu'], $stored()['name']);
+		$this->assertSame(['en' => ['html' => '<p>Hello</p>']], $stored()['body']);
+
+		// A patch that drops a field drops what the request's locales hold of it.
+		$drop = fn(string $field): ResponseInterface => $this->send(
+			'PATCH',
+			"{$uri}?locales=de",
+			['content' => [$field => null]],
+			contentType: 'application/merge-patch+json',
+		);
+		$this->problem($drop('name'), 422);
+		$this->json($drop('body'));
+		$this->assertSame(['en' => 'Name', 'de' => 'Neu'], $stored()['name']);
+		$this->assertSame(['en' => ['html' => '<p>Hello</p>']], $stored()['body']);
 	}
 
 	public function testConditionalRequestsGuardAgainstLostUpdates(): void

@@ -7,9 +7,11 @@ namespace Cosray\Tests\End2End;
 use Cosray\Bootstrap;
 use Cosray\Config;
 use Cosray\Field\Text;
+use Cosray\Field\Textarea;
 use Cosray\Panel\EmbedSessions;
 use Cosray\Session;
 use Cosray\Tests\End2EndTestCase;
+use Cosray\Tests\Fixtures\Node\TestLocalesDocument;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 
@@ -38,6 +40,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		// Users of an embedding application: they edit embedded and never enter the panel.
 		$bootstrap->policy()->role('member', 'Member');
 		$bootstrap->policy()->allow('role:member', 'embed', 'read-nodes', 'edit-nodes');
+		$bootstrap->node(TestLocalesDocument::class);
 
 		return $bootstrap;
 	}
@@ -324,6 +327,82 @@ final class PanelEmbedTest extends End2EndTestCase
 			$status = $this->handoff(['edit' => 'doc', 'within' => $within])['status'];
 			$this->assertSame(400, $status, json_encode($within));
 		}
+	}
+
+	public function testAnEmbedThatNamesItsLocalesEditsThoseAndNeedsTheFirst(): void
+	{
+		$this->authenticateAs('editor');
+		$open = fn(array $locales): string => $this->handoff([
+			'create' => 'test-locales-document',
+			'fields' => ['name'],
+			...$locales,
+		])['body']['url'];
+		$create = fn(string $url, string $uid): ResponseInterface => $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['X-CSRF-Token' => $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => '']))],
+			'body' => [
+				'uid' => $uid,
+				'content' => ['name' => ['value' => ['de' => 'Nur deutsch']]],
+				'_complete' => '1',
+			],
+		]);
+
+		$stored = fn(string $uid): ?array => $this->db()->execute('SELECT content FROM cms.nodes WHERE uid = :uid', [
+			'uid' => $uid,
+		])->first();
+
+		$german = $open(['locales' => ['de']]);
+		$html = $this->getHtmlResponse($this->makeRequest('GET', $german, ['authToken' => '']));
+		$this->assertStringContainsString('content[name][value][de]', $html);
+		$this->assertStringNotContainsString('content[name][value][en]', $html);
+
+		// The configured default, `en`, has no name.
+		$create($open([]), 'named-nowhere');
+		$this->assertNull($stored('named-nowhere'));
+
+		$created = $create($german, 'named-in-german');
+		$this->assertSame(
+			$this->base($german) . '/node/named-in-german?created=1',
+			$created->getHeaderLine('Location'),
+		);
+		$this->assertNotNull($stored('named-in-german'));
+	}
+
+	public function testAnEmbedThatNamesItsLocalesLeavesTheOthersAsTheyAre(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$this->db()->execute(
+			"UPDATE cms.nodes SET content = jsonb_set(content, '{intro}', :intro::jsonb) WHERE uid = 'doc'",
+			['intro' => json_encode(['type' => Textarea::class, 'value' => ['en' => 'An intro', 'de' => 'Alt']])],
+		)->run();
+		$url = $this->handoff(['edit' => 'doc', 'locales' => ['de']])['body']['url'];
+
+		$response = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => [
+				'HX-Request' => 'true',
+				'X-CSRF-Token' => $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => ''])),
+			],
+			'body' => [
+				'_complete' => '1',
+				'apply' => 'publish',
+				'content' => [
+					'title' => ['value' => ['zxx' => 'A document']],
+					'intro' => ['value' => ['de' => 'Neu']],
+				],
+			],
+		]);
+
+		$this->assertResponseOk($response);
+		$row = $this->db()->execute("SELECT content FROM cms.nodes WHERE uid = 'doc'")->one();
+		// The database orders the keys.
+		$this->assertEquals(
+			['en' => 'An intro', 'de' => 'Neu'],
+			json_decode((string) $row['content'], true)['intro']['value'],
+		);
 	}
 
 	public function testWhatAnEmbedRefusesShowsItsOwnPageInTheFrame(): void

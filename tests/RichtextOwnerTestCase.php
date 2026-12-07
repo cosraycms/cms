@@ -56,6 +56,11 @@ abstract class RichtextOwnerTestCase extends TestCase
 				return $this->locales;
 			}
 
+			public function selected(): Locales
+			{
+				return $this->locales;
+			}
+
 			public function withLocale(Locale $locale, Closure $callback): mixed
 			{
 				return $callback();

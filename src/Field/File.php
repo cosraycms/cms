@@ -172,7 +172,7 @@ class File extends Field implements Capability\Limitable, Capability\Translatabl
 			return Inline::text($meta[$key] ?? null) !== '' || Inline::text($catalog[$key] ?? null) !== '';
 		}
 
-		$default = $this->owner->locales()->getDefault()->id;
+		$default = $this->owner->selected()->getDefault()->id;
 		$own = is_array($meta[$key] ?? null) ? $meta[$key] : [];
 		$shared = is_array($catalog[$key] ?? null) ? $catalog[$key] : [];
 
