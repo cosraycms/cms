@@ -132,7 +132,12 @@ function refreshBlockField(field) {
 		variant.classList.remove('is-fallback-preview');
 		variant.inert = false;
 		variant.hidden = locale !== active;
-		if (source) source.hidden = true;
+
+		// The note keeps its box while hidden, so its text has to go too.
+		if (source) {
+			source.hidden = true;
+			source.textContent = '';
+		}
 	}
 
 	const activeVariant = variants.find((candidate) => candidate.dataset.locale === active);

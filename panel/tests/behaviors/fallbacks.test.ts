@@ -273,4 +273,23 @@ describe('native fallback previews', () => {
 		expect(german.hidden).toBe(false);
 		expect(german.querySelector('[data-repeater-list]')?.children).toHaveLength(1);
 	});
+
+	it('drops the note of a source block list once its own locale is edited', () => {
+		teardown();
+		renderBlocks();
+		teardown = install();
+		const scope = document.querySelector<HTMLElement>('[data-content-locale-scope]')!;
+		const control = document.querySelector<HTMLSelectElement>('[data-content-locale-control]')!;
+		const english = document.querySelector<HTMLElement>('[data-blocks-locale][data-locale="en"]')!;
+		const note = english.querySelector<HTMLElement>('[data-blocks-fallback-source]')!;
+
+		expect(note.textContent).toBe('Fallback from English');
+
+		scope.dataset.contentLocale = 'en';
+		control.dispatchEvent(new CustomEvent('content-locale:change', { bubbles: true }));
+
+		expect(english.inert).toBe(false);
+		expect(note.hidden).toBe(true);
+		expect(note.textContent).toBe('');
+	});
 });
