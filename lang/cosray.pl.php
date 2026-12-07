@@ -7,6 +7,7 @@ return [
 		'auth:back-to-sign-in' => 'Powrót do logowania',
 		'auth:csrf-expired' => 'Strona była otwarta zbyt długo, dlatego ze względów bezpieczeństwa nic nie zostało zapisane. Odśwież stronę i spróbuj ponownie. Najpierw skopiuj niezapisane zmiany, bo odświeżenie strony je usunie.',
 		'auth:embed-expired' => 'Ta sesja edycji wygasła. Zamknij edytor i otwórz go ponownie.',
+		'auth:embed-expired-unsaved' => 'Najpierw skopiuj niezapisane zmiany, bo zamknięcie edytora je usunie.',
 		'auth:expired-back' => 'Wróć',
 		'auth:expired-reload' => 'Odśwież stronę',
 		'auth:expired-text' => 'Strona była otwarta zbyt długo, dlatego ze względów bezpieczeństwa formularz nie został przyjęty. Wróć i spróbuj ponownie.',

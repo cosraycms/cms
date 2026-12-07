@@ -73,6 +73,25 @@ test('an editor framed on another site saves without cookies and reports to its 
 	await expect(page.frameLocator('iframe').getByLabel('Teaser')).toHaveValue('Written in a frame');
 });
 
+test('an editor whose session ended tells its host and keeps what was typed', async ({ page }) => {
+	const url = await handoff(page, { edit: 'browserarticle', fields: ['teaser'] });
+	await host(page, url);
+	const frame = page.frameLocator('iframe');
+	const teaser = frame.getByLabel('Teaser');
+	await teaser.fill('Typed before the end');
+
+	// A key that arrives as the panel's session cookie ends its session.
+	const key = /~([a-f0-9]{64})/.exec(url)?.[1] ?? '';
+	await page.request.get('/panel', { headers: { Cookie: `cosray=${key}` }, maxRedirects: 0 });
+	await frame.getByRole('button', { name: /^(Save|Publish)$/ }).click();
+
+	await expect(page.locator('#messages')).toContainText(
+		'{"type":"cms-unauthorized","uid":"browserarticle"}',
+	);
+	await expect(frame.getByRole('dialog')).toContainText('This editing session has ended');
+	await expect(teaser).toHaveValue('Typed before the end');
+});
+
 test('a frame whose session is unknown tells its host', async ({ page }) => {
 	await host(page, `http://127.0.0.1:2140/panel/~${'0'.repeat(64)}/node/browserarticle`);
 

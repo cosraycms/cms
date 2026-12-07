@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { install } from '../../src/behaviors/embed';
+import { closeDialog } from '../../src/lib/dialogs';
 
 let uninstall: (() => void) | null = null;
 let posted: Array<[unknown, string]> = [];
@@ -16,7 +17,12 @@ function render(created = false): void {
 			<output id="editor-status"></output>
 			<button type="button" data-embed-cancel>Cancel</button>
 		</div>
+		<dialog data-dialog="embed-expired"><p>Over</p></dialog>
 	`;
+}
+
+function expiredDialog(): HTMLDialogElement {
+	return document.querySelector<HTMLDialogElement>('dialog[data-dialog="embed-expired"]')!;
 }
 
 beforeEach(() => {
@@ -116,28 +122,60 @@ describe('embedded editor', () => {
 		expect(posted).toEqual([[{ type: 'cms-unauthorized', uid: null }, 'https://admin.example']]);
 	});
 
-	it('keeps the session alive while the editor is open, and reloads once it ended', async () => {
+	it('keeps the session alive while the editor is open', async () => {
 		vi.useFakeTimers();
-		const reload = vi.fn();
-		vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as Location);
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce({ type: 'basic', status: 204 })
-			.mockResolvedValueOnce({ type: 'opaqueredirect', status: 0 });
+		const fetchMock = vi.fn().mockImplementation(async () => new Response(null, { status: 204 }));
 		vi.stubGlobal('fetch', fetchMock);
 		render();
 		uninstall = install();
 
 		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+
 		expect(fetchMock).toHaveBeenCalledWith('/panel/alive', {
 			credentials: 'same-origin',
-			redirect: 'manual',
+			headers: { 'X-Requested-With': 'xmlhttprequest' },
 		});
-		expect(reload).not.toHaveBeenCalled();
+		expect(posted).toEqual([]);
+		expect(expiredDialog().open).toBe(false);
+
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it('tells the frame once its session is over and leaves the editor in place', async () => {
+		vi.useFakeTimers();
+		const reload = vi.fn();
+		vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as Location);
+		const fetchMock = vi
+			.fn()
+			.mockImplementation(
+				async () =>
+					new Response(null, { status: 401, headers: { 'HX-Trigger': 'cosray:embed-expired' } }),
+			);
+		vi.stubGlobal('fetch', fetchMock);
+		render();
+		uninstall = install();
 
 		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
-		expect(reload).toHaveBeenCalledOnce();
 
+		expect(posted[0]).toEqual([
+			{ type: 'cms-unauthorized', uid: 'node-1' },
+			'https://admin.example',
+		]);
+		expect(expiredDialog().open).toBe(true);
+		expect(reload).not.toHaveBeenCalled();
+		expect(document.querySelector('[data-embed]')).not.toBeNull();
+
+		// A save the server refuses afterwards says it again in the editor, not to the frame.
+		closeDialog(expiredDialog());
+		document.body.dispatchEvent(new CustomEvent('cosray:embed-expired', { bubbles: true }));
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+
+		expect(expiredDialog().open).toBe(true);
+		expect(types()).toEqual(['cms-unauthorized']);
+		expect(fetchMock).toHaveBeenCalledOnce();
+
+		closeDialog(expiredDialog());
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 	});

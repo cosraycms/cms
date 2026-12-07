@@ -7,6 +7,7 @@ return [
 		'auth:back-to-sign-in' => 'Terug naar inloggen',
 		'auth:csrf-expired' => 'De pagina stond te lang open, daarom is er om veiligheidsredenen niets opgeslagen. Laad de pagina opnieuw en probeer het nog eens. Kopieer eerst niet-opgeslagen wijzigingen, want bij het opnieuw laden gaan ze verloren.',
 		'auth:embed-expired' => 'Deze bewerkingssessie is beëindigd. Sluit de editor en open hem opnieuw.',
+		'auth:embed-expired-unsaved' => 'Kopieer eerst niet-opgeslagen wijzigingen, want bij het sluiten van de editor gaan ze verloren.',
 		'auth:expired-back' => 'Terug',
 		'auth:expired-reload' => 'Pagina opnieuw laden',
 		'auth:expired-text' => 'De pagina stond te lang open, daarom is het formulier om veiligheidsredenen niet verwerkt. Ga terug en probeer het opnieuw.',

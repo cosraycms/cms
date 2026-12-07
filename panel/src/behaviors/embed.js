@@ -7,6 +7,8 @@
 // no requests, and the session ends after an hour without one.
 
 import { composing } from '../lib/composing.js';
+import { noticeRefusal, SESSION_EVENT } from '../lib/csrf.js';
+import { openDialog } from '../lib/dialogs.js';
 import { panelBase } from '../lib/runtime.js';
 
 const ROOT = '[data-embed]';
@@ -16,6 +18,7 @@ const KEEP_ALIVE = 5 * 60 * 1000;
 
 /** @type {WeakSet<Element>} */
 const reported = new WeakSet();
+let over = false;
 
 /** @returns {HTMLElement | null} */
 function root() {
@@ -109,24 +112,38 @@ function escape(event) {
 	post('cms-cancel');
 }
 
-// An ended session answers with a redirect to the page that says so;
-// loading the editor again follows it there.
-async function keepAlive() {
-	const element = root();
+// The session is over, as a refused request says. The frame learns it at
+// once, and the editor stays as it is behind a dialog that says so: loading
+// anything would discard what the user typed, which can still be copied.
+function expire() {
+	if (root() === null) {
+		return;
+	}
 
-	if (element === null || element.hasAttribute('data-embed-expired')) {
+	if (!over) {
+		over = true;
+		post('cms-unauthorized');
+	}
+
+	const dialog = document.querySelector('dialog[data-dialog="embed-expired"]');
+
+	if (dialog instanceof HTMLDialogElement) {
+		openDialog(dialog);
+	}
+}
+
+async function keepAlive() {
+	if (root() === null || over) {
 		return;
 	}
 
 	try {
-		const response = await fetch(`${panelBase()}alive`, {
-			credentials: 'same-origin',
-			redirect: 'manual',
-		});
-
-		if (response.type === 'opaqueredirect' || response.status === 401) {
-			window.location.reload();
-		}
+		noticeRefusal(
+			await fetch(`${panelBase()}alive`, {
+				credentials: 'same-origin',
+				headers: { 'X-Requested-With': 'xmlhttprequest' },
+			}),
+		);
 	} catch {
 		// Offline for a moment: the next round tries again.
 	}
@@ -139,10 +156,13 @@ export function install() {
 	document.addEventListener('htmx:after:swap', settle);
 	document.addEventListener('click', cancel);
 	window.addEventListener('keydown', escape);
+	document.addEventListener(SESSION_EVENT, expire);
 	const timer = window.setInterval(() => void keepAlive(), KEEP_ALIVE);
 	announceCreation();
 
+	// The page a frame lands on that loads after its session ended.
 	if (root()?.hasAttribute('data-embed-expired')) {
+		over = true;
 		post('cms-unauthorized');
 	}
 
@@ -151,6 +171,8 @@ export function install() {
 		document.removeEventListener('htmx:after:swap', settle);
 		document.removeEventListener('click', cancel);
 		window.removeEventListener('keydown', escape);
+		document.removeEventListener(SESSION_EVENT, expire);
 		window.clearInterval(timer);
+		over = false;
 	};
 }

@@ -20,11 +20,15 @@ use Psr\Http\Server\RequestHandlerInterface as Handler;
 /**
  * Resumes the embedded editor's session named in the path, `{panel}/~{key}`,
  * in place of the cookie session, and gives the request its user, the
- * session and the embed's scope. A missing or expired session, or a user
- * who lost panel access, leads to the page that tells the frame.
+ * session and the embed's scope. With a missing or expired session, or a
+ * user who lost panel access, a page load leads to the page that tells the
+ * frame, and a script's request is told with the `cosray:embed-expired`
+ * event: the open editor then tells the frame and keeps what was typed.
  */
 final class EmbedSession implements Middleware
 {
+	public const string EVENT = 'cosray:embed-expired';
+
 	public function __construct(
 		private readonly Config $config,
 		private readonly Users $users,
@@ -84,13 +88,22 @@ final class EmbedSession implements Middleware
 
 	private function expired(Request $request): Response
 	{
-		$url = $this->config->panel->url . '/~expired';
+		$scripted =
+			$request->hasHeader('HX-Request')
+			|| $request->hasHeader('X-Requested-With')
+			|| $request->hasHeader(VerifyCsrf::HEADER)
+			|| str_contains($request->getHeaderLine('Accept'), 'application/json');
 
-		if ($request->hasHeader('HX-Request')) {
-			return $this->factory->response(401)->withHeader('HX-Redirect', $url);
+		if ($scripted) {
+			return $this->factory
+				->response(401)
+				->withHeader('HX-Reswap', 'none')
+				->withHeader('HX-Trigger', self::EVENT);
 		}
 
-		return $this->factory->response(303)->withHeader('Location', $url);
+		return $this->factory
+			->response(303)
+			->withHeader('Location', $this->config->panel->url . '/~expired');
 	}
 
 	private static function key(string $path): ?string

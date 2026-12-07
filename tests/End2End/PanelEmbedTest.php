@@ -254,9 +254,14 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(303, $response->getStatusCode());
 		$this->assertSame('/panel/~expired', $response->getHeaderLine('Location'));
 
-		$htmx = $this->makeRequest('POST', $unknown, ['authToken' => '', 'headers' => ['HX-Request' => 'true']]);
-		$this->assertSame(401, $htmx->getStatusCode());
-		$this->assertSame('/panel/~expired', $htmx->getHeaderLine('HX-Redirect'));
+		// A script's request is told and goes nowhere: the editor stays open.
+		foreach ([['HX-Request' => 'true'], ['X-Requested-With' => 'xmlhttprequest']] as $headers) {
+			$scripted = $this->makeRequest('POST', $unknown, ['authToken' => '', 'headers' => $headers]);
+			$this->assertSame(401, $scripted->getStatusCode());
+			$this->assertSame('cosray:embed-expired', $scripted->getHeaderLine('HX-Trigger'));
+			$this->assertFalse($scripted->hasHeader('HX-Redirect'));
+			$this->assertFalse($scripted->hasHeader('Location'));
+		}
 
 		$page = $this->makeRequest('GET', '/panel/~expired', ['authToken' => '']);
 		$html = $this->getHtmlResponse($page);
