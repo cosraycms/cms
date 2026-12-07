@@ -208,6 +208,30 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(204, $this->makeRequest('GET', $base . '/alive', ['authToken' => ''])->getStatusCode());
 	}
 
+	public function testEmbedsKeepToThemselvesNextToEachOtherAndAPanelSession(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('first');
+		$this->document('second');
+		$signIn = $this->handoff([])['body']['url'];
+		$first = $this->base($this->handoff(['edit' => 'first'])['body']['url']);
+		$second = $this->base($this->handoff(['edit' => 'second'])['body']['url']);
+		$this->makeRequest('GET', $signIn, ['authToken' => '']);
+		$panel = (string) session_id();
+
+		$this->assertResponseOk($this->makeRequest('GET', $first . '/node/first', ['authToken' => '']));
+		$this->assertResponseOk($this->makeRequest('GET', $second . '/node/second', ['authToken' => '']));
+		$this->assertSame(403, $this->makeRequest('GET', $first . '/node/second', [
+			'authToken' => '',
+		])->getStatusCode());
+		$this->assertSame(403, $this->makeRequest('GET', $second . '/node/first', [
+			'authToken' => '',
+		])->getStatusCode());
+
+		$this->assertSame($panel, session_id());
+		$this->assertResponseOk($this->makeRequest('GET', '/panel', ['authToken' => '']));
+	}
+
 	public function testAnUnknownOrEndedEmbedLeadsToThePageThatTellsTheFrame(): void
 	{
 		$unknown = '/panel/~' . str_repeat('0', 64) . '/node/doc';
