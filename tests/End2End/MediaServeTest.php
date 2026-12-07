@@ -631,7 +631,7 @@ final class MediaServeTest extends End2EndTestCase
 
 	private function upload(string $contents, string $filename, string $mediaType = 'image/png'): array
 	{
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile($contents, $filename, $mediaType)],
 		]);
 		$json = $this->getJsonResponse($response);

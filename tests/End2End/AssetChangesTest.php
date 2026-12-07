@@ -157,7 +157,7 @@ final class AssetChangesTest extends End2EndTestCase
 		);
 		$this->assertSame(
 			403,
-			$this->makeRequest('POST', '/media/image', ['form' => []])->getStatusCode(),
+			$this->makeRequest('POST', '/panel/upload/image', ['form' => []])->getStatusCode(),
 		);
 		$this->assertSame('Someone', $this->meta()['attribution']);
 	}

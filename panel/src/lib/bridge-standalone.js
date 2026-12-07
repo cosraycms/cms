@@ -3,6 +3,7 @@
 import { __ } from './locale.js';
 import { csrfToken, HEADER, noticeRefusal } from './csrf.js';
 import { openModal } from './modal.js';
+import { panelBase } from './runtime.js';
 import { toast } from './toast.js';
 
 /**
@@ -30,7 +31,7 @@ export function installBridge(system) {
 			body.append('file', file);
 
 			try {
-				const response = await fetch(`${system.prefix}/media/${type}`, {
+				const response = await fetch(`${panelBase()}upload/${type}`, {
 					method: 'POST',
 					body,
 					credentials: 'same-origin',

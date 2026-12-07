@@ -82,12 +82,6 @@ class Routes
 			'cms.media.cache',
 		);
 
-		$app->post(
-			'/media/{mediatype:(image|file|video)}',
-			[Media::class, 'upload'],
-			'cms.media.upload',
-		)->middleware($this->session, $this->verifyCsrf());
-
 		$this->addPanel($app);
 		$this->addApi($app);
 
@@ -247,6 +241,8 @@ class Routes
 					->after($renderers->get('media'));
 				$uid = '{uid:[A-Za-z0-9-_.]{1,64}}';
 				$type = '{type:[a-z][a-z0-9-]{0,63}}';
+				// Media::upload() checks the permission itself and answers JSON.
+				$panel->post('/upload/{mediatype:(image|file|video)}', [Media::class, 'upload'], 'upload');
 				$panel
 					->get('/media/picker', [Panel\Media::class, 'picker'], 'media.picker')
 					->middleware($panelAuth)

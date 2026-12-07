@@ -102,7 +102,7 @@ final class PanelCsrfTest extends End2EndTestCase
 	{
 		$this->signIn();
 
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'csrf' => false,
 			'headers' => ['Accept' => 'application/json', 'X-Requested-With' => 'xmlhttprequest'],
 		]);

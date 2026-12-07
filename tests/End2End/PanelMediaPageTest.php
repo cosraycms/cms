@@ -507,7 +507,7 @@ final class PanelMediaPageTest extends End2EndTestCase
 
 	private function upload(string $filename, string $mediaType, string $kind = 'image'): string
 	{
-		$json = $this->getJsonResponse($this->makeRequest('POST', "/media/{$kind}", [
+		$json = $this->getJsonResponse($this->makeRequest('POST', "/panel/upload/{$kind}", [
 			'files' => ['file' => $this->uploadedFile($this->contents($filename, $mediaType), $filename, $mediaType)],
 		]));
 		$this->assertTrue($json['ok'], (string) ($json['error'] ?? ''));

@@ -49,7 +49,7 @@ describe('standalone bridge', () => {
 		expect(window.Cosray).toBe(existing);
 	});
 
-	it('uploads through the panel media endpoint', async () => {
+	it('uploads below the panel base', async () => {
 		document.head.innerHTML = '<meta name="csrf-token" content="token-a">';
 		const result = { ok: true, uid: 'image-a', filename: 'image.jpg', url: '/media/image.jpg' };
 		const fetchMock = vi.fn().mockResolvedValue({ json: () => Promise.resolve(result) });
@@ -60,7 +60,7 @@ describe('standalone bridge', () => {
 
 		expect(fetchMock).toHaveBeenCalledOnce();
 		const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-		expect(url).toBe('/panel/media/image');
+		expect(url).toBe('/panel/upload/image');
 		expect(options).toMatchObject({
 			method: 'POST',
 			credentials: 'same-origin',

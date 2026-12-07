@@ -39,7 +39,7 @@ final class MediaUploadTest extends End2EndTestCase
 	public function testUploadStoresFileAndCatalogRow(): void
 	{
 		$png = base64_decode(self::PNG_BASE64, true);
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile($png, 'e2e-upload-pic.png', 'image/png')],
 		]);
 
@@ -98,7 +98,7 @@ final class MediaUploadTest extends End2EndTestCase
 		$this->authenticateAs('editor');
 		$png = base64_decode(self::PNG_BASE64, true);
 
-		$json = $this->getJsonResponse($this->makeRequest('POST', '/media/file', [
+		$json = $this->getJsonResponse($this->makeRequest('POST', '/panel/upload/file', [
 			'files' => ['file' => $this->uploadedFile($png, 'e2e-upload-logo.png', 'image/png')],
 		]));
 
@@ -113,10 +113,10 @@ final class MediaUploadTest extends End2EndTestCase
 	public function testDuplicateUploadReturnsExistingAsset(): void
 	{
 		$png = base64_decode(self::PNG_BASE64, true);
-		$first = $this->getJsonResponse($this->makeRequest('POST', '/media/image', [
+		$first = $this->getJsonResponse($this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile($png, 'e2e-upload-one.png', 'image/png')],
 		]));
-		$second = $this->getJsonResponse($this->makeRequest('POST', '/media/image', [
+		$second = $this->getJsonResponse($this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile($png, 'e2e-upload-two.png', 'image/png')],
 		]));
 
@@ -139,7 +139,7 @@ final class MediaUploadTest extends End2EndTestCase
 			'<?xml version="1.0" encoding="UTF-8"?>'
 			. '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
 			. '<script>alert(1)</script><rect width="10" height="10"/></svg>';
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile($svg, 'e2e-upload-vec.svg', 'image/svg+xml')],
 		]);
 
@@ -166,7 +166,7 @@ final class MediaUploadTest extends End2EndTestCase
 
 	public function testUploadRejectsDisallowedMime(): void
 	{
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile('plain text', 'e2e-upload-not.png', 'text/plain')],
 		]);
 
@@ -181,7 +181,7 @@ final class MediaUploadTest extends End2EndTestCase
 
 	public function testUploadWithoutFileFails(): void
 	{
-		$response = $this->makeRequest('POST', '/media/image');
+		$response = $this->makeRequest('POST', '/panel/upload/image');
 
 		$this->assertResponseStatus(400, $response);
 		$json = $this->getJsonResponse($response);
@@ -191,7 +191,7 @@ final class MediaUploadTest extends End2EndTestCase
 
 	public function testAServerSideUploadFailureIsLogged(): void
 	{
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'files' => ['file' => $this->uploadedFile('', 'e2e-upload-broken.png', 'image/png', UPLOAD_ERR_CANT_WRITE)],
 		]);
 
@@ -205,7 +205,7 @@ final class MediaUploadTest extends End2EndTestCase
 	public function testUploadRequiresAuthentication(): void
 	{
 		$png = base64_decode(self::PNG_BASE64, true);
-		$response = $this->makeRequest('POST', '/media/image', [
+		$response = $this->makeRequest('POST', '/panel/upload/image', [
 			'authToken' => '',
 			'files' => ['file' => $this->uploadedFile($png, 'e2e-upload-anon.png', 'image/png')],
 		]);
