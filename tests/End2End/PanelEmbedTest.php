@@ -208,6 +208,20 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(204, $this->makeRequest('GET', $base . '/alive', ['authToken' => ''])->getStatusCode());
 	}
 
+	public function testTheKeyOfAnEmbedIsNoPanelSessionCookie(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$url = $this->handoff(['edit' => 'doc', 'fields' => ['intro']])['body']['url'];
+
+		// What PHP does with a session cookie: its value becomes the session id.
+		session_id(substr($this->base($url), strlen('/panel/~')));
+		$response = $this->makeRequest('GET', '/panel/node/doc', ['authToken' => '']);
+
+		$this->assertSame(303, $response->getStatusCode());
+		$this->assertStringStartsWith('/panel/login', $response->getHeaderLine('Location'));
+	}
+
 	public function testEmbedsKeepToThemselvesNextToEachOtherAndAPanelSession(): void
 	{
 		$this->authenticateAs('editor');

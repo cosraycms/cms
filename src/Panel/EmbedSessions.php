@@ -13,7 +13,8 @@ use Cosray\User;
  * request, `{panel}/~{key}/…`, and no cookie is set: an application on
  * another site frames the editor, where browsers withhold third-party
  * cookies. The key is the id of a PHP session, so the user, the CSRF token
- * and the content locale work as in any panel session.
+ * and the content locale work as in any panel session. The session
+ * middleware refuses these sessions, so a key is no session cookie.
  */
 final class EmbedSessions
 {
@@ -84,6 +85,12 @@ final class EmbedSessions
 		$session->set(self::DATA, [...$data, 'seen' => $now]);
 
 		return $session;
+	}
+
+	/** Whether the active session is an embedded editor's, which only the key in a path may resume. */
+	public static function owns(Session $session): bool
+	{
+		return $session->has(self::DATA);
 	}
 
 	/** The scope of a resumed session as the requests below its key carry it. */

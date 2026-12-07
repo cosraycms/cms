@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Middleware;
 
 use Cosray\Config;
+use Cosray\Panel\EmbedSessions;
 use Cosray\Users;
 use Override;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -34,7 +35,10 @@ class Session implements Middleware
 		$expires = $config->options['gc_maxlifetime'];
 		$lastActivity = $session->lastActivity();
 
-		if ($lastActivity && (time() - $lastActivity) > $expires) {
+		// An embedded editor's session answers to the key in its path alone.
+		// As a cookie session it would be a panel session without the embed's
+		// scope and limits, so a cookie that names one ends it.
+		if (EmbedSessions::owns($session) || $lastActivity && (time() - $lastActivity) > $expires) {
 			$session->destroy();
 			$session->start();
 			// Without strict mode, start() resumes the id whose cookie destroy() deletes.
