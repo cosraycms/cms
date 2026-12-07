@@ -277,3 +277,10 @@ The embedded editor renders without the panel's masthead and navigation and publ
 An open editor learns that its session is over from its next request, a save or the one that keeps the session alive. It stays as it is and says so in a dialog, so the user can still copy unsaved text. A frame that loads after the end shows a page that says so, and its `cms-unauthorized` carries `uid` null. Hand the user over again to reopen the editor; loading the new `url` discards what the old frame held.
 
 `next`, or neither member, gives a sign-in link instead: it opens a panel session with a cookie once, within five minutes, and goes to `next`, a path inside the panel, or the panel's start page. Open it in a tab of its own; a frame on another site does not get the cookie.
+
+`edit` and `create` need the permission `embed` or `panel`, a sign-in link needs `panel`; a user with neither answers `403`. The default roles hold `panel`. Users of the application who should edit embedded and never enter the panel get a [role](application.md#users-roles-and-permissions) with `embed` instead: they cannot sign in, get no password reset mail, and a sign-in link refuses them.
+
+```php
+$app->role('member', 'Member');
+$app->allow('role:member', 'embed', 'read-nodes', 'edit-nodes');
+```

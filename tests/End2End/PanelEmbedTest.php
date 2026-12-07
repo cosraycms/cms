@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\End2End;
 
+use Cosray\Bootstrap;
+use Cosray\Config;
 use Cosray\Field\Text;
 use Cosray\Panel\EmbedSessions;
 use Cosray\Session;
 use Cosray\Tests\End2EndTestCase;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -26,6 +29,17 @@ final class PanelEmbedTest extends End2EndTestCase
 
 		$this->app = $this->createApp(['api.path' => '/api', 'panel.embed' => [self::ADMIN]]);
 		$this->loadFixtures('basic-types');
+	}
+
+	#[Override]
+	protected function createBootstrap(Config $config): Bootstrap
+	{
+		$bootstrap = parent::createBootstrap($config);
+		// Users of an embedding application: they edit embedded and never enter the panel.
+		$bootstrap->policy()->role('member', 'Member');
+		$bootstrap->policy()->allow('role:member', 'embed', 'read-nodes', 'edit-nodes');
+
+		return $bootstrap;
 	}
 
 	public function testAHandoffSignsInToThePanelOnce(): void
@@ -113,6 +127,31 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(401, $this->handoff([])['status']);
 
 		$this->defaultAuthToken = $this->createAuthenticatedUser('system');
+		$this->assertSame(403, $this->handoff([])['status']);
+	}
+
+	public function testAUserWithEmbedAloneEditsEmbeddedAndGetsNoWayIntoThePanel(): void
+	{
+		$this->authenticateAs('member');
+		$this->document('doc');
+
+		$url = $this->handoff(['edit' => 'doc', 'fields' => ['intro']])['body']['url'] ?? '';
+		$form = $this->makeRequest('GET', $url, ['authToken' => '']);
+		$saved = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['HX-Request' => 'true', 'X-CSRF-Token' => $this->csrfTokenOf($form)],
+			'body' => [
+				'_complete' => '1',
+				'apply' => 'publish',
+				'content' => ['intro' => ['value' => ['en' => 'By a member']]],
+			],
+		]);
+
+		$this->assertResponseOk($form);
+		$this->assertResponseOk($saved);
+		$this->assertSame(201, $this->handoff(['create' => 'test-document'])['status']);
+		$this->assertSame(403, $this->handoff(['next' => '/node/doc'])['status']);
 		$this->assertSame(403, $this->handoff([])['status']);
 	}
 

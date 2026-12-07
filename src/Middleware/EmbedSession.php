@@ -23,7 +23,7 @@ use Psr\Http\Server\RequestHandlerInterface as Handler;
  * Resumes the embedded editor's session named in the path, `{panel}/~{key}`,
  * in place of the cookie session, and gives the request its user, the
  * session and the embed's scope. With a missing or expired session, or a
- * user who lost panel access, a page load leads to the page that tells the
+ * user who may no longer edit embedded, a page load leads to the page that tells the
  * frame, and a script's request is told with the `cosray:embed-expired`
  * event: the open editor then tells the frame and keeps what was typed.
  * A page load the editor refuses leads to the embed's own page for that,
@@ -97,7 +97,7 @@ final class EmbedSession implements Middleware
 		$id = $session->authenticatedUserId();
 		$user = $id === null ? null : $this->users->byId($id);
 
-		if ($user === null || !$session->holds($user) || !$this->policy->permits($user, 'panel')) {
+		if ($user === null || !$session->holds($user) || !EmbedSessions::permits($this->policy, $user)) {
 			return null;
 		}
 

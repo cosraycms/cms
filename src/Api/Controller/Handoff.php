@@ -26,10 +26,11 @@ use JsonException;
 use Psr\Http\Message\ResponseInterface as Response;
 
 /**
- * Hands a panel user over from another application, given the user's API
- * token. `edit` or `create` open an embedded editor for a frame, in a
- * session of its own that needs no cookie; otherwise the link signs the
- * user in to the panel, at `next` if given, within five minutes and once.
+ * Hands a user over from another application, given the user's API token.
+ * `edit` or `create` open an embedded editor for a frame, in a session of
+ * its own that needs no cookie, for a user with the permission `embed` or
+ * `panel`; otherwise the link signs a panel user in to the panel, at `next`
+ * if given, within five minutes and once.
  */
 final class Handoff
 {
@@ -55,8 +56,10 @@ final class Handoff
 			throw new HttpUnauthorized($request, payload: ['message' => 'A handoff needs the token of a panel user.']);
 		}
 
-		if (!$policy->permits($user, 'panel')) {
-			throw new HttpForbidden($request, payload: ['message' => 'The token\'s user has no panel access.']);
+		if (!EmbedSessions::permits($policy, $user)) {
+			throw new HttpForbidden($request, payload: [
+				'message' => 'The token\'s user may use neither the panel nor an embedded editor.',
+			]);
 		}
 
 		$body = $this->body($request);
@@ -65,11 +68,19 @@ final class Handoff
 			throw new HttpBadRequest($request, payload: ['message' => 'Send one of `next`, `edit` and `create`.']);
 		}
 
+		$embeds = array_key_exists('edit', $body) || array_key_exists('create', $body);
+
+		if (!$embeds && !$policy->permits($user, 'panel')) {
+			throw new HttpForbidden($request, payload: [
+				'message' => 'The token\'s user may only edit embedded: send `edit` or `create`.',
+			]);
+		}
+
 		// A browser opens the link, not the server that asks for it, which may
 		// reach the API under another address than browsers reach the panel.
 		$origin = $config->app->url ?? $context->origin();
 
-		if (array_key_exists('edit', $body) || array_key_exists('create', $body)) {
+		if ($embeds) {
 			if ($config->panel->embed === []) {
 				throw new HttpBadRequest($request, payload: [
 					'message' => 'No application may frame the panel: `panel.embed` lists no origins.',

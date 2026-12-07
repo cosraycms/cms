@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Panel;
 
 use Cosray\Config;
+use Cosray\Security\Policy;
 use Cosray\Session;
 use Cosray\User;
 
@@ -34,6 +35,15 @@ final class EmbedSessions
 	public function __construct(
 		private readonly Config $config,
 	) {}
+
+	/**
+	 * Whether the user may edit embedded: with `embed`, which opens nothing
+	 * else of the panel, or with `panel`, which covers it.
+	 */
+	public static function permits(Policy $policy, User $user): bool
+	{
+		return $policy->permits($user, 'embed') || $policy->permits($user, 'panel');
+	}
 
 	/**
 	 * Opens a session for the user, limited to the scope, and returns its
