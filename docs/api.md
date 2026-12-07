@@ -254,12 +254,24 @@ Each event becomes one job per hook on the [job queue](queue.md), under the name
 
 ## Embedded editing
 
-An application can frame the panel's editor for its own users, limited to the fields it needs. Allow its origin first; the panel answers every page with `Content-Security-Policy: frame-ancestors 'self'` and the origins listed here:
+An application can frame the panel's editor for its own users, limited to the node and fields it needs. Allow its origin first; the panel answers every page with `Content-Security-Policy: frame-ancestors 'self'` and the origins listed here:
 
 ```php
 'panel.embed' => ['https://admin.example.com'],
 ```
 
-The application's server exchanges a panel user's API token for a link that opens a panel session once, within five minutes: `POST /api/handoff` with `{"next": "/node/{uid}?from=embed&fields=title,intro&lang=de,en"}` answers `{"token", "url", "expires"}`. The frame loads `url`, which logs the user in and follows `next`, a path inside the panel. The session cookie reaches the frame only when both applications share a site, like `admin.example.com` and `cms.example.com`, or when `session.options` sets `cookie_samesite` to `None`.
+The application's server hands its user over with the user's API token. `POST /api/handoff` takes one of three bodies and answers `201` with `{"url", "expires"}`; `url` is absolute, and `expires` says by when it must be opened:
 
-With `from=embed`, the editor renders without the panel's masthead and navigation, shows only the `fields` named and the locales in `lang`, and publishes on save. `/node/create/{type}?from=embed&content={json}` opens a new node with the given source values filled in; content that is not an object of the type's fields in that shape answers `400`. The frame posts `{type, uid}` to the allowed origins: `cms-dirty` and `cms-pristine` as unsaved changes come and go, `cms-ok` after a save or, with `created: true`, after creating, and `cms-cancel` when the user cancels or presses Escape outside an open menu or dialog.
+```json
+{"edit": "k3x9a2", "fields": ["title", "intro"], "locales": ["de", "en"]}
+{"create": "article", "content": {"title": {"value": {"en": "Draft"}}}, "locales": ["en"]}
+{"next": "/node/k3x9a2"}
+```
+
+`edit` opens the editor of a node the user may change; `create` opens a new node of a type the user may create, with `content` filled in. `content` uses the [source view](#writing-nodes) of a write, and every `value` is a map by locale, `zxx` for a field without translations. `fields` and `locales` limit what the editor shows and saves, and default to all. An unknown node answers `404`, a locked one `409`, and unknown fields, locales or values `400` or `422`. Without `panel.embed`, `edit` and `create` answer `400`.
+
+The frame loads `url`. Its address carries the key of a session of its own, `{panel}/~{key}/…`, which every request inside the frame keeps, so the editor needs no cookie and works when the application runs on another site, where browsers withhold third-party cookies. It does not touch a panel session the user has in the same browser. The session reaches only the node it was opened for: a created node, once it exists, in place of the type. It must be opened within five minutes, ends after an hour without a request, which the open editor sends every five minutes, and lasts eight hours at most. Its key is a credential: panel pages send `Referrer-Policy: same-origin` and embed pages `Cache-Control: no-store`, but the web server's access log records it.
+
+The embedded editor renders without the panel's masthead and navigation and publishes on save. The frame posts `{type, uid}` to the allowed origins: `cms-dirty` and `cms-pristine` as unsaved changes come and go, `cms-ok` after a save or, with `created: true`, after creating, `cms-cancel` when the user cancels or presses Escape outside an open menu or dialog, and `cms-unauthorized` with `uid` null once the session is unknown or over. Check `event.origin` before acting on a message. After `cms-unauthorized`, hand the user over again to reopen the editor.
+
+`next`, or neither member, gives a sign-in link instead: it opens a panel session with a cookie once, within five minutes, and goes to `next`, a path inside the panel, or the panel's start page. Open it in a tab of its own; a frame on another site does not get the cookie.

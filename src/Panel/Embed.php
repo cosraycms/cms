@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cosray\Panel;
+
+/**
+ * What an embedded editor may do: edit one node, or create one node of a
+ * type and then edit it, limited to fields and locales. Requests below
+ * `{panel}/~{key}` carry it as the request attribute `embed`.
+ */
+final readonly class Embed
+{
+	/**
+	 * @param string $base the panel's base URL for the embed's requests, `{panel}/~{key}`
+	 * @param ?list<string> $fields the fields shown and saved; null for all
+	 * @param ?list<string> $locales the content locales shown; null for all
+	 * @param array<string, mixed> $content source values a node to create starts with
+	 * @param list<string> $origins the origins messages go to, `panel.embed`
+	 */
+	public function __construct(
+		public string $base,
+		public ?string $node,
+		public ?string $type,
+		public ?array $fields,
+		public ?array $locales,
+		public array $content,
+		public array $origins,
+	) {}
+
+	public function edits(string $uid): bool
+	{
+		return $this->node !== null && $this->node === $uid;
+	}
+
+	/** Creating ends once the node exists: the embed edits it from then on. */
+	public function creates(string $type): bool
+	{
+		return $this->node === null && $this->type === $type;
+	}
+}

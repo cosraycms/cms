@@ -6,6 +6,7 @@ return [
 	'messages' => [
 		'auth:back-to-sign-in' => 'Torna all’accesso',
 		'auth:csrf-expired' => 'La pagina è rimasta aperta troppo a lungo, quindi per motivi di sicurezza non è stato salvato nulla. Ricaricare la pagina e riprovare. Prima copiare le modifiche non salvate, perché ricaricando vanno perse.',
+		'auth:embed-expired' => 'Questa sessione di modifica è terminata. Chiudere l’editor e riaprirlo.',
 		'auth:expired-back' => 'Indietro',
 		'auth:expired-reload' => 'Ricarica la pagina',
 		'auth:expired-text' => 'La pagina è rimasta aperta troppo a lungo, quindi per motivi di sicurezza il modulo non è stato accettato. Tornare indietro e riprovare.',

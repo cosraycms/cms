@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Cosray\Tests\End2End;
 
 use Cosray\Field\Text;
+use Cosray\Panel\EmbedSessions;
+use Cosray\Session;
 use Cosray\Tests\End2EndTestCase;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * @internal
@@ -15,6 +18,7 @@ use Cosray\Tests\End2EndTestCase;
 final class PanelEmbedTest extends End2EndTestCase
 {
 	private const string ADMIN = 'https://admin.example';
+	private const string KEY = '#^/panel/~([a-f0-9]{64})/node/#';
 
 	protected function setUp(): void
 	{
@@ -24,17 +28,17 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->loadFixtures('basic-types');
 	}
 
-	public function testAHandoffOpensAPanelSessionOnce(): void
+	public function testAHandoffSignsInToThePanelOnce(): void
 	{
 		$this->authenticateAs('editor');
-		$handoff = $this->handoff(['next' => '/node/doc?from=embed&fields=intro']);
+		$handoff = $this->handoff(['next' => '/node/doc']);
 
 		$this->assertSame(201, $handoff['status']);
 		$this->assertStringStartsWith('/panel/handoff/', $handoff['body']['url']);
 
 		$first = $this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']);
 		$this->assertSame(303, $first->getStatusCode());
-		$this->assertSame('/panel/node/doc?from=embed&fields=intro', $first->getHeaderLine('Location'));
+		$this->assertSame('/panel/node/doc', $first->getHeaderLine('Location'));
 		$this->assertResponseOk($this->makeRequest('GET', '/panel', ['authToken' => '']));
 
 		$second = $this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']);
@@ -43,17 +47,27 @@ final class PanelEmbedTest extends End2EndTestCase
 
 	public function testAHandoffKeepsTheUrlPrefix(): void
 	{
-		$this->app = $this->createApp(['api.path' => '/api', 'app.url_prefix' => '/site']);
+		$this->app = $this->createApp([
+			'api.path' => '/api',
+			'app.url_prefix' => '/site',
+			'panel.embed' => [self::ADMIN],
+		]);
 		$this->authenticateAs('editor');
-		$handoff = $this->handoff(['next' => '/node/doc'], '/site/api');
+		$this->document('doc');
 
-		$this->assertStringStartsWith('/site/panel/handoff/', $handoff['body']['url']);
+		$signIn = $this->handoff(['next' => '/node/doc'], '/site/api')['body']['url'];
+		$embed = $this->handoff(['edit' => 'doc'], '/site/api')['body']['url'];
 
-		$response = $this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']);
-		$this->assertSame('/site/panel/node/doc', $response->getHeaderLine('Location'));
+		$this->assertStringStartsWith('/site/panel/handoff/', $signIn);
+		$this->assertSame(
+			'/site/panel/node/doc',
+			$this->makeRequest('GET', $signIn, ['authToken' => ''])->getHeaderLine('Location'),
+		);
+		$this->assertMatchesRegularExpression('#^/site/panel/~[a-f0-9]{64}/node/doc$#', $embed);
+		$this->assertResponseOk($this->makeRequest('GET', $embed, ['authToken' => '']));
 	}
 
-	public function testAnExpiredHandoffOpensNothing(): void
+	public function testAnExpiredSignInLinkOpensNothing(): void
 	{
 		$this->authenticateAs('editor');
 		$url = $this->handoff([])['body']['url'];
@@ -64,7 +78,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame('/panel/login', $response->getHeaderLine('Location'));
 	}
 
-	public function testAHandoffForAUserWithoutPanelAccessOpensNothing(): void
+	public function testASignInLinkForAUserWithoutPanelAccessOpensNothing(): void
 	{
 		$usr = $this->createTestUser(['uid' => 'no-panel', 'role' => 'unknown-role']);
 		$token = new \Cosray\Users($this->db())->createOneTimeToken($usr);
@@ -83,59 +97,173 @@ final class PanelEmbedTest extends End2EndTestCase
 
 		$this->defaultAuthToken = $this->createAuthenticatedUser('system');
 		$this->assertSame(403, $this->handoff([])['status']);
-
-		$this->authenticateAs('editor');
-		$this->assertSame(400, $this->handoff(['next' => 'https://evil.example'])['status']);
 	}
 
-	public function testTheEmbeddedEditorShowsOnlyTheAskedFieldsWithoutPanelChrome(): void
+	public function testAHandoffRefusesWhatItCannotOpen(): void
 	{
 		$this->authenticateAs('editor');
 		$this->document('doc');
 
-		$response = $this->makeRequest('GET', '/panel/node/doc', ['query' => ['from' => 'embed', 'fields' => 'intro']]);
-		$html = $this->getHtmlResponse($response);
+		$this->assertSame(400, $this->handoff(['next' => 'https://evil.example'])['status']);
+		$this->assertSame(400, $this->handoff(['next' => '/node/doc', 'edit' => 'doc'])['status']);
+		$this->assertSame(404, $this->handoff(['edit' => 'missing'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => ['unknown']])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => 'intro'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['xx']])['status']);
+		$this->assertSame(400, $this->handoff(['create' => 'unknown-type'])['status']);
 
-		$this->assertResponseOk($response);
-		$this->assertSame("frame-ancestors 'self' " . self::ADMIN, $response->getHeaderLine('Content-Security-Policy'));
-		$this->assertStringContainsString('data-embed-uid="doc"', $html);
-		$this->assertStringContainsString('data-embed-cancel', $html);
-		$this->assertStringContainsString('name="apply" value="publish"', $html);
-		$this->assertStringContainsString('content[intro]', $html);
-		$this->assertStringContainsString('data-content-locale-control', $html);
-		$this->assertStringNotContainsString('content[title]', $html);
-		$this->assertStringNotContainsString('cms-shell', $html);
+		foreach ([
+			['title' => 'Plain'],
+			['title' => ['value' => 'Plain']],
+			['unknown' => ['value' => ['zxx' => 'Value']]],
+			['title'],
+		] as $content) {
+			$status = $this->handoff(['create' => 'test-document', 'content' => $content])['status'];
+			$this->assertContains($status, [400, 422], json_encode($content));
+		}
 	}
 
-	public function testWithoutEmbedOriginsThePanelRendersAsUsualAndRefusesFraming(): void
+	public function testWithoutEmbedOriginsNoEditorIsHandedOff(): void
 	{
 		$this->app = $this->createApp(['api.path' => '/api']);
 		$this->authenticateAs('editor');
 		$this->document('plain');
 
-		$response = $this->makeRequest('GET', '/panel/node/plain', ['query' => [
-			'from' => 'embed',
-			'fields' => 'intro',
-		]]);
-		$html = $this->getHtmlResponse($response);
-
-		$this->assertSame("frame-ancestors 'self'", $response->getHeaderLine('Content-Security-Policy'));
-		$this->assertStringNotContainsString('data-embed', $html);
-		$this->assertStringContainsString('content[title]', $html);
+		$this->assertSame(400, $this->handoff(['edit' => 'plain'])['status']);
+		$this->assertSame(201, $this->handoff(['next' => '/node/plain'])['status']);
 	}
 
-	public function testEmbeddedCreationPrefillsContentAndFlagsTheNewNode(): void
+	public function testTheEmbeddedEditorWorksWithoutCookiesAndShowsOnlyTheAskedFields(): void
 	{
 		$this->authenticateAs('editor');
-		$content = json_encode(['title' => ['value' => ['zxx' => 'Prefilled title']]]);
+		$this->document('doc');
+		$handoff = $this->handoff(['edit' => 'doc', 'fields' => ['intro']]);
 
-		$form = $this->makeRequest('GET', '/panel/node/create/test-document', [
-			'query' => ['from' => 'embed', 'content' => $content],
+		$this->assertSame(201, $handoff['status'], json_encode($handoff['body']));
+		$this->assertMatchesRegularExpression('#^/panel/~[a-f0-9]{64}/node/doc$#', $handoff['body']['url']);
+		$base = $this->base($handoff['body']['url']);
+
+		$response = $this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']);
+		$html = $this->getHtmlResponse($response);
+
+		$this->assertResponseOk($response);
+		$this->assertSame([], $response->getHeader('Set-Cookie'));
+		$this->assertSame("frame-ancestors 'self' " . self::ADMIN, $response->getHeaderLine('Content-Security-Policy'));
+		$this->assertSame('same-origin', $response->getHeaderLine('Referrer-Policy'));
+		$this->assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+		$this->assertStringContainsString('data-embed-uid="doc"', $html);
+		$this->assertStringContainsString('data-embed-cancel', $html);
+		$this->assertStringContainsString('name="apply" value="publish"', $html);
+		$this->assertStringContainsString('content[intro]', $html);
+		$this->assertStringNotContainsString('content[title]', $html);
+		$this->assertStringNotContainsString('cms-shell', $html);
+		$this->assertStringContainsString('action="' . $base . '/node/doc"', $html);
+		$this->assertStringContainsString('window.COSRAY_BASE_PATH = "' . $base . '/"', $html);
+	}
+
+	public function testTheEmbeddedEditorSavesOnlyItsFields(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$url = $this->handoff(['edit' => 'doc', 'fields' => ['intro']])['body']['url'];
+		$token = $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => '']));
+
+		$response = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['HX-Request' => 'true', 'X-CSRF-Token' => $token],
+			'body' => [
+				'_complete' => '1',
+				'apply' => 'publish',
+				'handle' => 'forged-handle',
+				'content' => [
+					'title' => ['value' => ['zxx' => 'Forged title']],
+					'intro' => ['value' => ['en' => 'Embedded intro']],
+				],
+			],
 		]);
+
+		$this->assertResponseOk($response);
+		$row = $this->db()->execute("SELECT content FROM cms.nodes WHERE uid = 'doc'")->one();
+		$content = json_decode((string) $row['content'], true);
+		$this->assertSame('A document', $content['title']['value']['zxx']);
+		$this->assertSame('Embedded intro', $content['intro']['value']['en']);
+		$this->assertSame(0, (int) $this->db()->execute('SELECT count(*) AS n FROM cms.handles')->one()['n']);
+	}
+
+	public function testAnEmbedReachesOnlyItsNodeAndTheEditorsRoutes(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$this->document('other');
+		$base = $this->base($this->handoff(['edit' => 'doc'])['body']['url']);
+
+		$this->assertResponseOk($this->makeRequest('GET', $base . '/node/doc', ['authToken' => '']));
+		$this->assertSame(403, $this->makeRequest('GET', $base . '/node/other', ['authToken' => ''])->getStatusCode());
+		$this->assertSame(
+			403,
+			$this->makeRequest('GET', $base . '/node/create/test-document', ['authToken' => ''])->getStatusCode(),
+		);
+		$this->assertSame(404, $this->makeRequest('GET', $base . '/users', ['authToken' => ''])->getStatusCode());
+		$this->assertSame(204, $this->makeRequest('GET', $base . '/alive', ['authToken' => ''])->getStatusCode());
+	}
+
+	public function testAnUnknownOrEndedEmbedLeadsToThePageThatTellsTheFrame(): void
+	{
+		$unknown = '/panel/~' . str_repeat('0', 64) . '/node/doc';
+
+		$response = $this->makeRequest('GET', $unknown, ['authToken' => '']);
+		$this->assertSame(303, $response->getStatusCode());
+		$this->assertSame('/panel/~expired', $response->getHeaderLine('Location'));
+
+		$htmx = $this->makeRequest('POST', $unknown, ['authToken' => '', 'headers' => ['HX-Request' => 'true']]);
+		$this->assertSame(401, $htmx->getStatusCode());
+		$this->assertSame('/panel/~expired', $htmx->getHeaderLine('HX-Redirect'));
+
+		$page = $this->makeRequest('GET', '/panel/~expired', ['authToken' => '']);
+		$html = $this->getHtmlResponse($page);
+		$this->assertResponseOk($page);
+		$this->assertStringContainsString('data-embed-expired', $html);
+		$this->assertStringContainsString(json_encode([self::ADMIN], JSON_UNESCAPED_SLASHES), $html);
+	}
+
+	public function testAnEmbedEndsWhenUnusedOrTooOld(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+
+		$unopened = $this->handoff(['edit' => 'doc'])['body']['url'];
+		$this->age($this->base($unopened), opened: EmbedSessions::OPEN + 1, seen: null);
+		$this->assertSame(303, $this->makeRequest('GET', $unopened, ['authToken' => ''])->getStatusCode());
+
+		$idle = $this->handoff(['edit' => 'doc'])['body']['url'];
+		$this->assertResponseOk($this->makeRequest('GET', $idle, ['authToken' => '']));
+		$this->age($this->base($idle), opened: 60, seen: EmbedSessions::IDLE + 1);
+		$this->assertSame(303, $this->makeRequest('GET', $idle, ['authToken' => ''])->getStatusCode());
+
+		$old = $this->handoff(['edit' => 'doc'])['body']['url'];
+		$this->age($this->base($old), opened: EmbedSessions::MAX + 1, seen: 1);
+		$this->assertSame(303, $this->makeRequest('GET', $old, ['authToken' => ''])->getStatusCode());
+	}
+
+	public function testEmbeddedCreationPrefillsContentAndMovesOnToTheNewNode(): void
+	{
+		$this->authenticateAs('editor');
+		$url = $this->handoff([
+			'create' => 'test-document',
+			'content' => ['title' => ['value' => ['zxx' => 'Prefilled title']]],
+			'fields' => ['title'],
+		])['body']['url'];
+		$base = $this->base($url);
+
+		$this->assertSame($base . '/node/create/test-document', $url);
+		$form = $this->makeRequest('GET', $url, ['authToken' => '']);
 		$this->assertStringContainsString('Prefilled title', $this->getHtmlResponse($form));
 
-		$created = $this->makeRequest('POST', '/panel/node/create/test-document', [
-			'query' => ['from' => 'embed', 'fields' => 'title'],
+		$created = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['X-CSRF-Token' => $this->csrfTokenOf($form)],
 			'body' => [
 				'uid' => 'embedded-new',
 				'content' => ['title' => ['value' => ['zxx' => 'Created inside']]],
@@ -144,33 +272,18 @@ final class PanelEmbedTest extends End2EndTestCase
 		]);
 
 		$this->assertSame(303, $created->getStatusCode());
-		$this->assertSame(
-			'/panel/node/embedded-new?from=embed&fields=title&created=1',
-			$created->getHeaderLine('Location'),
+		$this->assertSame($base . '/node/embedded-new?created=1', $created->getHeaderLine('Location'));
+		$this->assertStringContainsString(
+			'data-embed-created',
+			$this->getHtmlResponse($this->makeRequest('GET', $base . '/node/embedded-new?created=1', [
+				'authToken' => '',
+			])),
 		);
-	}
-
-	public function testEmbeddedCreationRefusesContentItCannotFillIn(): void
-	{
-		$this->authenticateAs('editor');
-
-		foreach ([
-			'{"title": "Plain"}',
-			'{"title": {"value": "Plain"}}',
-			'{"unknown": {"value": {"zxx": "Value"}}}',
-			'["title"]',
-			'no json',
-		] as $content) {
-			$response = $this->makeRequest('GET', '/panel/node/create/test-document', [
-				'query' => ['from' => 'embed', 'content' => $content],
-			]);
-
-			$this->assertSame(400, $response->getStatusCode(), $content);
-		}
+		$this->assertSame(403, $this->makeRequest('GET', $url, ['authToken' => ''])->getStatusCode());
 	}
 
 	/**
-	 * @param array<string, string> $body
+	 * @param array<string, mixed> $body
 	 * @return array{status: int, body: array<string, mixed>}
 	 */
 	private function handoff(array $body, string $api = '/api'): array
@@ -184,6 +297,38 @@ final class PanelEmbedTest extends End2EndTestCase
 			'status' => $response->getStatusCode(),
 			'body' => json_decode((string) $response->getBody(), true) ?? [],
 		];
+	}
+
+	/** The embed's panel base, `/panel/~{key}`, of a handed-off editor URL. */
+	private function base(string $url): string
+	{
+		$this->assertMatchesRegularExpression(self::KEY, $url);
+
+		return substr($url, 0, strpos($url, '/node/'));
+	}
+
+	private function csrfTokenOf(ResponseInterface $response): string
+	{
+		preg_match('#<meta name="csrf-token" content="([^"]+)">#', $this->getHtmlResponse($response), $match);
+
+		return $match[1] ?? '';
+	}
+
+	/** Moves the session's clock back: opened and last seen so many seconds ago. */
+	private function age(string $base, int $opened, ?int $seen): void
+	{
+		$previous = (string) session_id();
+		$session = new Session(['use_cookies' => false, 'use_strict_mode' => true, 'cache_limiter' => '']);
+		session_id(substr($base, strlen('/panel/~')));
+		$session->start();
+		$data = $session->get('cosray_embed');
+		$session->set('cosray_embed', [
+			...$data,
+			'opened' => time() - $opened,
+			'seen' => $seen === null ? null : time() - $seen,
+		]);
+		$session->close();
+		session_id($previous);
 	}
 
 	private function document(string $uid): void

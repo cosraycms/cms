@@ -15,6 +15,7 @@ use Cosray\Controller\Media;
 use Cosray\Controller\Node;
 use Cosray\Controller\Panel;
 use Cosray\Controller\Sitemap;
+use Cosray\Middleware\EmbedSession;
 use Cosray\Middleware\InitRequest;
 use Cosray\Middleware\NoIndex;
 use Cosray\Middleware\PanelAuth;
@@ -23,6 +24,7 @@ use Cosray\Middleware\PanelLocale;
 use Cosray\Middleware\PanelPlugin;
 use Cosray\Middleware\Session;
 use Cosray\Middleware\VerifyCsrf;
+use Cosray\Panel\EmbedSessions;
 use Cosray\Plugin\PanelRoutes;
 use Cosray\Security\Policy;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -241,15 +243,6 @@ class Routes
 					->after($renderers->get('media'));
 				$uid = '{uid:[A-Za-z0-9-_.]{1,64}}';
 				$type = '{type:[a-z][a-z0-9-]{0,63}}';
-				// Media::upload() checks the permission itself and answers JSON.
-				$panel->post('/upload/{mediatype:(image|file|video)}', [Media::class, 'upload'], 'upload');
-				$panel
-					->get('/media/picker', [Panel\Media::class, 'picker'], 'media.picker')
-					->middleware($panelAuth)
-					->after($renderers->get('media'));
-				$panel
-					->get('/media/search', [Panel\Media::class, 'search'], 'media.search')
-					->middleware($panelAuth);
 				$panel
 					->post('/media/delete-many', [Panel\Media::class, 'deleteMany'], 'media.delete-many')
 					->middleware($panelAuth);
@@ -398,41 +391,14 @@ class Routes
 					->after($renderers->get('menu'));
 				$panel
 					->get(
-						'/reference/search',
-						[Panel\Reference::class, 'search'],
-						'reference.search',
-					)
-					->middleware($panelAuth);
-				$panel
-					->get(
-						'/reference/nodes',
-						[Panel\Reference::class, 'nodes'],
-						'reference.nodes',
-					)
-					->middleware($panelAuth);
-				$panel
-					->get(
-						'/reference/labels',
-						[Panel\Reference::class, 'labels'],
-						'reference.labels',
-					)
-					->middleware($panelAuth);
-				$panel
-					->get(
 						'/collection/{collection}',
 						[Panel\Collection::class, 'collection'],
 						'collection',
 					)
 					->middleware($panelAuth)
 					->after($renderers->get('collection'));
-				$panel
-					->get(
-						'/node/create/{type:[A-Za-z0-9-_.]{1,64}}',
-						[Panel\Editor::class, 'create'],
-						'editor.create',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor'));
+				// Before the editor's other node routes: `create` is no uid there.
+				$this->editorRoutes($panel, $renderers, $panelAuth);
 				$panel
 					->get(
 						'/node/create/{type:[A-Za-z0-9-_.]{1,64}}/dialog',
@@ -441,30 +407,6 @@ class Routes
 					)
 					->middleware($panelAuth)
 					->after($renderers->get('editor-create'));
-				$panel
-					->post(
-						'/node/create/{type:[A-Za-z0-9-_.]{1,64}}',
-						[Panel\Editor::class, 'store'],
-						'editor.store',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor-save'));
-				$panel
-					->post(
-						'/node/create/{type:[A-Za-z0-9-_.]{1,64}}/paths',
-						[Panel\Editor::class, 'createPaths'],
-						'editor.create.paths',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor-paths'));
-				$panel
-					->post(
-						'/node/create/{type:[A-Za-z0-9-_.]{1,64}}/blocks/{field:[A-Za-z0-9_]{1,64}}',
-						[Panel\Editor::class, 'createBlocks'],
-						'editor.create.blocks',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('blocks-preview'));
 				$panel
 					->post(
 						'/collection/{collection}/position',
@@ -568,38 +510,6 @@ class Routes
 						'editor.history.load',
 					)
 					->middleware($panelAuth);
-				$panel
-					->post(
-						'/node/{node:[A-Za-z0-9-_.]{1,64}}/paths',
-						[Panel\Editor::class, 'paths'],
-						'editor.paths',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor-paths'));
-				$panel
-					->post(
-						'/node/{node:[A-Za-z0-9-_.]{1,64}}/blocks/{field:[A-Za-z0-9_]{1,64}}',
-						[Panel\Editor::class, 'blocks'],
-						'editor.blocks',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('blocks-preview'));
-				$panel
-					->get(
-						'/node/{node:[A-Za-z0-9-_.]{1,64}}',
-						[Panel\Editor::class, 'edit'],
-						'editor',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor'));
-				$panel
-					->post(
-						'/node/{node:[A-Za-z0-9-_.]{1,64}}',
-						[Panel\Editor::class, 'save'],
-						'editor.save',
-					)
-					->middleware($panelAuth)
-					->after($renderers->get('editor-save'));
 
 				foreach ($this->pluginPanels as $plugin) {
 					$panel->group(
@@ -614,5 +524,103 @@ class Routes
 			},
 			'cms.panel.',
 		);
+		$this->addEmbed($app);
+	}
+
+	/**
+	 * The embedded editor's routes below `{panel}/~{key}`, whose key names
+	 * its session in place of a cookie, and the page that says it ended.
+	 */
+	protected function addEmbed(App $app): void
+	{
+		$app->group(
+			$this->panelPath,
+			function (Group $panel) use ($app): void {
+				$panel->middleware(
+					new NoIndex($this->factory),
+					new PanelFraming($this->config->panel->embed),
+					new PanelLocale($this->config),
+				);
+				$panel
+					->get('/~expired', [Panel\Embed::class, 'expired'], 'expired')
+					->after(new PanelRenderers($app)->get('embed-expired'));
+			},
+			'cms.panel.embed.',
+		);
+		$app->group(
+			$this->panelPath . '/~{embed:' . EmbedSessions::KEY_PATTERN . '}',
+			function (Group $embed) use ($app): void {
+				$embed->middleware(
+					new NoIndex($this->factory),
+					new PanelFraming($this->config->panel->embed),
+					new EmbedSession(
+						$this->config,
+						$this->users,
+						$this->policy,
+						$this->factory,
+						new EmbedSessions($this->config),
+					),
+					new PanelLocale($this->config),
+					$this->verifyCsrf(),
+				);
+				$embed->get('/alive', [Panel\Embed::class, 'alive'], 'alive');
+				$this->editorRoutes($embed, new PanelRenderers($app), null);
+			},
+			'cms.panel.embed.',
+		);
+	}
+
+	/**
+	 * The node editor's routes and those its fields call, which the panel
+	 * and the embedded editor share. The embed's session middleware stands
+	 * in for PanelAuth there.
+	 */
+	protected function editorRoutes(Group $group, PanelRenderers $renderers, ?PanelAuth $auth): void
+	{
+		$guard = static fn(Route $route): Route => $auth === null ? $route : $route->middleware($auth);
+		$type = '{type:[A-Za-z0-9-_.]{1,64}}';
+		$node = '{node:[A-Za-z0-9-_.]{1,64}}';
+		$field = '{field:[A-Za-z0-9_]{1,64}}';
+
+		// Media::upload() checks the permission itself and answers JSON.
+		$group->post('/upload/{mediatype:(image|file|video)}', [Media::class, 'upload'], 'upload');
+		$guard($group->get('/media/picker', [Panel\Media::class, 'picker'], 'media.picker'))
+			->after(
+				$renderers->get('media'),
+			);
+		$guard($group->get('/media/search', [Panel\Media::class, 'search'], 'media.search'));
+		$guard($group->get('/reference/search', [Panel\Reference::class, 'search'], 'reference.search'));
+		$guard($group->get('/reference/nodes', [Panel\Reference::class, 'nodes'], 'reference.nodes'));
+		$guard($group->get('/reference/labels', [Panel\Reference::class, 'labels'], 'reference.labels'));
+		$guard($group->get("/node/create/{$type}", [Panel\Editor::class, 'create'], 'editor.create'))
+			->after(
+				$renderers->get('editor'),
+			);
+		$guard($group->post("/node/create/{$type}", [Panel\Editor::class, 'store'], 'editor.store'))
+			->after(
+				$renderers->get('editor-save'),
+			);
+		$guard(
+			$group->post("/node/create/{$type}/paths", [Panel\Editor::class, 'createPaths'], 'editor.create.paths'),
+		)
+			->after($renderers->get('editor-paths'));
+		$guard($group->post(
+			"/node/create/{$type}/blocks/{$field}",
+			[Panel\Editor::class, 'createBlocks'],
+			'editor.create.blocks',
+		))->after($renderers->get('blocks-preview'));
+		$guard($group->post("/node/{$node}/paths", [Panel\Editor::class, 'paths'], 'editor.paths'))
+			->after(
+				$renderers->get('editor-paths'),
+			);
+		$guard($group->post("/node/{$node}/blocks/{$field}", [Panel\Editor::class, 'blocks'], 'editor.blocks'))
+			->after(
+				$renderers->get('blocks-preview'),
+			);
+		$guard($group->get("/node/{$node}", [Panel\Editor::class, 'edit'], 'editor'))->after($renderers->get('editor'));
+		$guard($group->post("/node/{$node}", [Panel\Editor::class, 'save'], 'editor.save'))
+			->after(
+				$renderers->get('editor-save'),
+			);
 	}
 }

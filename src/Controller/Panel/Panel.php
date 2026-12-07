@@ -31,6 +31,7 @@ use Cosray\NavLink;
 use Cosray\Node\Types;
 use Cosray\Panel\Client;
 use Cosray\Panel\Cookie;
+use Cosray\Panel\Embed as EmbedScope;
 use Cosray\Panel\Extras;
 use Cosray\Panel\NodeUrls;
 use Cosray\Plugin\Assets as PluginAssets;
@@ -238,9 +239,12 @@ abstract class Panel
 		return Verba::translator()?->exportMany($domains) ?? ['locale' => $this->localeId(), 'domains' => []];
 	}
 
+	/** The panel's base URL, which carries the session key in an embedded editor. */
 	protected function panelPath(): string
 	{
-		return $this->config->panel->url;
+		$embed = $this->request->get('embed', null);
+
+		return $embed instanceof EmbedScope ? $embed->base : $this->config->panel->url;
 	}
 
 	/**

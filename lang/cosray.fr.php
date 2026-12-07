@@ -6,6 +6,7 @@ return [
 	'messages' => [
 		'auth:back-to-sign-in' => 'Retour à la connexion',
 		'auth:csrf-expired' => 'La page est restée ouverte trop longtemps, rien n’a donc été enregistré pour des raisons de sécurité. Rechargez la page et réessayez. Copiez d’abord les modifications non enregistrées, car le rechargement les efface.',
+		'auth:embed-expired' => 'Cette session de modification est terminée. Fermez l’éditeur et rouvrez-le.',
 		'auth:expired-back' => 'Retour',
 		'auth:expired-reload' => 'Recharger la page',
 		'auth:expired-text' => 'La page est restée ouverte trop longtemps, le formulaire n’a donc pas été pris en compte pour des raisons de sécurité. Revenez en arrière et réessayez.',

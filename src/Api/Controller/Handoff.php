@@ -5,11 +5,20 @@ declare(strict_types=1);
 namespace Cosray\Api\Controller;
 
 use Celema\Core\Exception\HttpBadRequest;
+use Celema\Core\Exception\HttpConflict;
 use Celema\Core\Exception\HttpForbidden;
+use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Exception\HttpUnauthorized;
 use Celema\Core\Request;
 use Cosray\Api\Responses;
+use Cosray\Api\Writer;
+use Cosray\Cms;
 use Cosray\Config;
+use Cosray\Context;
+use Cosray\Node\Factory;
+use Cosray\Node\Wrapper;
+use Cosray\Panel\EmbedSessions;
+use Cosray\Security\NodeAccess;
 use Cosray\Security\Policy;
 use Cosray\User;
 use Cosray\Users;
@@ -17,8 +26,10 @@ use JsonException;
 use Psr\Http\Message\ResponseInterface as Response;
 
 /**
- * Exchanges the token of a panel user for a link that opens a panel session
- * once, within five minutes, for an application that frames the editor.
+ * Hands a panel user over from another application, given the user's API
+ * token. `edit` or `create` open an embedded editor for a frame, in a
+ * session of its own that needs no cookie; otherwise the link signs the
+ * user in to the panel, at `next` if given, within five minutes and once.
  */
 final class Handoff
 {
@@ -26,10 +37,18 @@ final class Handoff
 
 	public function __construct(
 		private readonly Responses $responses,
+		private readonly NodeAccess $access,
 	) {}
 
-	public function create(Request $request, Users $users, Policy $policy, Config $config): Response
-	{
+	public function create(
+		Request $request,
+		Users $users,
+		Policy $policy,
+		Config $config,
+		Context $context,
+		Cms $cms,
+		Writer $writer,
+	): Response {
 		$user = $request->get('user', null);
 
 		if (!$user instanceof User) {
@@ -40,37 +59,200 @@ final class Handoff
 			throw new HttpForbidden($request, payload: ['message' => 'The token\'s user has no panel access.']);
 		}
 
-		$next = $this->next($request);
-		$token = $users->createOneTimeToken($user->id);
-		$url = $config->panel->url . '/handoff/' . $token;
+		$body = $this->body($request);
+
+		if (count(array_intersect(['next', 'edit', 'create'], array_keys($body))) > 1) {
+			throw new HttpBadRequest($request, payload: ['message' => 'Send one of `next`, `edit` and `create`.']);
+		}
+
+		$origin = $context->origin();
+
+		if (array_key_exists('edit', $body) || array_key_exists('create', $body)) {
+			if ($config->panel->embed === []) {
+				throw new HttpBadRequest($request, payload: [
+					'message' => 'No application may frame the panel: `panel.embed` lists no origins.',
+				]);
+			}
+
+			$scope = array_key_exists('edit', $body)
+				? $this->editing($request, $body, $user, $context, $cms)
+				: $this->creating($request, $body, $user, $context, $cms, $writer);
+			$key = new EmbedSessions($config)->open($user, $scope);
+			$path = $scope['node'] !== null
+				? '/node/' . rawurlencode($scope['node'])
+				: '/node/create/' . rawurlencode((string) $scope['type']);
+
+			return $this->responses->json([
+				'url' => $origin . $config->panel->url . '/~' . $key . $path,
+				'expires' => self::expires(EmbedSessions::OPEN),
+			], 201);
+		}
+
+		$next = $this->next($request, $body);
+		$url = $origin . $config->panel->url . '/handoff/' . $users->createOneTimeToken($user->id);
 
 		if ($next !== null) {
 			$url .= '?' . http_build_query(['next' => $config->panel->url . $next], '', '&', PHP_QUERY_RFC3986);
 		}
 
-		return $this->responses->json([
-			'token' => $token,
-			'url' => $url,
-			'expires' => gmdate('Y-m-d\TH:i:s\Z', time() + self::LIFETIME),
-		], 201);
+		return $this->responses->json(['url' => $url, 'expires' => self::expires(self::LIFETIME)], 201);
 	}
 
-	/** The panel path to open, relative to the panel, like `/node/abc?from=embed`. */
-	private function next(Request $request): ?string
+	/**
+	 * @param array<array-key, mixed> $body
+	 * @return array{node: string, type: null, fields: ?list<string>, locales: ?list<string>, content: array{}}
+	 */
+	private function editing(Request $request, array $body, User $user, Context $context, Cms $cms): array
 	{
-		$body = (string) $request->body();
+		$uid = $body['edit'];
 
-		if (trim($body) === '') {
+		if (!is_string($uid) || $uid === '') {
+			throw new HttpBadRequest($request, payload: ['message' => '`edit` names the uid of a node.']);
+		}
+
+		$node = $cms->node->get(['uid' => $uid, 'published' => null]);
+
+		if ($node === null || !$this->access->reads($user, $node)) {
+			throw new HttpNotFound($request, payload: ['message' => "There is no node '{$uid}'."]);
+		}
+
+		$inner = Wrapper::unwrap($node);
+
+		if (!$this->access->allows($user, NodeAccess::CHANGE, $inner::class)) {
+			throw new HttpForbidden($request, payload: ['message' => 'The token\'s user may not change this node.']);
+		}
+
+		if ((bool) Factory::meta($inner, 'locked')) {
+			throw new HttpConflict($request, payload: ['message' => 'The node is locked.']);
+		}
+
+		return [
+			'node' => $uid,
+			'type' => null,
+			'fields' => $this->fields($request, $body, Factory::fieldNamesFor($inner)),
+			'locales' => $this->locales($request, $body, $context),
+			'content' => [],
+		];
+	}
+
+	/**
+	 * @param array<array-key, mixed> $body
+	 * @return array{node: null, type: string, fields: ?list<string>, locales: ?list<string>, content: array<string, mixed>}
+	 */
+	private function creating(
+		Request $request,
+		array $body,
+		User $user,
+		Context $context,
+		Cms $cms,
+		Writer $writer,
+	): array {
+		$type = $body['create'];
+		$registered = $this->access->registered();
+
+		if (!is_string($type) || !isset($registered[$type])) {
+			throw new HttpBadRequest($request, payload: ['message' => '`create` names a known node type.']);
+		}
+
+		$class = $registered[$type];
+
+		if (!$this->access->allows($user, NodeAccess::CREATE, $class)) {
+			throw new HttpForbidden($request, payload: [
+				'message' => 'The token\'s user may not create nodes of this type.',
+			]);
+		}
+
+		$content = $body['content'] ?? [];
+
+		if (!is_array($content) || $content !== [] && array_is_list($content)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`content` is an object of fields.']);
+		}
+
+		$blueprint = $cms->nodeFactory()->blueprint($class, $context, $cms);
+
+		return [
+			'node' => null,
+			'type' => $type,
+			'fields' => $this->fields($request, $body, Factory::fieldNamesFor($blueprint)),
+			'locales' => $this->locales($request, $body, $context),
+			'content' => $writer->prefill($class, $content),
+		];
+	}
+
+	/**
+	 * @param array<array-key, mixed> $body
+	 * @param list<string> $known
+	 * @return ?list<string>
+	 */
+	private function fields(Request $request, array $body, array $known): ?array
+	{
+		$fields = self::names($request, $body, 'fields');
+		$unknown = $fields === null ? [] : array_diff($fields, $known);
+
+		if ($unknown !== []) {
+			throw new HttpBadRequest($request, payload: [
+				'message' => 'The node type has no field ' . implode(', ', $unknown) . '.',
+			]);
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * @param array<array-key, mixed> $body
+	 * @return ?list<string>
+	 */
+	private function locales(Request $request, array $body, Context $context): ?array
+	{
+		$locales = self::names($request, $body, 'locales');
+		$unknown = $locales === null
+			? []
+			: array_filter($locales, static fn(string $id): bool => !$context->locales()->exists($id));
+
+		if ($unknown !== []) {
+			throw new HttpBadRequest($request, payload: [
+				'message' => 'There is no locale ' . implode(', ', $unknown) . '.',
+			]);
+		}
+
+		return $locales;
+	}
+
+	/**
+	 * A list of names, or null when the body leaves it out.
+	 *
+	 * @param array<array-key, mixed> $body
+	 * @return ?list<string>
+	 */
+	private static function names(Request $request, array $body, string $member): ?array
+	{
+		$names = $body[$member] ?? null;
+
+		if ($names === null) {
 			return null;
 		}
 
-		try {
-			$data = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-		} catch (JsonException) {
-			throw new HttpBadRequest($request, payload: ['message' => 'The body is not valid JSON.']);
+		if (
+			!is_array($names)
+			|| !array_is_list($names)
+			|| $names === []
+			|| !array_all($names, static fn(mixed $name): bool => is_string($name))
+		) {
+			throw new HttpBadRequest($request, payload: ['message' => "`{$member}` is a list of names."]);
 		}
 
-		$next = is_array($data) ? $data['next'] ?? null : null;
+		/** @var list<string> $names */
+		return array_values(array_unique($names));
+	}
+
+	/**
+	 * The panel path to open, relative to the panel, like `/node/abc`.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private function next(Request $request, array $body): ?string
+	{
+		$next = $body['next'] ?? null;
 
 		if ($next !== null && (!is_string($next) || !str_starts_with($next, '/') || str_starts_with($next, '//'))) {
 			throw new HttpBadRequest($request, payload: [
@@ -79,5 +261,32 @@ final class Handoff
 		}
 
 		return $next;
+	}
+
+	/** @return array<array-key, mixed> */
+	private function body(Request $request): array
+	{
+		$body = (string) $request->body();
+
+		if (trim($body) === '') {
+			return [];
+		}
+
+		try {
+			$data = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+		} catch (JsonException) {
+			throw new HttpBadRequest($request, payload: ['message' => 'The body is not valid JSON.']);
+		}
+
+		if (!is_array($data) || $data !== [] && array_is_list($data)) {
+			throw new HttpBadRequest($request, payload: ['message' => 'The body is a JSON object.']);
+		}
+
+		return $data;
+	}
+
+	private static function expires(int $seconds): string
+	{
+		return gmdate('Y-m-d\TH:i:s\Z', time() + $seconds);
 	}
 }

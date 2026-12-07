@@ -90,6 +90,38 @@ final class Writer
 	}
 
 	/**
+	 * Checks the values a new node starts with in the panel's editor, as
+	 * an embedding application gives them: fields of the type in the shape
+	 * `content` has in a write, each `value` a map by locale.
+	 *
+	 * @param class-string $class
+	 * @param array<array-key, mixed> $values
+	 * @return array<string, mixed> the values without field classes
+	 */
+	public function prefill(string $class, array $values): array
+	{
+		$node = $this->cms->nodeFactory()->blueprint($class, $this->context, $this->cms);
+		$prefill = [];
+
+		foreach ($this->content($node, $values) as $name => $value) {
+			unset($value['type']);
+			$locales = $value['value'] ?? [];
+
+			if (!is_array($locales) || $locales !== [] && array_is_list($locales)) {
+				throw self::invalid(
+					['content', $name, 'value'],
+					'object',
+					"`{$name}.value` is an object of values by locale, like {\"zxx\": …}.",
+				);
+			}
+
+			$prefill[$name] = $value;
+		}
+
+		return $prefill;
+	}
+
+	/**
 	 * Replaces the content; fields the body leaves out return to their
 	 * defaults, while node members it leaves out keep their values.
 	 *

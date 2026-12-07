@@ -108,6 +108,40 @@ describe('embedded editor', () => {
 		expect(posted[0][0]).toEqual({ type: 'cms-ok', uid: 'node-1', created: true });
 	});
 
+	it('tells the frame once its session is over', () => {
+		document.body.innerHTML = `<section data-embed data-embed-expired
+			data-embed-origins='["https://admin.example"]'></section>`;
+		uninstall = install();
+
+		expect(posted).toEqual([[{ type: 'cms-unauthorized', uid: null }, 'https://admin.example']]);
+	});
+
+	it('keeps the session alive while the editor is open, and reloads once it ended', async () => {
+		vi.useFakeTimers();
+		const reload = vi.fn();
+		vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as Location);
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce({ type: 'basic', status: 204 })
+			.mockResolvedValueOnce({ type: 'opaqueredirect', status: 0 });
+		vi.stubGlobal('fetch', fetchMock);
+		render();
+		uninstall = install();
+
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+		expect(fetchMock).toHaveBeenCalledWith('/panel/alive', {
+			credentials: 'same-origin',
+			redirect: 'manual',
+		});
+		expect(reload).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+		expect(reload).toHaveBeenCalledOnce();
+
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
 	it('stays quiet outside an embedded editor', () => {
 		document.body.innerHTML =
 			'<span id="editor-dirty" hidden></span><output id="editor-status" class="is-success"></output>';

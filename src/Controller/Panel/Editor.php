@@ -6,6 +6,7 @@ namespace Cosray\Controller\Panel;
 
 use Celema\Core\Exception\HttpBadRequest;
 use Celema\Core\Exception\HttpConflict;
+use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
@@ -30,6 +31,8 @@ use Cosray\Node\Wrapper;
 use Cosray\Panel\CollectionQuery;
 use Cosray\Panel\CollectionUrls;
 use Cosray\Panel\Comparison;
+use Cosray\Panel\Embed as EmbedScope;
+use Cosray\Panel\EmbedSessions;
 use Cosray\Panel\FieldNames;
 use Cosray\Panel\FormPatch;
 use Cosray\Panel\HistoryEntries;
@@ -42,6 +45,7 @@ use Cosray\Panel\Publishing;
 use Cosray\Panel\System;
 use Cosray\Richtext\Normalizer;
 use Cosray\Security\NodeAccess;
+use Cosray\Session;
 use Cosray\Value\Blocks as BlocksValue;
 use DateTimeImmutable;
 use IntlDateFormatter;
@@ -63,6 +67,7 @@ final class Editor extends Panel
 	/** @return array<string, mixed> */
 	public function edit(Context $context, Cms $cms, string $node): array
 	{
+		$this->assertInScope(node: $node);
 		$result = $cms->node->working($node);
 
 		if (!$result) {
@@ -209,11 +214,12 @@ final class Editor extends Panel
 	/** @return array<string, mixed> */
 	public function create(Context $context, Cms $cms, string $type): array
 	{
+		$this->assertInScope(type: $type);
 		[$nodeObj, $data] = $this->blueprint($cms, $context, $type);
 		$embed = $this->origin()['embed'];
 
 		if ($embed !== null) {
-			$data = $this->embedFields($this->embedContent($data), $embed);
+			$data = $this->embedFields($this->prefill($data), $embed);
 		}
 
 		return $this->editorContext(
@@ -270,6 +276,7 @@ final class Editor extends Panel
 		Factory $factory,
 		string $node,
 	): Response|array {
+		$this->assertInScope(node: $node);
 		$result = $cms->node->working($node);
 
 		if (!$result) {
@@ -299,7 +306,8 @@ final class Editor extends Panel
 			return $this->refuseConflict($context, $cms, $nodeObj, $data, $form);
 		}
 
-		$data = $this->applyForm($data, $form);
+		// An embedded editor saves only the fields it shows.
+		$data = $this->applyForm($this->embedFields($data, $this->origin()['embed']), $form);
 		$store = $this->nodeStore($context, $cms);
 		$links = $this->origin()['links'];
 		$htmx = $this->request->hasHeader('HX-Request');
@@ -1093,7 +1101,10 @@ final class Editor extends Panel
 		Factory $factory,
 		string $type,
 	): Response|array {
+		$this->assertInScope(type: $type);
 		[$nodeObj, $data] = $this->blueprint($cms, $context, $type);
+		// An embedded editor saves only the fields it shows.
+		$data = $this->embedFields($data, $this->origin()['embed']);
 
 		$form = $this->formData();
 
@@ -1137,7 +1148,13 @@ final class Editor extends Panel
 			];
 		}
 
-		$edit = $links->edit((string) ($result['uid'] ?? $data['uid']));
+		$created = (string) ($result['uid'] ?? $data['uid']);
+		$edit = $links->edit($created);
+		$session = $this->request->get('session', null);
+
+		if ($this->request->get('embed', null) instanceof EmbedScope && $session instanceof Session) {
+			new EmbedSessions($this->config)->created($session, $created);
+		}
 
 		// The create dialog opens the editor in the panel's main area, a new
 		// page in the history. The dialog is gone by then, so it is no source.
@@ -1209,6 +1226,7 @@ final class Editor extends Panel
 	/** @return array<string, mixed> */
 	public function paths(Context $context, Cms $cms, string $node): array
 	{
+		$this->assertInScope(node: $node);
 		$result = $cms->node->working($node);
 
 		if (!$result) {
@@ -1251,6 +1269,7 @@ final class Editor extends Panel
 	 */
 	public function createPaths(Context $context, Cms $cms, string $type): array
 	{
+		$this->assertInScope(type: $type);
 		[$nodeObj, $data] = $this->blueprint($cms, $context, $type);
 		$pathsUrl = new NodeUrls($this->panelPath())->createPaths($type, $data['parent'] ?? null);
 
@@ -1288,6 +1307,7 @@ final class Editor extends Panel
 		string $node,
 		string $field,
 	): array {
+		$this->assertInScope(node: $node);
 		$result = $cms->node->working($node);
 
 		if (!$result) {
@@ -1321,6 +1341,7 @@ final class Editor extends Panel
 		string $type,
 		string $field,
 	): array {
+		$this->assertInScope(type: $type);
 		[$nodeObj, $data] = $this->blueprint($cms, $context, $type);
 
 		return $this->blocksPreview($context, $cms, $nodeObj, $data, $field);
@@ -1460,6 +1481,11 @@ final class Editor extends Panel
 	 */
 	private function applySettings(array $data, array $form): array
 	{
+		// An embedded editor shows no settings, so its form sets none.
+		if ($this->request->get('embed', null) instanceof EmbedScope) {
+			unset($form['handle'], $form['paths']);
+		}
+
 		if (array_key_exists('handle', $form)) {
 			$data['handle'] = is_string($form['handle']) ? $form['handle'] : null;
 		}
@@ -1578,15 +1604,16 @@ final class Editor extends Panel
 		];
 		$from = $this->request->param('from', '');
 
-		if ($from === 'embed' && $this->config->panel->embed !== []) {
-			$embed = $this->embed();
+		$scope = $this->request->get('embed', null);
 
+		if ($scope instanceof EmbedScope) {
 			return array_replace($origin, [
-				'links' => new NodeUrls($this->panelPath(), 'embed', extra: array_filter([
-					'fields' => implode(',', $embed['fields'] ?? []),
-					'lang' => implode(',', $embed['lang'] ?? []),
-				])),
-				'embed' => $embed,
+				'embed' => [
+					'origins' => $scope->origins,
+					'fields' => $scope->fields,
+					'lang' => $scope->locales,
+					'created' => $this->request->param('created', '') === '1',
+				],
 			]);
 		}
 
@@ -1616,36 +1643,6 @@ final class Editor extends Panel
 			'activeCollection' => $slug,
 			'links' => new NodeUrls($this->panelPath(), $from, $query),
 			'embed' => null,
-		];
-	}
-
-	/**
-	 * The embedded editor's request: the origins that may frame it, the
-	 * fields and locales it is limited to, and whether a node was just
-	 * created.
-	 *
-	 * @return array{origins: list<string>, fields: ?list<string>, lang: ?list<string>, created: bool}
-	 */
-	private function embed(): array
-	{
-		$list = function (string $name): ?array {
-			$value = $this->request->param($name, '');
-
-			if (!is_string($value) || trim($value) === '') {
-				return null;
-			}
-
-			return array_values(array_filter(
-				array_map(trim(...), explode(',', $value)),
-				static fn(string $item): bool => preg_match('/^[A-Za-z0-9_-]{1,64}$/', $item) === 1,
-			));
-		};
-
-		return [
-			'origins' => $this->config->panel->embed,
-			'fields' => $list('fields'),
-			'lang' => $list('lang'),
-			'created' => $this->request->param('created', '') === '1',
 		];
 	}
 
@@ -1689,44 +1686,43 @@ final class Editor extends Panel
 	}
 
 	/**
-	 * Values an embedding application fills in before the editor opens: a
-	 * JSON object of fields in the API's source shape.
+	 * Fills in the values the embedding application gave for a new node,
+	 * which the handoff checked against the type.
 	 *
 	 * @param array<string, mixed> $data
 	 * @return array<string, mixed>
 	 */
-	private function embedContent(array $data): array
+	private function prefill(array $data): array
 	{
-		$content = $this->request->param('content', '');
+		$scope = $this->request->get('embed', null);
 
-		if ($content === '') {
+		if (!$scope instanceof EmbedScope || !is_array($data['content'] ?? null)) {
 			return $data;
 		}
 
-		$given = is_string($content) ? json_decode($content, true) : null;
-
-		if (!is_array($given) || $given !== [] && array_is_list($given)) {
-			throw $this->invalidContent('`content` is a JSON object of fields.');
-		}
-
-		foreach ($given as $name => $value) {
-			if (!is_array($data['content'][$name] ?? null)) {
-				throw $this->invalidContent("The node type has no field '{$name}'.");
+		foreach ($scope->content as $name => $value) {
+			if (is_array($data['content'][$name] ?? null) && is_array($value)) {
+				$data['content'][$name] = array_replace_recursive($data['content'][$name], $value);
 			}
-
-			if (!is_array($value) || array_key_exists('value', $value) && !is_array($value['value'])) {
-				throw $this->invalidContent("`{$name}` is an object like {\"value\": {\"zxx\": …}}.");
-			}
-
-			$data['content'][$name] = array_replace_recursive($data['content'][$name], $value);
 		}
 
 		return $data;
 	}
 
-	private function invalidContent(string $message): HttpBadRequest
+	/**
+	 * An embedded editor reaches only the node it was opened for, or the
+	 * type it creates until the node exists.
+	 */
+	private function assertInScope(?string $node = null, ?string $type = null): void
 	{
-		return new HttpBadRequest($this->request, payload: ['message' => $message]);
+		$scope = $this->request->get('embed', null);
+
+		if (
+			$scope instanceof EmbedScope
+			&& !($node !== null ? $scope->edits($node) : $scope->creates((string) $type))
+		) {
+			throw new HttpForbidden($this->request);
+		}
 	}
 
 	private function types(): Types

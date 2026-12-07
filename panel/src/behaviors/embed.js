@@ -1,14 +1,18 @@
-// An editor framed by another application (`?from=embed`) reports to its
-// frame: `cms-dirty` and `cms-pristine` as the unsaved-changes indicator
-// flips, `cms-ok` after a save or a creation, `cms-cancel` when the user
-// cancels or presses Escape. Messages carry the node uid and only go to the
-// origins the site allows to frame the panel.
+// An editor framed by another application reports to its frame:
+// `cms-dirty` and `cms-pristine` as the unsaved-changes indicator flips,
+// `cms-ok` after a save or a creation, `cms-cancel` when the user cancels or
+// presses Escape, and `cms-unauthorized` once its session is over. Messages
+// carry the node uid and only go to the origins the site allows to frame the
+// panel. While the editor is open, it keeps its session alive: typing sends
+// no requests, and the session ends after an hour without one.
 
 import { composing } from '../lib/composing.js';
+import { panelBase } from '../lib/runtime.js';
 
 const ROOT = '[data-embed]';
 const INDICATOR = 'editor-dirty';
 const STATUS = 'editor-status';
+const KEEP_ALIVE = 5 * 60 * 1000;
 
 /** @type {WeakSet<Element>} */
 const reported = new WeakSet();
@@ -105,6 +109,29 @@ function escape(event) {
 	post('cms-cancel');
 }
 
+// An ended session answers with a redirect to the page that says so;
+// loading the editor again follows it there.
+async function keepAlive() {
+	const element = root();
+
+	if (element === null || element.hasAttribute('data-embed-expired')) {
+		return;
+	}
+
+	try {
+		const response = await fetch(`${panelBase()}alive`, {
+			credentials: 'same-origin',
+			redirect: 'manual',
+		});
+
+		if (response.type === 'opaqueredirect' || response.status === 401) {
+			window.location.reload();
+		}
+	} catch {
+		// Offline for a moment: the next round tries again.
+	}
+}
+
 /** @returns {() => void} */
 export function install() {
 	const observer = new MutationObserver(watch);
@@ -112,12 +139,18 @@ export function install() {
 	document.addEventListener('htmx:after:swap', settle);
 	document.addEventListener('click', cancel);
 	window.addEventListener('keydown', escape);
+	const timer = window.setInterval(() => void keepAlive(), KEEP_ALIVE);
 	announceCreation();
+
+	if (root()?.hasAttribute('data-embed-expired')) {
+		post('cms-unauthorized');
+	}
 
 	return () => {
 		observer.disconnect();
 		document.removeEventListener('htmx:after:swap', settle);
 		document.removeEventListener('click', cancel);
 		window.removeEventListener('keydown', escape);
+		window.clearInterval(timer);
 	};
 }
