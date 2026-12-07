@@ -27,7 +27,10 @@ class Session extends BaseSession
 		?SessionHandlerInterface $handler = null,
 		array $cookies = [],
 	) {
-		parent::__construct($options, $name, $handler);
+		// Starting a session without cookies, as an embedded editor's, turns
+		// them off in PHP's settings, which a worker keeps for its next
+		// requests. So every session says whether it uses them.
+		parent::__construct(['use_cookies' => true, ...$options], $name, $handler);
 
 		$this->authCookie = $name ? $name . '_auth' : 'cosray_auth';
 		$token = $cookies[$this->authCookie] ?? null;

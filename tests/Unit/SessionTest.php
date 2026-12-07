@@ -46,6 +46,34 @@ final class SessionTest extends TestCase
 		$this->assertFalse($session->holds($this->user('another hash')));
 	}
 
+	public function testASessionFindsItsCookieAfterACookielessOneInTheSameProcess(): void
+	{
+		$first = new Session([], 'test-session');
+		$first->start();
+		$id = $first->id();
+		$first->set('kept', 'yes');
+		$first->close();
+
+		// An embedded editor's session, which a worker serves between two
+		// requests of the panel. Destroying it leaves no id behind, as a new
+		// request starts.
+		session_id(str_repeat('a', 32));
+		$cookieless = new Session(['use_cookies' => false, 'use_strict_mode' => false], 'test-session');
+		$cookieless->start();
+		$cookieless->destroy();
+		$_COOKIE['test-session'] = $id;
+
+		try {
+			$session = new Session([], 'test-session');
+			$session->start();
+		} finally {
+			unset($_COOKIE['test-session']);
+		}
+
+		$this->assertSame($id, $session->id());
+		$this->assertSame('yes', $session->get('kept'));
+	}
+
 	private function user(string $hash): User
 	{
 		return new User([
