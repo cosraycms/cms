@@ -138,7 +138,7 @@ final class Handoff
 			throw new HttpBadRequest($request, payload: ['message' => '`edit` names the uid of a node.']);
 		}
 
-		$node = $cms->node->get(['uid' => $uid, 'published' => null]);
+		$node = $cms->node->byUid($uid, published: null);
 
 		// A node outside `within` is as unknown as one the user may not read.
 		if (
@@ -289,7 +289,6 @@ final class Handoff
 				->nodes()
 				->published(null)
 				->hidden(null)
-				->deleted(null)
 				->only($uid)
 				->match($within, NodeQuery::BUILTINS)
 				->count() > 0;

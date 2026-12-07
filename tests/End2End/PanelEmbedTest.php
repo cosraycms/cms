@@ -166,6 +166,10 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['next' => 'https://evil.example'])['status']);
 		$this->assertSame(400, $this->handoff(['next' => '/node/doc', 'edit' => 'doc'])['status']);
 		$this->assertSame(404, $this->handoff(['edit' => 'missing'])['status']);
+		$this->document('binned');
+		$this->db()->execute("UPDATE cms.nodes SET deleted = now() WHERE uid = 'binned'")->run();
+		$this->assertSame(404, $this->handoff(['edit' => 'binned'])['status']);
+		$this->assertSame(404, $this->handoff(['edit' => 'binned', 'within' => ['internalId' => 'an-id']])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => ['unknown']])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => 'intro'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['xx']])['status']);
