@@ -67,6 +67,23 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertResponseOk($this->makeRequest('GET', $embed, ['authToken' => '']));
 	}
 
+	public function testAHandoffLinksToTheConfiguredAddressWhateverAddressItWasAskedAt(): void
+	{
+		$this->app = $this->createApp([
+			'api.path' => '/api',
+			'app.url' => 'https://cms.example',
+			'panel.embed' => [self::ADMIN],
+		]);
+		$this->authenticateAs('editor');
+		$this->document('doc');
+
+		$signIn = $this->handoff([], 'http://cms.internal:8080/api')['body']['url'];
+		$embed = $this->handoff(['edit' => 'doc'], 'http://cms.internal:8080/api')['body']['url'];
+
+		$this->assertStringStartsWith('https://cms.example/panel/handoff/', $signIn);
+		$this->assertStringStartsWith('https://cms.example/panel/~', $embed);
+	}
+
 	public function testAnExpiredSignInLinkOpensNothing(): void
 	{
 		$this->authenticateAs('editor');

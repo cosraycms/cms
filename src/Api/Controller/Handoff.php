@@ -65,7 +65,9 @@ final class Handoff
 			throw new HttpBadRequest($request, payload: ['message' => 'Send one of `next`, `edit` and `create`.']);
 		}
 
-		$origin = $context->origin();
+		// A browser opens the link, not the server that asks for it, which may
+		// reach the API under another address than browsers reach the panel.
+		$origin = $config->app->url ?? $context->origin();
 
 		if (array_key_exists('edit', $body) || array_key_exists('create', $body)) {
 			if ($config->panel->embed === []) {
