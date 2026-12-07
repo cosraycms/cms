@@ -320,6 +320,43 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(403, $this->makeRequest('GET', $url, ['authToken' => ''])->getStatusCode());
 	}
 
+	public function testEmbeddedCreationStoresTheGivenValuesOfFieldsTheFormDoesNotSet(): void
+	{
+		$this->authenticateAs('editor');
+		// `intro` is outside the embed's fields; `internalId` is among them, but hidden and immutable.
+		$url = $this->handoff([
+			'create' => 'test-document',
+			'content' => [
+				'intro' => ['value' => ['en' => 'Given intro']],
+				'internalId' => ['value' => ['zxx' => 'given-id']],
+			],
+			'fields' => ['title', 'internalId'],
+		])['body']['url'];
+		$form = $this->makeRequest('GET', $url, ['authToken' => '']);
+
+		$created = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['X-CSRF-Token' => $this->csrfTokenOf($form)],
+			'body' => [
+				'uid' => 'embedded-given',
+				'content' => [
+					'title' => ['value' => ['zxx' => 'Typed title']],
+					'intro' => ['value' => ['en' => 'Forged intro']],
+					'internalId' => ['value' => ['zxx' => 'forged-id']],
+				],
+				'_complete' => '1',
+			],
+		]);
+
+		$this->assertSame(303, $created->getStatusCode());
+		$row = $this->db()->execute("SELECT content FROM cms.nodes WHERE uid = 'embedded-given'")->one();
+		$content = json_decode((string) $row['content'], true);
+		$this->assertSame('Typed title', $content['title']['value']['zxx']);
+		$this->assertSame('Given intro', $content['intro']['value']['en']);
+		$this->assertSame('given-id', $content['internalId']['value']['zxx']);
+	}
+
 	/**
 	 * @param array<string, mixed> $body
 	 * @return array{status: int, body: array<string, mixed>}

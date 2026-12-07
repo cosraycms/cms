@@ -1103,8 +1103,9 @@ final class Editor extends Panel
 	): Response|array {
 		$this->assertInScope(type: $type);
 		[$nodeObj, $data] = $this->blueprint($cms, $context, $type);
-		// An embedded editor saves only the fields it shows.
-		$data = $this->embedFields($data, $this->origin()['embed']);
+		// An embedded editor saves only the fields it shows. The others start
+		// from the values its application gave, which the form cannot change.
+		$data = $this->embedFields($this->prefill($data), $this->origin()['embed']);
 
 		$form = $this->formData();
 
@@ -1687,7 +1688,9 @@ final class Editor extends Panel
 
 	/**
 	 * Fills in the values the embedding application gave for a new node,
-	 * which the handoff checked against the type.
+	 * which the handoff checked against the type. The form shows them, and
+	 * creating starts from them, so a field the form does not set keeps its
+	 * value: a hidden or immutable one, or one the embed leaves out.
 	 *
 	 * @param array<string, mixed> $data
 	 * @return array<string, mixed>
