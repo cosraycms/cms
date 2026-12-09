@@ -400,7 +400,7 @@ A computed title depending on other nodes or external state can become stale: sa
 
 ## Rendering and HTTP hooks
 
-Templates receive `$node` as a wrapper, with `children()`, `path()`, `meta`, and value properties. `$cms->render('downloads')` resolves a handle first and then a UID for embedded rendering.
+Templates receive `$node` as a wrapper, with `children()`, `path()`, `meta`, and value properties. It is the node the template renders, under the same name whether the node is served as a page or embedded with `$cms->render()`, and it plays the part of `$page` in ProcessWire. Layouts and partials inherit it with the rest of the template context. `$cms->render('downloads')` resolves a handle first and then a UID for embedded rendering.
 
 [Cosray\Contract](../src/Contract/) contains `HttpGet`, `HttpPost`, `HttpPut`, and `HttpDelete`. Their argument-free hooks run on the node's own path before CMS defaults and take over content negotiation. Without a hook, GET renders the view or returns JSON for `Accept: application/json`; other methods answer `400`. The JSON is the node in the [API](api.md#nodes)'s resolved view. A node implementing `Cosray\Contract\Json` answers with its own data instead; its `json()` receives the API serializer to compose nodes from. The duck-typed `read()` method no longer applies: move it to `json()`. `Cosray\Util\Form::body($request)` reads parsed, JSON, or urlencoded bodies where needed.
 
