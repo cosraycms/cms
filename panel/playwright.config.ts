@@ -20,7 +20,13 @@ export default defineConfig({
 	webServer: {
 		command: `php ../tests/Browser/setup.php && cd ../tests/Browser && php -S 127.0.0.1:${port} -t .run/public router.php`,
 		url: `http://127.0.0.1:${port}/panel/login`,
-		env: { PHP_CLI_SERVER_WORKERS: '4' },
+		env: {
+			PHP_CLI_SERVER_WORKERS: '4',
+			// The database is created for every run and its tables are not
+			// analyzed, so the planner overestimates the node queries by orders of
+			// magnitude and JIT-compiles each one for about a second.
+			PGOPTIONS: '-c jit=off',
+		},
 		reuseExistingServer: false,
 		timeout: 60_000,
 	},

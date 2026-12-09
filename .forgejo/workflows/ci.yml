@@ -12,6 +12,11 @@ jobs:
       COSRAY_DB_NAME: cosray
       COSRAY_DB_USER: cosray
       COSRAY_DB_PASSWORD: cosray
+      # The databases are created for this job and their tables never analyzed,
+      # so the planner overestimates the node queries by orders of magnitude and
+      # JIT-compiles each one for about a second. libpq passes this to every
+      # connection of the job.
+      PGOPTIONS: '-c jit=off'
     services:
       pgsql:
         image: postgres:17
