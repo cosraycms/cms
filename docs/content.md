@@ -64,6 +64,8 @@ Title resolution prefers an outer `Cosray\Contract\Title::title()`, then an expl
 
 `#[Translate]` uses symmetric translation. Media fields share their file list and translate metadata. `#[Translate(TranslateMode::Asymmetric)]` gives each locale its own payload. For blocks, the distinction also determines whether sub-fields translate; see [block translation](blocks.md#translation). Changing an existing blocks field's mode requires a content migration. Required asymmetric fields require the default locale, not every fallback locale.
 
+Declare editorial text, such as titles, teasers and content blocks, with `#[Translate]` from the start, even on a site with a single locale. Its values are then stored under their language rather than as neutral `zxx`, and a second locale later needs no change to the schema: a blocks field cannot change its mode without a content migration. Keep values that do not depend on language neutral, such as names, numbers, dates, references and page links, so that a second locale does not list them as missing translations.
+
 `DateTime` stores UTC RFC 3339 with whole-second precision, such as `2026-08-05T12:00:00Z`; writes with other RFC 3339 offsets normalize to UTC. `meta.timezone` controls panel input and display, defaulting to UTC. `Date` and `Time` stay local values without offsets.
 
 ### Entries and references
@@ -162,7 +164,7 @@ The lower-level `Node\Store::create()` accepts the same optional `creator`, `cre
 
 Parent path shortcuts reuse persisted paths without slugifying them. Fields resolve through the locale fallback chain and then neutral values; parent paths follow the locale fallback chain. Slash joins are normalized. `{parent?}` makes the relation optional, not the selected parent's path: a selected parent without a usable path still fails strict generation.
 
-Field values, UID, and handle are slugified. Transformers include `lowercase`, `uppercase`, `titlecase`, `keepcase`, `dashes`, and `underscore`, with chains such as `{title|uppercase|underscore}`. Default output is lowercase with dashes. ICU folding uses the language supplying the field value, so German `Gebühren` becomes `gebuehren`. `keepcase` preserves the folded case, not arbitrary Unicode. Transformers do not apply to parent-path shortcuts; optional ancestor and optional parent-field syntax are unsupported.
+Field values, UID, and handle are slugified. Transformers include `lowercase`, `uppercase`, `titlecase`, `keepcase`, `dashes`, and `underscore`, with chains such as `{title|uppercase|underscore}`. Default output is lowercase with dashes. ICU folding uses the language supplying the field value, so German `Gebühren` becomes `gebuehren`; a neutral value uses the language of the path being generated. `keepcase` preserves the folded case, not arbitrary Unicode. Transformers do not apply to parent-path shortcuts; optional ancestor and optional parent-field syntax are unsupported.
 
 [RoutePathGenerator](../src/Node/RoutePathGenerator.php) serves both strict persistence and lenient panel previews. Unresolved previews show friendly placeholders; they do not guarantee a valid save. Explicit paths take precedence over generated ones, and changing a parent's path does not cascade regeneration to its children. A path a node no longer uses answers with a permanent redirect to its active path, query string included. [RoutePathGeneratorTest](../tests/Unit/RoutePathGeneratorTest.php) covers the grammar and edge cases.
 

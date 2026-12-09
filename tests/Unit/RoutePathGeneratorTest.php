@@ -239,6 +239,21 @@ final class RoutePathGeneratorTest extends TestCase
 		$this->assertSame('/gebuhren', $paths['zxx']);
 	}
 
+	public function testFoldsANeutralValueWithTheRulesOfThePathLanguage(): void
+	{
+		$locales = new Locales();
+		$locales->add('de', title: 'German');
+		$locales->add('sv', title: 'Swedish');
+
+		$paths = $this->generator()->generateFromRoute(
+			'/{title}',
+			$this->nodeData('Gebühren', 'zxx'),
+			$locales,
+		);
+
+		$this->assertSame(['de' => '/gebuehren', 'sv' => '/gebuhren'], $paths);
+	}
+
 	public function testUsesTheLanguageOfFallbackContent(): void
 	{
 		$locales = new Locales();

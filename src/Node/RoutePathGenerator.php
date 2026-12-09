@@ -595,7 +595,9 @@ final class RoutePathGenerator
 			$current = $current->fallback();
 		}
 
-		$resolved = $this->slugValue($value[Field::NEUTRAL_LOCALE] ?? null, $transformers, null);
+		// A neutral value has no language of its own; like everywhere it is
+		// shown, it reads as the language of the path being generated.
+		$resolved = $this->slugValue($value[Field::NEUTRAL_LOCALE] ?? null, $transformers, $locale->id);
 
 		if ($resolved !== null) {
 			return $resolved;
