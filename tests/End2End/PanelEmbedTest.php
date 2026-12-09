@@ -40,6 +40,8 @@ final class PanelEmbedTest extends End2EndTestCase
 		// Users of an embedding application: they edit embedded and never enter the panel.
 		$bootstrap->policy()->role('member', 'Member');
 		$bootstrap->policy()->allow('role:member', 'embed', 'read-nodes', 'edit-nodes');
+		$bootstrap->policy()->role('reader', 'Reader');
+		$bootstrap->policy()->allow('role:reader', 'embed', 'read-nodes');
 		$bootstrap->node(TestLocalesDocument::class);
 
 		return $bootstrap;
@@ -166,6 +168,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['next' => 'https://evil.example'])['status']);
 		$this->assertSame(400, $this->handoff(['next' => '/node/doc', 'edit' => 'doc'])['status']);
 		$this->assertSame(404, $this->handoff(['edit' => 'missing'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => ['doc']])['status']);
 		$this->document('binned');
 		$this->db()->execute("UPDATE cms.nodes SET deleted = now() WHERE uid = 'binned'")->run();
 		$this->assertSame(404, $this->handoff(['edit' => 'binned'])['status']);
@@ -184,6 +187,39 @@ final class PanelEmbedTest extends End2EndTestCase
 			$status = $this->handoff(['create' => 'test-document', 'content' => $content])['status'];
 			$this->assertContains($status, [400, 422], json_encode($content));
 		}
+	}
+
+	public function testAHandoffRefusesABodyThatIsNoJsonObject(): void
+	{
+		$this->authenticateAs('editor');
+
+		foreach (['{', '"doc"', '["doc"]'] as $body) {
+			$response = $this->makeRequest('POST', '/api/handoff', [
+				'body' => $body,
+				'headers' => ['Content-Type' => 'application/json'],
+			]);
+
+			$this->assertSame(400, $response->getStatusCode(), $body);
+		}
+	}
+
+	public function testAHandoffOpensNoEditorForWhatTheUserMayNotChange(): void
+	{
+		$this->authenticateAs('reader');
+		$this->document('doc');
+
+		$this->assertSame(403, $this->handoff(['edit' => 'doc'])['status']);
+		$this->assertSame(403, $this->handoff(['create' => 'test-document'])['status']);
+		$this->assertSame(404, $this->handoff(['edit' => 'missing'])['status']);
+	}
+
+	public function testAHandoffOpensNoEditorForALockedNode(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$this->db()->execute("UPDATE cms.nodes SET locked = true WHERE uid = 'doc'")->run();
+
+		$this->assertSame(409, $this->handoff(['edit' => 'doc'])['status']);
 	}
 
 	public function testWithoutEmbedOriginsNoEditorIsHandedOff(): void
