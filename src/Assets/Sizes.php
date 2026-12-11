@@ -26,6 +26,8 @@ final class Sizes
 		'block' => ['width' => 960],
 		'block-lg' => ['width' => 1440],
 		'block-thumb' => ['width' => 480],
+		// Link previews: the size and aspect ratio Open Graph readers expect.
+		'social' => ['crop' => [1200, 630]],
 	];
 
 	private const array SINGLE = [

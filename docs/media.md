@@ -178,7 +178,7 @@ Configure sizes by name:
 ],
 ```
 
-Each definition has one mode: `width`, `height`, `long-side`, `short-side` (positive integer), or `crop`, `fit`, `resize` (width/height pair). Options include `quality`, `enlarge`, crop position `pos`, and `format`, which writes the rendition as `jpeg`, `png`, `webp` or `avif` instead of the original's format. A GIF stays a GIF, and a transparent image turned into a JPEG sits on white. [Assets\Sizes](../src/Assets/Sizes.php) validates definitions and declares the built-in panel and block sizes. Reading or writing AVIF takes a build of GD that has it; where it is missing, the URLs redirect to the original.
+Each definition has one mode: `width`, `height`, `long-side`, `short-side` (positive integer), or `crop`, `fit`, `resize` (width/height pair). Options include `quality`, `enlarge`, crop position `pos`, and `format`, which writes the rendition as `jpeg`, `png`, `webp` or `avif` instead of the original's format. A GIF stays a GIF, and a transparent image turned into a JPEG sits on white. [Assets\Sizes](../src/Assets/Sizes.php) validates definitions and declares the built-in panel and block sizes and `social`, the crop for [link previews](application.md#page-metadata). Reading or writing AVIF takes a build of GD that has it; where it is missing, the URLs redirect to the original.
 
 Templates call `$image->size('card')`. SVGs and other non-resizable assets keep their original URL. Unknown size names, missing assets, and stale filenames do not generate arbitrary renditions.
 

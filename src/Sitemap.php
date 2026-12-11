@@ -6,6 +6,7 @@ namespace Cosray;
 
 use Cosray\Node\Types;
 use Cosray\Security\NodeAccess;
+use Cosray\Seo\Resolver;
 use DateTimeImmutable;
 use Generator;
 
@@ -13,7 +14,9 @@ use Generator;
  * The addresses a site offers search engines: every active path of the
  * published, visible nodes an anonymous visitor may read, of the routable
  * types whose `#[Route]` keeps `sitemap: true`, the default, as
- * [Addresses] spells them.
+ * [Addresses] spells them. A node's addresses in locales it is not
+ * translated in and the addresses of noindex nodes are left out, as
+ * [Resolver] decides; each entry names the others as its alternates.
  */
 final readonly class Sitemap
 {
@@ -23,6 +26,7 @@ final readonly class Sitemap
 		private Types $types,
 		private NodeAccess $access,
 		private Addresses $addresses,
+		private Resolver $seo,
 	) {}
 
 	/** The sitemap's own address; null without `app.url`, where the site has no sitemap. */
@@ -31,7 +35,7 @@ final readonly class Sitemap
 		return $this->addresses->url('/sitemap.xml');
 	}
 
-	/** @return Generator<int, array{url: string, changed: DateTimeImmutable}> */
+	/** @return Generator<int, array{url: string, changed: DateTimeImmutable, alternates: array<string, string>}> */
 	public function entries(): Generator
 	{
 		$types = $this->types();
@@ -47,8 +51,11 @@ final readonly class Sitemap
 
 			$changed = new DateTimeImmutable((string) $node->meta('changed'));
 
-			foreach ($this->addresses->of($node) as $address) {
-				yield ['url' => $address, 'changed' => $changed];
+			$indexed = $this->seo->indexed($node);
+			$alternates = $this->seo->alternates($indexed);
+
+			foreach ($indexed as $address) {
+				yield ['url' => $address, 'changed' => $changed, 'alternates' => $alternates];
 			}
 		}
 	}

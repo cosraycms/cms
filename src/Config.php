@@ -36,6 +36,7 @@ class Config
 	private ?Config\Queue $queueConfig = null;
 	private ?Config\Mail $mailConfig = null;
 	private ?Config\Maintenance $maintenanceConfig = null;
+	private ?Config\Seo $seoConfig = null;
 	private ?Config\Log $logConfig = null;
 
 	public Config\App $app {
@@ -104,6 +105,10 @@ class Config
 
 	public Config\Maintenance $maintenance {
 		get => $this->maintenanceConfig ??= new Config\Maintenance($this);
+	}
+
+	public Config\Seo $seo {
+		get => $this->seoConfig ??= new Config\Seo($this);
 	}
 
 	public Config\Log $log {

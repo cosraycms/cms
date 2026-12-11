@@ -34,11 +34,18 @@ final class SitemapTest extends End2EndTestCase
 
 		$this->app = $this->createApp(['app.url' => 'https://example.org/']);
 		$writer = new Runtime($this->app->container())->get(Writer::class);
-		$page = static fn(string $class, string $uid) => $writer
-			->prepare($class, ['title' => $class === TestPage::class ? ['en' => $uid] : $uid])
+		$page = static fn(string $class, string $uid, array $locales = ['en']) => $writer
+			->prepare($class, [
+				'title' => $class === TestPage::class ? array_fill_keys($locales, $uid) : $uid,
+			])
 			->uid($uid);
 
-		$writer->create($page(TestPage::class, 'listed')->published()->path('en', '/listed')->path('de', '/gelistet'));
+		$writer->create(
+			$page(TestPage::class, 'listed', ['en', 'de'])->published()->path('en', '/listed')->path('de', '/gelistet'),
+		);
+		$writer->create(
+			$page(TestPage::class, 'english')->published()->path('en', '/english')->path('de', '/englisch'),
+		);
 		$writer->create($page(TestPage::class, 'same-path')->published()->path('en', '/same')->path('de', '/same'));
 		$writer->create($page(TestPage::class, 'offline')->path('en', '/offline'));
 		$writer->create($page(TestPage::class, 'hidden')->published()->hidden()->path('en', '/hidden'));
@@ -65,7 +72,9 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertContains('https://example.org/gelistet', $locations);
 		$this->assertSame(1, array_count_values($locations)['https://example.org/same']);
 
-		foreach (['/offline', '/hidden', '/private', '/unlisted'] as $path) {
+		$this->assertContains('https://example.org/english', $locations);
+
+		foreach (['/offline', '/hidden', '/private', '/unlisted', '/englisch'] as $path) {
 			$this->assertNotContains('https://example.org' . $path, $locations);
 		}
 
@@ -86,6 +95,32 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertContains('https://example.org/listed', $locations);
 		$this->assertContains('https://example.de/gelistet', $locations);
 		$this->assertNotContains('https://example.org/gelistet', $locations);
+	}
+
+	public function testEachEntryNamesTheTranslatedAddressesAsAlternates(): void
+	{
+		$this->domains = ['en' => ['example.org'], 'de' => ['example.de']];
+		$this->app = $this->createApp(['app.url' => 'https://example.org']);
+
+		$alternates = [];
+		$xml = new SimpleXMLElement((string) $this->makeRequest('GET', '/sitemap.xml')->getBody());
+
+		foreach ($xml->url as $url) {
+			foreach ($url->children('http://www.w3.org/1999/xhtml')->link as $link) {
+				$attributes = $link->attributes();
+				$alternates[(string) $url->loc][(string) $attributes['hreflang']] = (string) $attributes['href'];
+			}
+		}
+
+		$expected = [
+			'en' => 'https://example.org/listed',
+			'de' => 'https://example.de/gelistet',
+			'x-default' => 'https://example.org/listed',
+		];
+
+		$this->assertSame($expected, $alternates['https://example.org/listed']);
+		$this->assertSame($expected, $alternates['https://example.de/gelistet']);
+		$this->assertArrayNotHasKey('https://example.org/english', $alternates);
 	}
 
 	public function testRobotsTxtNamesTheSitemap(): void

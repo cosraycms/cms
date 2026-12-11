@@ -12,6 +12,7 @@ use Cosray\Plugin\Plugin;
 use Cosray\Plugin\Registrar;
 use Cosray\Tests\Fixtures\Block\NoteBlock;
 use Cosray\Tests\Fixtures\Node\SchemaScanNode;
+use Cosray\Tests\Fixtures\Node\SeoPage;
 use Cosray\Tests\Fixtures\Node\TestDocument;
 use Cosray\Tests\Fixtures\Node\TestEmbeddedDocument;
 use Cosray\Tests\Fixtures\Node\TestNodeWithBlocks;
@@ -107,6 +108,12 @@ final class SchemaScannerTest extends TestCase
 		$this->assertContains('Quote', $ids);
 		$this->assertContains('Source', $ids);
 		$this->assertNotContains('block:heading', $ids);
+	}
+
+	public function testCosraysEmbeddedFieldsAreLeftToCosraysCatalogs(): void
+	{
+		$this->assertNotContains('seo:title', $this->ids(new SchemaScanner([SeoPage::class])->scan()));
+		$this->assertContains('seo:title', $this->ids(new SchemaScanner([SeoPage::class], cosray: true)->scan()));
 	}
 
 	public function testAppScanIncludesRegisteredBlockTypes(): void

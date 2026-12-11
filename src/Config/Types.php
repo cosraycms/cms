@@ -103,6 +103,8 @@ namespace Cosray\Config;
  *
  *     'maintenance.file': string,
  *     'maintenance.allow': list<string>,
+ *     'seo.title': string,
+ *     'seo.image': ?string,
  *
  *     'log.file': string,
  *     'log.level': string
@@ -170,6 +172,8 @@ namespace Cosray\Config;
  *     'mail.views'?: string|list<string>,
  *     'maintenance.file'?: string,
  *     'maintenance.allow'?: list<string>,
+ *     'seo.title'?: string,
+ *     'seo.image'?: ?string,
  *     'log.file'?: string,
  *     'log.level'?: string
  * }

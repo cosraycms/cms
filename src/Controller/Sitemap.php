@@ -45,11 +45,20 @@ final readonly class Sitemap
 		$xml->startDocument('1.0', 'UTF-8');
 		$xml->startElement('urlset');
 		$xml->writeAttribute('xmlns', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+		$xml->writeAttribute('xmlns:xhtml', 'http://www.w3.org/1999/xhtml');
 
 		foreach ($entries->entries() as $entry) {
 			$xml->startElement('url');
 			$xml->writeElement('loc', $entry['url']);
 			$xml->writeElement('lastmod', $entry['changed']->format(DateTimeInterface::W3C));
+
+			foreach ($entry['alternates'] as $hreflang => $address) {
+				$xml->startElement('xhtml:link');
+				$xml->writeAttribute('rel', 'alternate');
+				$xml->writeAttribute('hreflang', $hreflang);
+				$xml->writeAttribute('href', $address);
+				$xml->endElement();
+			}
 			$xml->endElement();
 		}
 

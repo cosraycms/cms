@@ -28,6 +28,7 @@ use Cosray\Migration\Schemas;
 use Cosray\MigrationFactory;
 use Cosray\Node\Types;
 use Cosray\Plugin\Namespaces;
+use Cosray\Seo\SeoFields;
 
 $env = static function (string $key, string $default): string {
 	$value = getenv($key);
@@ -89,7 +90,7 @@ $cosrayI18n = new Domain(
 	locales: $i18nLocales,
 	scanners: [
 		new PhpScanner([__DIR__ . '/src', __DIR__ . '/panel/views', __DIR__ . '/resources/mail']),
-		new SchemaScanner(BlockRegistry::withDefaults()->all(), cosray: true),
+		new SchemaScanner([...BlockRegistry::withDefaults()->all(), SeoFields::class], cosray: true),
 	],
 	default: true,
 );

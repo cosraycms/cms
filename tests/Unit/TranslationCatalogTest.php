@@ -10,6 +10,7 @@ use Celema\Verba\Tool\Message;
 use Celema\Verba\Tool\PhpScanner;
 use Cosray\Block\Registry;
 use Cosray\I18n\SchemaScanner;
+use Cosray\Seo\SeoFields;
 use Cosray\Tests\TestCase;
 
 final class TranslationCatalogTest extends TestCase
@@ -24,7 +25,7 @@ final class TranslationCatalogTest extends TestCase
 
 	public function testCosrayCatalogsCoverBuiltinSchemas(): void
 	{
-		$messages = new SchemaScanner(Registry::withDefaults()->all(), cosray: true)->scan();
+		$messages = new SchemaScanner([...Registry::withDefaults()->all(), SeoFields::class], cosray: true)->scan();
 
 		$this->assertCatalogsCover($messages, 'cosray');
 	}

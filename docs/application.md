@@ -30,13 +30,67 @@ The complete settings list lives in [Defaults.php](../src/Config/Defaults.php); 
 
 ### Search engines
 
-By default `/robots.txt` lets every crawler in and, where `app.url` is set, names the sitemap at `/sitemap.xml`. The sitemap lists every active path, in each locale, of the published, visible nodes an anonymous visitor may read, with their last change as `lastmod`. It leaves out the nodes of a type whose route says `#[Route('/members/{title}', sitemap: false)]`, such as pages behind a password the node checks itself. The addresses start with `app.url` and `app.url_prefix`, never with a request's host, so without `app.url` there is no sitemap. A locale with domains of its own, as in `$locales->add('en', 'English', domains: ['www.example.com'])`, has its paths listed on the first of them, unless `app.url` already names one of them. A sitemap may name up to 50,000 addresses; Cosray does not split a larger one into several. A `robots.txt` or `sitemap.xml` in `path.public` replaces Cosray's answer, and node paths cannot take either name. See [Controller\Sitemap](../src/Controller/Sitemap.php) and [Sitemap](../src/Sitemap.php).
+By default `/robots.txt` lets every crawler in and, where `app.url` is set, names the sitemap at `/sitemap.xml`. The sitemap lists the active paths of the published, visible nodes an anonymous visitor may read, with their last change as `lastmod`. It leaves out the nodes of a type whose route says `#[Route('/members/{title}', sitemap: false)]`, such as pages behind a password the node checks itself, nodes whose editors set them to noindex, and a node's paths in locales it is not translated in (see [page metadata](#page-metadata)). Each entry names the node's other listed addresses as `xhtml:link` alternates. The addresses start with `app.url` and `app.url_prefix`, never with a request's host, so without `app.url` there is no sitemap. A locale with domains of its own, as in `$locales->add('en', 'English', domains: ['www.example.com'])`, has its paths listed on the first of them, unless `app.url` already names one of them. A sitemap may name up to 50,000 addresses; Cosray does not split a larger one into several. A `robots.txt` or `sitemap.xml` in `path.public` replaces Cosray's answer, and node paths cannot take either name. See [Controller\Sitemap](../src/Controller/Sitemap.php), [Sitemap](../src/Sitemap.php) and [Addresses](../src/Addresses.php).
 
 `app.disallow_robots`, `APP_DISALLOW_ROBOTS` in the environment, is false by default. Set it on a copy of a site that search engines must not list, such as a staging server: `/robots.txt` then answers `Disallow: /` for every crawler, even where `public/robots.txt` exists, `/sitemap.xml` is not found, and every response the application renders carries `X-Robots-Tag: noindex, nofollow`. Files the web server serves itself, such as uploads and renditions, fall under the robots.txt rule alone; add the header in the web server to cover them too. The web server must pass `/robots.txt` and `/sitemap.xml` to the application when no such file exists, which a general fallback to `index.php` does and a location that answers either path itself prevents.
 
 The panel and previews always carry `X-Robots-Tag: noindex, nofollow`, whatever the setting, so a login page found through a link never shows up in search results. robots.txt does not name the panel's path, which would announce it, and would keep crawlers from seeing the header.
 
 The two signals limit each other: a crawler that obeys `Disallow` never fetches a page and so never sees its `noindex`, and may still list an address it found linked elsewhere, without its content. That is enough to keep a fresh staging site out of search results. To remove pages a search engine has already listed, they have to stay crawlable until it has seen the header. Neither signal restricts access; a site that must stay private needs authentication.
+
+### Page metadata
+
+A layout prints a page's entry for search engines and link previews into the document's head:
+
+```php
+<head>
+    <meta charset="utf-8">
+    <?= $cms->seo($node)->head() ?>
+</head>
+```
+
+`head()` prints the `<title>`, the description, the robots directives, the canonical link, `hreflang` alternates, Open Graph tags and JSON-LD. `$cms->seo($node)` returns a [Seo\Meta](../src/Seo/Meta.php) whose properties (`title`, `description`, `canonical`, `alternates`, `robots`, `image`, `data`) a layout may also print itself. Pass `null` on a page without a node, such as an error page: the title is then `app.title` and the page asks search engines to leave it out.
+
+A node type gives editors the fields for it by embedding [Seo\SeoFields](../src/Seo/SeoFields.php), shown as a fieldset of its own:
+
+```php
+use Cosray\Schema\Fieldset;
+use Cosray\Seo\SeoFields;
+
+final class Page
+{
+    #[Fieldset]
+    protected SeoFields $seo;
+}
+```
+
+Its fields are `seoTitle`, `seoDescription`, `seoImage` and `seoNoindex`. The resolver reads them by these names, so a type with fields of the same names works without the embed. A value counts only in its own locale, so an English page never shows a German description. What the fields leave empty falls back:
+
+- **Title:** `seo.title`, default `'{title} | {site}'`, with the node's title and `app.title`. The home page, the node at `/`, is titled with `app.title` alone, as its own title is usually just "Home". An editor's `seoTitle` is used as written.
+- **Description:** the node's first paragraph in the locale of at least 50 characters, skipping headings, cut to about 160 characters.
+- **Image:** `seo.image`, a URL or a path below the public directory. An editor's image is cropped by the built-in size `social`, 1200 × 630 pixels, which a site may redefine in `media.sizes`.
+
+Addresses come from [Addresses](../src/Addresses.php), as in the sitemap, so without `app.url` there is no canonical link and no alternates. A node counts as translated in a locale when it has text of its own there. Its address in another locale shows the fallback language's text, so it is no page of its own: its canonical link names the address in the first locale of the fallback chain the node is translated in, and neither the alternates nor the sitemap list it. The alternates name each translated locale by its id, plus `x-default` for the default locale; a node translated in one locale has none.
+
+A node changes its entry by implementing [Contract\Seo](../src/Contract/Seo.php). It receives the resolved entry and returns a changed copy, for example with a computed title or its schema.org data, which `head()` prints as JSON-LD with `@context` added:
+
+```php
+use Cosray\Contract\Seo;
+use Cosray\Seo\Meta;
+
+final class Beer implements Seo
+{
+    public function seo(Meta $meta): Meta
+    {
+        return $meta->withData([
+            '@type' => 'Product',
+            'name' => $this->title->value()->raw(),
+        ]);
+    }
+}
+```
+
+A layout adds site-wide objects the same way: `$cms->seo($node)->withData(['@type' => 'Organization', 'name' => 'Example'])->head()`. Which schema.org types and properties fit is the site's decision; Cosray adds none of its own. The entry for another locale or outside a template comes from [Seo\Resolver](../src/Seo/Resolver.php): `meta($node, $locale)`, and `indexed($node)` for the addresses the sitemap lists.
 
 ### Database namespace
 

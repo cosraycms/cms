@@ -117,6 +117,16 @@ class Cms
 		);
 	}
 
+	/**
+	 * A page's entry for search engines and link previews in the current
+	 * locale, for the document's head: `<?= $cms->seo($node)->head() ?>`.
+	 * Pass null on a page without a node, such as an error page.
+	 */
+	public function seo(?object $node): Seo\Meta
+	{
+		return new Seo\Resolver($this->context, $this, $this->types)->meta($node);
+	}
+
 	public function nodeFactory(): Factory
 	{
 		return $this->nodeFactory;

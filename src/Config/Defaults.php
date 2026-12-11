@@ -31,6 +31,7 @@ final class Defaults
 			self::queue($env),
 			self::mail($env),
 			self::maintenance($root, $env),
+			self::seo(),
 			self::log($root, $env),
 		);
 	}
@@ -273,6 +274,17 @@ final class Defaults
 			'maintenance.file' => $env->string('MAINTENANCE_FILE') ?? $root . '/var/maintenance.json',
 			// Paths served during maintenance as usual, like a health check.
 			'maintenance.allow' => [],
+		];
+	}
+
+	/** @return array<string, mixed> */
+	private static function seo(): array
+	{
+		return [
+			// The document title of a page without a title of its own for search engines.
+			'seo.title' => '{title} | {site}',
+			// The link preview image of a page without one: a URL, or a path below the public directory.
+			'seo.image' => null,
 		];
 	}
 
