@@ -68,7 +68,7 @@ Its fields are `seoTitle`, `seoDescription`, `seoImage` and `seoNoindex`. The re
 
 - **Title:** `seo.title`, default `'{title} | {site}'`, with the node's title and `app.title`. The home page, the node at `/`, is titled with `app.title` alone, as its own title is usually just "Home". An editor's `seoTitle` is used as written.
 - **Description:** the node's first paragraph in the locale of at least 50 characters, skipping headings, cut to about 160 characters.
-- **Image:** `seo.image`, a URL or a path below the public directory. An editor's image is cropped by the built-in size `social`, 1200 × 630 pixels, which a site may redefine in `media.sizes`.
+- **Image:** `seo.image`, a URL or a path below the public directory. It fills in only after a node's `Contract\Seo` (below) offered no picture of its own. An editor's image is cropped by the built-in size `social`, 1200 × 630 pixels, which a site may redefine in `media.sizes`.
 
 Addresses come from [Addresses](../src/Addresses.php), as in the sitemap, so without `app.url` there is no canonical link and no alternates. A node counts as translated in a locale when it has text of its own there. Its address in another locale shows the fallback language's text, so it is no page of its own: its canonical link names the address in the first locale of the fallback chain the node is translated in, and neither the alternates nor the sitemap list it. The alternates name each translated locale by its id, plus `x-default` for the default locale; a node translated in one locale has none.
 

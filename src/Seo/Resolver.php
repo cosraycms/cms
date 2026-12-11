@@ -93,8 +93,10 @@ final class Resolver
 			robots: $noindex ? ['noindex'] : [],
 			image: $this->image($node),
 		);
+		$meta = $node instanceof Seo ? $node->seo($meta) : $meta;
 
-		return $node instanceof Seo ? $node->seo($meta) : $meta;
+		// The configured image comes last, so a node can offer a picture of its own first.
+		return $meta->image === null ? $meta->withImage($this->fallbackImage()) : $meta;
 	}
 
 	/**
@@ -247,31 +249,31 @@ final class Resolver
 		return is_array($value) && ($value[Field::NEUTRAL_LOCALE] ?? null) === true;
 	}
 
+	/** The editor's preview image. */
 	private function image(object $node): ?string
 	{
-		$origin = $this->context->origin();
-
 		// Link previews need absolute URLs, which a command without `app.url` cannot build.
-		if ($origin === '') {
+		if ($this->context->origin() === '' || Definitions::for($node::class)->field('seoImage') === null) {
 			return null;
 		}
 
-		if (Definitions::for($node::class)->field('seoImage') !== null) {
-			$image = Factory::fieldFor($node, 'seoImage')->value();
-			$image = $image instanceof Images && $image->isset() ? $image->first() : $image;
+		$image = Factory::fieldFor($node, 'seoImage')->value();
+		$image = $image instanceof Images && $image->isset() ? $image->first() : $image;
 
-			if ($image instanceof Image && $image->isset()) {
-				return $image->size('social')->url();
-			}
-		}
+		return $image instanceof Image && $image->isset() ? $image->size('social')->url() : null;
+	}
 
+	/** `seo.image`, absolute. */
+	private function fallbackImage(): ?string
+	{
+		$origin = $this->context->origin();
 		$fallback = $this->context->config->seo->image;
 
 		if ($fallback === null || preg_match('~^https?://~i', $fallback) === 1) {
 			return $fallback;
 		}
 
-		return $origin . '/' . ltrim($fallback, '/');
+		return $origin === '' ? null : $origin . '/' . ltrim($fallback, '/');
 	}
 
 	/** The node's path in the locale or the nearest fallback that has one. */

@@ -199,6 +199,20 @@ final class SeoTest extends IntegrationTestCase
 		$this->assertSame('https://example.de/images/preview.jpg', $this->meta('image')->image);
 	}
 
+	public function testANodeOffersItsOwnPreviewBeforeTheConfiguredImage(): void
+	{
+		$this->boot(['seo.image' => '/images/preview.jpg']);
+		$this->writer->create(
+			$this->writer
+				->prepare(SeoDataPage::class, ['title' => ['de' => 'Rauchbier']])
+				->uid('data')
+				->path('de', '/rauchbier')
+				->published(),
+		);
+
+		$this->assertSame('https://example.de/rauchbier.jpg', $this->meta('data')->image);
+	}
+
 	public function testWithoutAppUrlThereAreNoAddresses(): void
 	{
 		$this->boot(['app.url' => null]);

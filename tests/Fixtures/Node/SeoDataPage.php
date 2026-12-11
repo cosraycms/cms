@@ -20,6 +20,7 @@ final class SeoDataPage implements Seo
 	{
 		return $meta
 			->withTitle('Computed: ' . $this->title->value()->raw())
+			->withImage($meta->image ?? 'https://example.de/rauchbier.jpg')
 			->withData(['@type' => 'Product', 'name' => $this->title->value()->raw()]);
 	}
 }
