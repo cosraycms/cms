@@ -39,10 +39,12 @@ final class SchemaScanner implements Scanner
 	/**
 	 * @param list<class-string> $classes node types to reflect for schema attributes
 	 * @param list<string> $labels ready display strings (navigation names)
+	 * @param bool $cosray scan Cosray's own classes too, for Cosray's catalogs; an app's scan leaves them to those
 	 */
 	public function __construct(
 		private readonly array $classes,
 		private readonly array $labels = [],
+		private readonly bool $cosray = false,
 	) {}
 
 	/**
@@ -98,7 +100,8 @@ final class SchemaScanner implements Scanner
 
 	/**
 	 * A class's strings, and those of the row and block types its fields
-	 * allow. Cosray's own classes are left to Cosray's catalogs.
+	 * allow. Cosray's own classes, embedded ones included, are left to
+	 * Cosray's catalogs unless this scan builds them.
 	 *
 	 * @param class-string $class
 	 * @param array<string, Message> $messages
@@ -108,7 +111,7 @@ final class SchemaScanner implements Scanner
 	{
 		$reflection = new ReflectionClass($class);
 
-		if (isset($seen[$class]) || str_starts_with((string) $reflection->getFileName(), dirname(__DIR__) . '/')) {
+		if (isset($seen[$class]) || $this->skips($reflection)) {
 			return;
 		}
 
@@ -127,12 +130,22 @@ final class SchemaScanner implements Scanner
 		foreach (Definitions::for($class)->embedded() as $embedded) {
 			$embeddedReflection = new ReflectionClass($embedded->type);
 
+			if ($this->skips($embeddedReflection)) {
+				continue;
+			}
+
 			foreach ($embeddedReflection->getAttributes(Label::class) as $attribute) {
 				$this->add($messages, $attribute->newInstance()->label, $embedded->type);
 			}
 
 			$this->fromProperties($embeddedReflection, $messages, $seen);
 		}
+	}
+
+	/** @param ReflectionClass<object> $reflection */
+	private function skips(ReflectionClass $reflection): bool
+	{
+		return !$this->cosray && str_starts_with((string) $reflection->getFileName(), dirname(__DIR__) . '/');
 	}
 
 	/**

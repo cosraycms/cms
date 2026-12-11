@@ -89,7 +89,7 @@ $cosrayI18n = new Domain(
 	locales: $i18nLocales,
 	scanners: [
 		new PhpScanner([__DIR__ . '/src', __DIR__ . '/panel/views', __DIR__ . '/resources/mail']),
-		new SchemaScanner(BlockRegistry::withDefaults()->all()),
+		new SchemaScanner(BlockRegistry::withDefaults()->all(), cosray: true),
 	],
 	default: true,
 );

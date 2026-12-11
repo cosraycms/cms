@@ -22,9 +22,9 @@ final class TranslationCatalogTest extends TestCase
 		$this->assertCatalogsCover($messages, 'cosray');
 	}
 
-	public function testCosrayCatalogsCoverBuiltinBlockSchemas(): void
+	public function testCosrayCatalogsCoverBuiltinSchemas(): void
 	{
-		$messages = new SchemaScanner(Registry::withDefaults()->all())->scan();
+		$messages = new SchemaScanner(Registry::withDefaults()->all(), cosray: true)->scan();
 
 		$this->assertCatalogsCover($messages, 'cosray');
 	}
