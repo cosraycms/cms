@@ -29,8 +29,8 @@ use Cosray\Value\Images;
  * A node counts as translated in a locale when it has text of its own
  * there. An address in a locale it is not translated in shows another
  * language's text, so it is no page of its own for search engines: its
- * canonical names the address the text comes from, and neither the
- * alternates nor the sitemap list it.
+ * canonical names the address the text comes from, it names no alternates,
+ * and neither the other addresses' alternates nor the sitemap list it.
  *
  * It checks no permissions: callers render nodes they may serve.
  *
@@ -79,21 +79,27 @@ final class Resolver
 
 		$node = Wrapper::unwrap($node);
 		$texts = $this->texts->node($node);
-		$indexed = $this->translated($node, $texts);
+		$addresses = $this->addresses->of($node);
+		$indexed = $this->translated($addresses, $texts);
+		$address = $addresses[$locale->id] ?? null;
 		$title = $this->titles->resolve($node);
-		$noindex = $this->noindex($node);
 
 		$meta = new Meta(
 			locale: $locale->id,
 			title: $this->own($node, 'seoTitle', $locale) ?? $this->title($node, $title, $site, $locale),
 			site: $site,
 			description: $this->own($node, 'seoDescription', $locale) ?? $this->summary($node, $texts, $title, $locale),
-			canonical: $this->canonical($node, $indexed, $locale),
-			alternates: $noindex ? [] : $this->alternates($indexed),
-			robots: $noindex ? ['noindex'] : [],
+			canonical: $this->canonical($indexed, $locale) ?? $address,
+			// Alternates have to name the page they stand on.
+			alternates: in_array($address, $indexed, true) ? $this->alternates($indexed) : [],
+			robots: $this->noindex($node) ? ['noindex'] : [],
 			image: $this->image($node),
 		);
 		$meta = $node instanceof Seo ? $node->seo($meta) : $meta;
+
+		if ($meta->noindex()) {
+			$meta = $meta->withAlternates([]);
+		}
 
 		// The configured image comes last, so a node can offer a picture of its own first.
 		return $meta->image === null ? $meta->withImage($this->fallbackImage()) : $meta;
@@ -113,7 +119,7 @@ final class Resolver
 			return [];
 		}
 
-		return $this->translated($node, $this->texts->node($node));
+		return $this->translated($this->addresses->of($node), $this->texts->node($node));
 	}
 
 	/**
@@ -144,31 +150,30 @@ final class Resolver
 	}
 
 	/**
+	 * The addresses of the locales with text of their own, each once.
+	 *
+	 * @param array<string, string> $addresses
 	 * @param list<Text> $texts
 	 * @return array<string, string>
 	 */
-	private function translated(object $node, array $texts): array
+	private function translated(array $addresses, array $texts): array
 	{
-		$addresses = $this->addresses->of($node);
 		$locales = array_values(array_unique(array_filter(
 			array_map(static fn(Text $text): string => $text->locale, $texts),
 			static fn(string $locale): bool => $locale !== Field::NEUTRAL_LOCALE,
 		)));
 
 		// A node without text of any locale has nothing to translate.
-		if ($locales === []) {
-			return $addresses;
+		if ($locales !== []) {
+			$addresses = array_intersect_key($addresses, array_flip($locales));
 		}
 
-		return array_filter(
-			$addresses,
-			static fn(string $id): bool => in_array($id, $locales, true),
-			ARRAY_FILTER_USE_KEY,
-		);
+		// Locales sharing a domain can share an address; the first is the one it answers in.
+		return array_unique($addresses);
 	}
 
 	/** @param array<string, string> $indexed */
-	private function canonical(object $node, array $indexed, Locale $locale): ?string
+	private function canonical(array $indexed, Locale $locale): ?string
 	{
 		foreach ([$locale->id, ...$locale->fallbacks()] as $id) {
 			if (isset($indexed[$id])) {
@@ -176,7 +181,7 @@ final class Resolver
 			}
 		}
 
-		return $this->addresses->of($node)[$locale->id] ?? null;
+		return null;
 	}
 
 	private function title(object $node, string $title, string $site, Locale $locale): string

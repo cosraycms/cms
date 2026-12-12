@@ -23,18 +23,24 @@ final readonly class Addresses
 		private Context $context,
 	) {}
 
-	/** The site's address for a path that belongs to no locale, null without `app.url`. */
-	public function url(string $path = ''): ?string
+	/**
+	 * The site's address for a path below `app.url_prefix`, on the locale's
+	 * domain if one is given; null without `app.url`.
+	 */
+	public function url(string $path = '', ?Locale $locale = null): ?string
 	{
 		$url = $this->context->config->app->url;
 
-		return $url === null ? null : $this->base($url) . $path;
+		return $url === null ? null : $this->base($url, $locale) . $path;
 	}
 
 	/**
-	 * Every active path of a node as an absolute address, by locale id in the
-	 * order of the node's paths. A locale whose address another locale
-	 * already has is left out, as one address is one page.
+	 * A node's absolute address in each configured locale that has one, by
+	 * locale id in their order. A path belongs to one locale only, so a node
+	 * often has none in the others. A locale with domains of its own answers
+	 * its fallbacks' paths there in its own language, which makes the nearest
+	 * of them its address. Without domains such a path shows the fallback's
+	 * page, and the locale has no address.
 	 *
 	 * @return array<string, string>
 	 */
@@ -50,16 +56,18 @@ final readonly class Addresses
 		$locales = $this->context->locales();
 		$addresses = [];
 
-		foreach ($paths as $id => $path) {
-			if (!is_string($path) || $path === '') {
-				continue;
-			}
+		// By id, as iterating the locales would end a loop over them that asks for a page's metadata.
+		foreach ($locales->ids() as $current) {
+			$locale = $locales->get($current);
 
-			$id = (string) $id;
-			$address = $this->base($url, $locales->exists($id) ? $locales->get($id) : null) . $path;
+			foreach ([$locale->id, ...($locale->domains === [] ? [] : $locale->fallbacks())] as $id) {
+				$path = $paths[$id] ?? null;
 
-			if (!in_array($address, $addresses, true)) {
-				$addresses[$id] = $address;
+				if (is_string($path) && $path !== '') {
+					$addresses[$locale->id] = $this->base($url, $locale) . $path;
+
+					break;
+				}
 			}
 		}
 

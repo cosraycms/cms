@@ -46,6 +46,7 @@ final class SitemapTest extends End2EndTestCase
 		$writer->create(
 			$page(TestPage::class, 'english')->published()->path('en', '/english')->path('de', '/englisch'),
 		);
+		$writer->create($page(TestPage::class, 'one-path', ['en', 'de'])->published()->path('en', '/one-path'));
 		$writer->create($page(TestPage::class, 'same-path')->published()->path('en', '/same')->path('de', '/same'));
 		$writer->create($page(TestPage::class, 'offline')->path('en', '/offline'));
 		$writer->create($page(TestPage::class, 'hidden')->published()->hidden()->path('en', '/hidden'));
@@ -71,6 +72,7 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertContains('https://example.org/listed', $locations);
 		$this->assertContains('https://example.org/gelistet', $locations);
 		$this->assertSame(1, array_count_values($locations)['https://example.org/same']);
+		$this->assertSame(1, array_count_values($locations)['https://example.org/one-path']);
 
 		$this->assertContains('https://example.org/english', $locations);
 
@@ -95,6 +97,11 @@ final class SitemapTest extends End2EndTestCase
 		$this->assertContains('https://example.org/listed', $locations);
 		$this->assertContains('https://example.de/gelistet', $locations);
 		$this->assertNotContains('https://example.org/gelistet', $locations);
+
+		// The German domain answers the English path in German, unless there is no German text.
+		$this->assertContains('https://example.org/one-path', $locations);
+		$this->assertContains('https://example.de/one-path', $locations);
+		$this->assertNotContains('https://example.de/english', $locations);
 	}
 
 	public function testEachEntryNamesTheTranslatedAddressesAsAlternates(): void

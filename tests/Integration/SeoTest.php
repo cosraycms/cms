@@ -13,6 +13,7 @@ use Cosray\Node\Writer;
 use Cosray\Seo\Meta;
 use Cosray\Seo\Resolver;
 use Cosray\Tests\Fixtures\Node\SeoDataPage;
+use Cosray\Tests\Fixtures\Node\SeoHiddenPage;
 use Cosray\Tests\Fixtures\Node\SeoPage;
 use Cosray\Tests\IntegrationTestCase;
 
@@ -31,6 +32,9 @@ final class SeoTest extends IntegrationTestCase
 	private Cms $cms;
 	private Writer $writer;
 	private Locales $languages;
+
+	/** @var array<string, ?string> the site's locales and their domains */
+	private array $domains = ['de' => 'example.de', 'en' => 'example.com'];
 
 	protected function setUp(): void
 	{
@@ -137,6 +141,93 @@ final class SeoTest extends IntegrationTestCase
 		$this->assertSame(['de' => 'https://example.de/brauerei'], $this->resolver()->indexed($this->node('german')));
 	}
 
+	public function testATranslationWithoutAPathOfItsOwnHasItsAddressOnItsDomain(): void
+	{
+		$this->page('home', ['de' => 'Startseite', 'en' => 'Home'], ['de' => [self::LONG]], ['de' => '/']);
+		$this->page('both', ['de' => 'Brauerei', 'en' => 'Brewery'], ['de' => [self::LONG]], ['de' => '/brauerei']);
+
+		$this->assertSame('https://example.com/', $this->meta('home', 'en')->canonical);
+
+		$expected = [
+			'de' => 'https://example.de/brauerei',
+			'en' => 'https://example.com/brauerei',
+			'x-default' => 'https://example.de/brauerei',
+		];
+		$english = $this->meta('both', 'en');
+
+		$this->assertSame('https://example.com/brauerei', $english->canonical);
+		$this->assertSame($expected, $english->alternates);
+		$this->assertSame($expected, $this->meta('both')->alternates);
+	}
+
+	public function testWithoutDomainsATranslationNeedsAPathOfItsOwn(): void
+	{
+		$this->domains = ['de' => null, 'en' => null];
+		$this->boot();
+		$this->page('both', ['de' => 'Brauerei', 'en' => 'Brewery'], ['de' => [self::LONG]], ['de' => '/brauerei']);
+
+		$english = $this->meta('both', 'en');
+
+		$this->assertSame('https://example.de/brauerei', $english->canonical);
+		$this->assertSame([], $english->alternates);
+		$this->assertSame(['de' => 'https://example.de/brauerei'], $this->resolver()->indexed($this->node('both')));
+	}
+
+	public function testAnAddressLocalesShareIsListedOnce(): void
+	{
+		$this->domains = ['de' => 'example.de', 'en' => 'example.de'];
+		$this->boot();
+		$this->page('both', ['de' => 'Brauerei', 'en' => 'Brewery'], ['de' => [self::LONG]], ['de' => '/brauerei']);
+
+		$this->assertSame(['de' => 'https://example.de/brauerei'], $this->resolver()->indexed($this->node('both')));
+	}
+
+	public function testAPageThatIsNoAlternateNamesNone(): void
+	{
+		$this->domains['fr'] = 'example.fr';
+		$this->boot();
+		$this->page(
+			'three',
+			['de' => 'Brauerei', 'en' => 'Brewery'],
+			['de' => [self::LONG]],
+			['de' => '/brauerei', 'en' => '/brewery', 'fr' => '/brasserie'],
+		);
+
+		$french = $this->meta('three', 'fr');
+
+		$this->assertSame('https://example.de/brauerei', $french->canonical);
+		$this->assertSame([], $french->alternates);
+		$this->assertCount(3, $this->meta('three', 'en')->alternates);
+	}
+
+	public function testPathsOfARemovedLocaleAreNotIndexed(): void
+	{
+		$this->domains['fr'] = 'example.fr';
+		$this->boot();
+		$this->page(
+			'removed',
+			['de' => 'Brauerei', 'fr' => 'Brasserie'],
+			['de' => [self::LONG]],
+			['de' => '/brauerei', 'fr' => '/brasserie'],
+		);
+		unset($this->domains['fr']);
+		$this->boot();
+
+		$this->assertSame(['de' => 'https://example.de/brauerei'], $this->resolver()->indexed($this->node('removed')));
+	}
+
+	public function testALoopOverTheLocalesCanAskForMetadata(): void
+	{
+		$this->page('both', ['de' => 'Brauerei', 'en' => 'Brewery'], ['de' => [self::LONG]], ['de' => '/brauerei']);
+		$titles = [];
+
+		foreach ($this->languages as $locale) {
+			$titles[] = $this->meta('both', $locale->id)->title;
+		}
+
+		$this->assertSame(['Brauerei | Example', 'Brewery | Example'], $titles);
+	}
+
 	public function testNoindexAsksSearchEnginesToLeaveThePageOut(): void
 	{
 		$this->page(
@@ -180,6 +271,23 @@ final class SeoTest extends IntegrationTestCase
 		$this->assertStringContainsString('<script type="application/ld+json">', $head);
 		$this->assertStringNotContainsString('<script>alert(1)', $head);
 		$this->assertStringContainsString('<title>Computed: Rauchbier &lt;/script&gt;', $head);
+	}
+
+	public function testANodeThatSetsNoindexNamesNoAlternates(): void
+	{
+		$this->writer->create(
+			$this->writer
+				->prepare(SeoHiddenPage::class, ['title' => ['de' => 'Intern', 'en' => 'Internal']])
+				->uid('hidden')
+				->path('de', '/intern')
+				->path('en', '/internal')
+				->published(),
+		);
+
+		$meta = $this->meta('hidden');
+
+		$this->assertTrue($meta->noindex());
+		$this->assertSame([], $meta->alternates);
 	}
 
 	public function testAPageWithoutNodeIsTitledWithTheSiteNameAndNotIndexed(): void
@@ -236,11 +344,21 @@ final class SeoTest extends IntegrationTestCase
 	private function boot(array $settings = []): void
 	{
 		$this->languages = new Locales();
-		$this->languages->add('de', 'Deutsch', pgDict: 'german', domains: ['example.de']);
-		$this->languages->add('en', 'English', fallback: 'de', pgDict: 'english', domains: ['example.com']);
+
+		foreach ($this->domains as $id => $domain) {
+			$this->languages->add(
+				$id,
+				$id,
+				fallback: $id === 'de' ? null : 'de',
+				pgDict: 'simple',
+				domains: $domain === null ? null : [$domain],
+			);
+		}
+
 		$container = $this->container();
 		$container->tag(Bootstrap::NODE_TAG)->add('seo-page', SeoPage::class);
 		$container->tag(Bootstrap::NODE_TAG)->add('seo-data-page', SeoDataPage::class);
+		$container->tag(Bootstrap::NODE_TAG)->add('seo-hidden-page', SeoHiddenPage::class);
 		$config = $this->config([
 			'app.url' => 'https://example.de',
 			'app.title' => 'Example',
