@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Integration;
 
+use Celema\Core\Request;
+use Cosray\Block\Heading;
 use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Field\Option;
 use Cosray\Field\Services;
+use Cosray\Field\Text as TextField;
 use Cosray\Locales;
 use Cosray\Node\Writer;
 use Cosray\Seo\Meta;
@@ -98,6 +102,89 @@ final class SeoTest extends IntegrationTestCase
 		$this->page('home', ['de' => 'Startseite'], ['de' => [self::LONG]], ['de' => '/']);
 
 		$this->assertSame('Example', $this->meta('home')->title);
+	}
+
+	public function testTheHomePageOfALocalePrefixIsTitledWithTheSiteName(): void
+	{
+		$this->domains = ['de' => null, 'en' => null];
+		$this->boot();
+		$titles = ['de' => 'Startseite', 'en' => 'Home'];
+		$this->page('home', $titles, ['de' => [self::LONG]], ['de' => '/de', 'en' => '/en']);
+		$this->page('nested', $titles, ['de' => [self::LONG]], ['de' => '/de/start', 'en' => '/en/home']);
+
+		$this->assertSame('Example', $this->meta('home', 'en')->title);
+		$this->assertSame('Home | Example', $this->meta('nested', 'en')->title);
+	}
+
+	public function testTheDescriptionSkipsHeadingBlocks(): void
+	{
+		$heading = 'Willkommen in der Familienbrauerei mitten im schönen Frankenland';
+		$this->page(
+			'blocks',
+			['de' => 'Brauerei'],
+			['de' => [self::LONG]],
+			['de' => '/brauerei'],
+			[
+				'blocks' => [[
+					'uid' => 'heading',
+					'type' => Heading::class,
+					'layout' => ['colspan' => 12, 'rowspan' => 1],
+					'fields' => [
+						'text' => ['type' => TextField::class, 'value' => ['zxx' => $heading]],
+						'level' => ['type' => Option::class, 'value' => ['zxx' => '2']],
+					],
+				]],
+			],
+		);
+
+		$this->assertStringStartsWith('Seit 1874', (string) $this->meta('blocks')->description);
+	}
+
+	public function testACutDescriptionKeepsItsLastLetterWhole(): void
+	{
+		// The last byte of the Cyrillic letter is also one of the dash's.
+		$word = str_repeat('б', 9) . 'р';
+		$this->page('cut', ['de' => 'Text'], ['de' => [implode(' – ', array_fill(0, 20, $word))]], ['de' => '/text']);
+
+		$description = (string) $this->meta('cut')->description;
+
+		$this->assertTrue(mb_check_encoding($description, 'UTF-8'));
+		$this->assertStringEndsWith("{$word}…", $description);
+	}
+
+	public function testAngleBracketsInTextsStay(): void
+	{
+		$text = 'Das Element <dialog> öffnet ein Fenster, und &lt; steht in HTML für das Zeichen <, auch im <b>Text</b>.';
+		$this->page(
+			'plain',
+			['de' => 'HTML', 'en' => 'HTML'],
+			['de' => [$text]],
+			['de' => '/html'],
+			['seoTitle' => ['en' => 'Use <dialog> & <b>'], 'seoDescription' => ['en' => 'Write &lt; for <']],
+		);
+
+		$this->assertSame($text, $this->meta('plain')->description);
+		$this->assertSame('Use <dialog> & <b>', $this->meta('plain', 'en')->title);
+		$this->assertSame('Write &lt; for <', $this->meta('plain', 'en')->description);
+	}
+
+	public function testFormattingInTextFieldsIsLeftOut(): void
+	{
+		$this->page(
+			'markup',
+			['de' => 'Land&shy;bier:<br><b>Mix</b>'],
+			[],
+			['de' => '/mix'],
+			['lead' => [
+				'de' => 'Wir haben viel vor.<br>Hier steht, <b class="x">was und wann</b>, für 2 <Personen> &amp; mehr.',
+			]],
+		);
+
+		$this->assertSame("Land\u{AD}bier: Mix | Example", $this->meta('markup')->title);
+		$this->assertSame(
+			'Wir haben viel vor. Hier steht, was und wann, für 2 <Personen> & mehr.',
+			$this->meta('markup')->description,
+		);
 	}
 
 	public function testTranslatedLocalesAreAlternatesWithTheDefaultLocaleAsXDefault(): void
@@ -305,6 +392,74 @@ final class SeoTest extends IntegrationTestCase
 		$this->page('image', ['de' => 'Bild'], ['de' => [self::LONG]], ['de' => '/bild']);
 
 		$this->assertSame('https://example.de/images/preview.jpg', $this->meta('image')->image);
+	}
+
+	public function testAPreviewWhoseAssetIsGoneFallsBack(): void
+	{
+		$this->boot(['seo.image' => '/images/preview.jpg']);
+		$this->page(
+			'gone',
+			['de' => 'Bild'],
+			['de' => [self::LONG]],
+			['de' => '/bild'],
+			['seoImage' => [['uid' => 'nosuchasset']]],
+		);
+
+		$this->assertSame('https://example.de/images/preview.jpg', $this->meta('gone')->image);
+	}
+
+	public function testPreviewsStandBelowTheUrlPrefixOnThePagesDomain(): void
+	{
+		$this->boot(['seo.image' => '/images/preview.jpg', 'app.url_prefix' => '/site']);
+		$this->db()->assets->create([
+			'uid' => 'preview',
+			'disk' => 'local',
+			'key' => 'pr/preview/preview.jpg',
+			'filename' => 'preview.jpg',
+			'mime' => 'image/jpeg',
+			'bytes' => 1,
+			'width' => 1200,
+			'height' => 630,
+			'hash' => null,
+			'meta' => '{}',
+			'creator' => 1,
+		])->run();
+		$titles = ['de' => 'Bild', 'en' => 'Picture'];
+		$this->page('configured', $titles, ['de' => [self::LONG]], ['de' => '/bild']);
+		$this->page(
+			'own',
+			$titles,
+			['de' => [self::LONG]],
+			['de' => '/eigenes'],
+			['seoImage' => [['uid' => 'preview']]],
+		);
+
+		$this->assertSame('https://example.de/site/images/preview.jpg', $this->meta('configured')->image);
+		$this->assertSame('https://example.com/site/images/preview.jpg', $this->meta('configured', 'en')->image);
+		$this->assertStringStartsWith('https://example.de/site/cache/', (string) $this->meta('own')->image);
+	}
+
+	public function testPreviewsDoNotTakeTheRequestsHost(): void
+	{
+		$this->boot(['seo.image' => '/images/preview.jpg']);
+		$this->page('image', ['de' => 'Bild'], ['de' => [self::LONG]], ['de' => '/bild']);
+		$_SERVER['HTTP_HOST'] = 'alias.example';
+		$request = $this
+			->psrRequest()
+			->withAttribute('locales', $this->languages)
+			->withAttribute('locale', $this->languages->get('de'));
+		$context = new Context(
+			$this->db(),
+			new Request($request),
+			$this->context->config,
+			$this->context->container,
+			$this->factory(),
+		);
+		$services = Services::withDefaults();
+		$cms = new Cms($context, $services);
+
+		$this->assertStringContainsString('alias.example', $context->origin());
+		$this->assertSame('https://example.de/images/preview.jpg', $cms->seo($cms->node->working('image'))->image);
 	}
 
 	public function testANodeOffersItsOwnPreviewBeforeTheConfiguredImage(): void

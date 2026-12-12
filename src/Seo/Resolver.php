@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Seo;
 
 use Cosray\Addresses;
+use Cosray\Block\Heading;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Contract\Seo;
@@ -42,6 +43,11 @@ final class Resolver
 	private const int SUMMARY_MIN = 50;
 
 	private const int SUMMARY_MAX = 160;
+
+	/** Tags that sites put into text fields they print unescaped; other angle brackets are text. */
+	private const string BREAKS = '~<(?:br|/?(?:div|h[1-6]|li|ol|p|ul))(?:\s+[a-z-]+=[^<>]*)?\s*/?>~i';
+
+	private const string INLINE = '~</?(?:a|b|em|i|small|span|strong|sub|sup|u|wbr)(?:\s+[a-z-]+=[^<>]*)?\s*/?>~i';
 
 	private readonly Texts $texts;
 	private readonly Titles $titles;
@@ -82,18 +88,18 @@ final class Resolver
 		$addresses = $this->addresses->of($node);
 		$indexed = $this->translated($addresses, $texts);
 		$address = $addresses[$locale->id] ?? null;
-		$title = $this->titles->resolve($node);
+		$title = self::unformatted($this->titles->resolve($node));
 
 		$meta = new Meta(
 			locale: $locale->id,
-			title: $this->own($node, 'seoTitle', $locale) ?? $this->title($node, $title, $site, $locale),
+			title: $this->own($node, 'seoTitle', $locale) ?? $this->title($node, $title, $site),
 			site: $site,
 			description: $this->own($node, 'seoDescription', $locale) ?? $this->summary($node, $texts, $title, $locale),
 			canonical: $this->canonical($indexed, $locale) ?? $address,
 			// Alternates have to name the page they stand on.
 			alternates: in_array($address, $indexed, true) ? $this->alternates($indexed) : [],
 			robots: $this->noindex($node) ? ['noindex'] : [],
-			image: $this->image($node),
+			image: $this->image($node, $locale),
 		);
 		$meta = $node instanceof Seo ? $node->seo($meta) : $meta;
 
@@ -102,7 +108,7 @@ final class Resolver
 		}
 
 		// The configured image comes last, so a node can offer a picture of its own first.
-		return $meta->image === null ? $meta->withImage($this->fallbackImage()) : $meta;
+		return $meta->image === null ? $meta->withImage($this->fallbackImage($locale)) : $meta;
 	}
 
 	/**
@@ -184,10 +190,10 @@ final class Resolver
 		return null;
 	}
 
-	private function title(object $node, string $title, string $site, Locale $locale): string
+	private function title(object $node, string $title, string $site): string
 	{
 		// A home page's title, such as "Home", says nothing; the site's name does.
-		if ($title === '' || $this->path($node, $locale) === '/') {
+		if ($title === '' || $this->home($node)) {
 			return $site;
 		}
 
@@ -216,11 +222,12 @@ final class Resolver
 
 			$unit = Pointer::get($content, $text->pointer)['value'];
 
-			if (is_array($unit) && ($unit['type'] ?? null) === 'heading') {
+			if (is_array($unit) && ($unit['type'] ?? null) === 'heading' || self::inHeading($content, $text->pointer)) {
 				continue;
 			}
 
-			$value = self::plain($text->value);
+			// Rich text reads as plain text already; a text field may hold markup.
+			$value = is_array($unit) ? self::normalized($text->value) : self::unformatted($text->value);
 
 			if (mb_strlen($value) < self::SUMMARY_MIN || $value === $title) {
 				continue;
@@ -242,7 +249,7 @@ final class Resolver
 		}
 
 		$own = $value[$locale->id] ?? $value[Field::NEUTRAL_LOCALE] ?? null;
-		$own = is_string($own) ? self::plain($own) : '';
+		$own = is_string($own) ? self::normalized($own) : '';
 
 		return $own === '' ? null : $own;
 	}
@@ -255,50 +262,94 @@ final class Resolver
 	}
 
 	/** The editor's preview image. */
-	private function image(object $node): ?string
+	private function image(object $node, Locale $locale): ?string
 	{
-		// Link previews need absolute URLs, which a command without `app.url` cannot build.
-		if ($this->context->origin() === '' || Definitions::for($node::class)->field('seoImage') === null) {
+		if (Definitions::for($node::class)->field('seoImage') === null) {
 			return null;
 		}
 
 		$image = Factory::fieldFor($node, 'seoImage')->value();
 		$image = $image instanceof Images && $image->isset() ? $image->first() : $image;
+		$path = $image instanceof Image && $image->isset() ? $image->size('social')->publicPath() : '';
 
-		return $image instanceof Image && $image->isset() ? $image->size('social')->url() : null;
+		// An image whose asset is gone has no path.
+		return $path === '' ? null : $this->absolute(substr($path, strlen($this->prefix())), $locale);
 	}
 
 	/** `seo.image`, absolute. */
-	private function fallbackImage(): ?string
+	private function fallbackImage(Locale $locale): ?string
 	{
-		$origin = $this->context->origin();
 		$fallback = $this->context->config->seo->image;
 
 		if ($fallback === null || preg_match('~^https?://~i', $fallback) === 1) {
 			return $fallback;
 		}
 
-		return $origin === '' ? null : $origin . '/' . ltrim($fallback, '/');
+		return $this->absolute('/' . ltrim($fallback, '/'), $locale);
 	}
 
-	/** The node's path in the locale or the nearest fallback that has one. */
-	private function path(object $node, Locale $locale): ?string
+	/**
+	 * The absolute URL link previews need for a path below `app.url_prefix`:
+	 * the page's own host, whatever host a request named. Without `app.url`
+	 * the request's host has to do, and a command has none.
+	 */
+	private function absolute(string $path, Locale $locale): ?string
+	{
+		$origin = $this->context->origin();
+
+		return $this->addresses->url($path, $locale) ?? ($origin === '' ? null : $origin . $this->prefix() . $path);
+	}
+
+	private function prefix(): string
+	{
+		return rtrim($this->context->config->app->urlPrefix, '/');
+	}
+
+	/**
+	 * The node is the site's home page: the one at `/`, or at the URL prefix
+	 * alone of a locale that is told apart by it, such as `/en`.
+	 */
+	private function home(object $node): bool
 	{
 		$paths = self::map(Factory::meta($node, 'paths'));
 
-		foreach ([$locale->id, ...$locale->fallbacks()] as $id) {
-			if (is_string($paths[$id] ?? null)) {
-				return $paths[$id];
-			}
+		if (in_array('/', $paths, true)) {
+			return true;
 		}
 
-		return null;
+		$locales = $this->context->locales();
+
+		return array_any($locales->ids(), static function (string $id) use ($locales, $paths): bool {
+			$locale = $locales->get($id);
+
+			return $locale->domains === [] && ($paths[$id] ?? null) === "/{$locale->urlPrefix}";
+		});
 	}
 
-	private static function plain(string $text): string
+	/**
+	 * The pointer leads into a heading block, whose text is stored as that of any text field.
+	 *
+	 * @param array<mixed> $content
+	 */
+	private static function inHeading(array $content, string $pointer): bool
 	{
-		$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$fields = strrpos($pointer, '/fields/');
+		$row = $fields === false ? null : Pointer::get($content, substr($pointer, 0, $fields))['value'];
+		$type = is_array($row) ? $row['type'] ?? null : null;
 
+		return is_string($type) && is_a($type, Heading::class, true);
+	}
+
+	/** The text of a field that may hold formatting markup for a template to print unescaped. */
+	private static function unformatted(string $text): string
+	{
+		$text = (string) preg_replace([self::BREAKS, self::INLINE], [' ', ''], $text);
+
+		return self::normalized(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+
+	private static function normalized(string $text): string
+	{
 		return trim((string) preg_replace('/\s+/u', ' ', $text));
 	}
 
@@ -315,7 +366,7 @@ final class Resolver
 			$cut = mb_substr($cut, 0, $space);
 		}
 
-		return rtrim($cut, " \t,;:-–—") . '…';
+		return mb_rtrim($cut, ' ,;:-–—') . '…';
 	}
 
 	/** @return array<mixed> */

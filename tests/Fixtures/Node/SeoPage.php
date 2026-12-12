@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Fixtures\Node;
 
+use Cosray\Field\Blocks;
 use Cosray\Field\RichText;
 use Cosray\Field\Text;
 use Cosray\Schema\Fieldset;
@@ -16,6 +17,11 @@ class SeoPage
 {
 	#[Translate]
 	protected Text $title;
+
+	#[Translate]
+	protected Text $lead;
+
+	protected Blocks $blocks;
 
 	#[Translate]
 	protected RichText $body;
