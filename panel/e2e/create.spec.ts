@@ -63,3 +63,14 @@ test('cancelling the dialog creates nothing', async ({ page }) => {
 	await page.reload();
 	await expect(page.locator('tr[data-uid]')).toHaveCount(rows);
 });
+
+test('an entry created on the create page itself opens its editor', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/panel/node/create/article');
+	await page.getByLabel('Title').fill('Made on the page');
+	await page.getByLabel('Date').fill('2026-11-12');
+	await head(page).getByRole('button', { name: 'Save', exact: true }).click();
+
+	await expect(page.locator('h1')).toHaveText('Made on the page');
+	await expect(page).toHaveURL(/\/panel\/node\/(?!create\/)/);
+});

@@ -92,6 +92,28 @@ test('an editor whose session ended tells its host and keeps what was typed', as
 	await expect(teaser).toHaveValue('Typed before the end');
 });
 
+test('an entry created in a frame opens its editor, which saves on', async ({ page }) => {
+	const url = await handoff(page, { create: 'article', fields: ['title', 'date', 'teaser'] });
+	await host(page, url);
+	const frame = page.frameLocator('iframe');
+	const messages = page.locator('#messages');
+	const save = frame.getByRole('button', { name: /^(Save|Publish)$/ });
+
+	await frame.getByLabel('Title').fill('Created in a frame');
+	await frame.getByLabel('Date').fill('2026-11-12');
+	await save.click();
+	await expect(frame.getByRole('heading', { level: 1 })).toHaveText('Created in a frame');
+	await expect(messages).toContainText('"created":true');
+	// The host has to learn that nothing is unsaved any more.
+	const states = messages.locator('li', { hasText: /cms-(dirty|pristine)/ });
+	await expect(states.last()).toContainText('cms-pristine');
+
+	const before = await messages.locator('li', { hasText: 'cms-ok' }).count();
+	await frame.getByLabel('Teaser').fill('Written after creating');
+	await save.click();
+	await expect(messages.locator('li', { hasText: 'cms-ok' })).toHaveCount(before + 1);
+});
+
 test('what an embed refuses shows its own page, which lets the host close it', async ({ page }) => {
 	const url = await handoff(page, { edit: 'browserarticle' });
 	const base = url.slice(0, url.indexOf('/node/'));

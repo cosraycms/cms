@@ -1167,12 +1167,16 @@ final class Editor extends Panel
 			], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 		}
 
-		// The redirect swaps the fresh edit form in; htmx follows it. An
-		// embedded editor tells its frame that the node now exists.
-		return Response::create($factory)->redirect(
-			$this->origin()['embed'] === null ? $edit : $edit . (str_contains($edit, '?') ? '&' : '?') . 'created=1',
-			303,
-		);
+		// An embedded editor tells its frame that the node now exists.
+		if ($this->origin()['embed'] !== null) {
+			$edit .= (str_contains($edit, '?') ? '&' : '?') . 'created=1';
+		}
+
+		$response = Response::create($factory);
+
+		return $this->request->hasHeader('HX-Request')
+			? self::reloadTo($response, $edit)
+			: $response->redirect($edit, 303);
 	}
 
 	/** @return Response|array<string, mixed> */

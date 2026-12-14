@@ -585,6 +585,30 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertRefused($base, $this->makeRequest('GET', $url, ['authToken' => '']));
 	}
 
+	public function testEmbeddedCreationHasHtmxOpenTheNewNodesEditor(): void
+	{
+		$this->authenticateAs('editor');
+		$url = $this->handoff(['create' => 'test-document', 'fields' => ['title']])['body']['url'];
+		$form = $this->makeRequest('GET', $url, ['authToken' => '']);
+
+		$created = $this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['HX-Request' => 'true', 'X-CSRF-Token' => $this->csrfTokenOf($form)],
+			'body' => [
+				'uid' => 'embedded-htmx',
+				'content' => ['title' => ['value' => ['zxx' => 'Created by htmx']]],
+				'_complete' => '1',
+			],
+		]);
+
+		// The form swaps nothing, so a followed redirect would not show.
+		$this->assertResponseOk($created);
+		$location = json_decode($created->getHeaderLine('HX-Location'), true);
+		$this->assertSame($this->base($url) . '/node/embedded-htmx?created=1', $location['path'] ?? null);
+		$this->assertSame('#main', $location['target'] ?? null);
+	}
+
 	public function testEmbeddedCreationStoresTheGivenValuesOfFieldsTheFormDoesNotSet(): void
 	{
 		$this->authenticateAs('editor');
