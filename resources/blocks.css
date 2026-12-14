@@ -47,7 +47,12 @@
 	.cosray-blocks {
 		display: grid;
 		grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
-		gap: var(--blocks-gap, 2rem);
+		row-gap: var(--blocks-gap, 2rem);
+		/*
+		 * Stacked blocks span all columns and the gaps between them, so the
+		 * gaps must not add up to more than the container is wide.
+		 */
+		column-gap: min(var(--blocks-gap, 2rem), 100% / var(--columns, 1));
 		container-type: inline-size;
 	}
 
