@@ -217,6 +217,12 @@
 		&.has-fallback > .cms-richtext-content {
 			position: absolute;
 			inset: 0;
+
+			/* The fallback lets clicks through, so the empty document has to
+			   lie under all of it to take the focus. */
+			& > .ProseMirror {
+				min-height: 100%;
+			}
 		}
 	}
 
