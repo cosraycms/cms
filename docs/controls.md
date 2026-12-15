@@ -29,6 +29,10 @@ Named built-ins resolve to the `cosray-code`, `cosray-richtext`, `cosray-image`,
 
 `DateTime` writes normalize offsets to UTC whole seconds. The panel converts between that instant and `datetime-local` input using `meta.timezone`, defaulting to UTC. `Date` and `Time` do not carry offsets. The YouTube control accepts a URL or video ID through **Add video** or Enter, then shows a player from `youtube-nocookie.com` without autoplay. **Replace video** immediately clears the current selection and returns to the empty input. Adding another video uses the same **Add video** or Enter action as a fresh field. Only the selected ID is submitted, never a pasted URL or an unconfirmed draft. Loading the player contacts YouTube; the privacy-enhanced origin does not eliminate third-party requests.
 
+### Numeric fields
+
+`Number` stores a number and returns an integer or float. `Decimal` stores a numeric string so the digits and trailing zeros submitted by the editor survive a save. Its template value and resolved API value are floats; use the source view for the exact text. Both fields accept fractions. Clearing an optional field sets it to null; a nonempty invalid number fails validation.
+
 ### Groups, repeaters, and fieldsets
 
 `Control::group()` and `Control::repeater()` currently support neutral primitive sub-controls. Group parts can carry width percentages. Embedded fieldsets are separate schema layout metadata: field names stay flat and controls need no embedded-object behavior. Entries and block rows reuse those field declarations. See [embedded fields](content.md#embedded-fields).

@@ -21,6 +21,7 @@ final class Validators
 	{
 		return RuleRegistry::withDefaults()->withMany([
 			'color' => self::color(),
+			'decimal' => self::decimal(),
 			'minitems' => self::minItems(),
 			'maxitems' => self::maxItems(),
 			'rfc3339' => self::rfc3339(),
@@ -130,6 +131,22 @@ final class Validators
 				}
 
 				return Validation::from(count($value->value) <= (int) ($args[0] ?? 0));
+			}
+		};
+	}
+
+	private static function decimal(): Rule
+	{
+		return new class implements Rule {
+			#[Override]
+			public string $message {
+				get => __('validation:type-number');
+			}
+
+			#[Override]
+			public function validate(Value $value, string ...$args): ValidationContract
+			{
+				return Validation::from(is_numeric($value->value) && is_finite((float) $value->value));
 			}
 		};
 	}

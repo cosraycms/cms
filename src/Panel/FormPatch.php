@@ -123,7 +123,13 @@ final class FormPatch
 			$timezone = $this->timezone($entry);
 
 			foreach ($value as $locale => $raw) {
-				$stored[$locale] = $this->cast($control, $raw, $stored[$locale] ?? null, $timezone);
+				// A numeric field's shape decides between an integer, a float and decimal
+				// text. Only number sub-controls within groups and meta lack that shape.
+				if (($control['name'] ?? null) === 'number') {
+					$stored[$locale] = $raw === '' ? null : $raw;
+				} else {
+					$stored[$locale] = $this->cast($control, $raw, $stored[$locale] ?? null, $timezone);
+				}
 			}
 
 			$entry['value'] = $stored;

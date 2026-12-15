@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
+use Cosray\Field\Decimal;
+use Cosray\Field\Number;
+use Cosray\Field\Owner;
+use Cosray\Field\Services;
 use Cosray\Panel\FormPatch;
 use Cosray\Tests\TestCase;
+use Cosray\Value\ValueContext;
 
 /**
  * @internal
@@ -89,7 +94,7 @@ final class PanelFormPatchTest extends TestCase
 		$this->assertArrayNotHasKey('crafted', $content);
 	}
 
-	public function testCastsCheckboxAndNumberLeaves(): void
+	public function testPatchesCheckboxAndNumberLeaves(): void
 	{
 		$patch = new FormPatch([
 			['name' => 'flag', 'type' => 'Checkbox', 'control' => ['name' => 'checkbox', 'props' => []]],
@@ -108,7 +113,7 @@ final class PanelFormPatchTest extends TestCase
 		);
 
 		$this->assertFalse($content['flag']['value']['zxx']);
-		$this->assertSame(2.5, $content['count']['value']['zxx']);
+		$this->assertSame('2.5', $content['count']['value']['zxx']);
 
 		$content = $patch->content($content, [
 			'flag' => ['value' => ['zxx' => '1']],
@@ -117,6 +122,34 @@ final class PanelFormPatchTest extends TestCase
 
 		$this->assertTrue($content['flag']['value']['zxx']);
 		$this->assertNull($content['count']['value']['zxx']);
+	}
+
+	public function testNumberFieldsKeepTheirDigitsUntilValidation(): void
+	{
+		$owner = $this->createStub(Owner::class);
+		$number = new Number('count', $owner, new ValueContext('count', []));
+		$decimal = new Decimal('price', $owner, new ValueContext('price', []));
+		$services = Services::withDefaults();
+		$number->init($services);
+		$decimal->init($services);
+		$patch = new FormPatch([$number->properties(), $decimal->properties()]);
+
+		$content = $patch->content([], [
+			'count' => ['value' => ['zxx' => '9007199254740993']],
+			'price' => ['value' => ['zxx' => '1234567890123.4500']],
+		]);
+		$this->assertSame(9_007_199_254_740_993, $number->shape()->parse($content['count'])['value']['zxx']);
+		$this->assertSame('1234567890123.4500', $decimal->shape()->parse($content['price'])['value']['zxx']);
+
+		foreach ([$number, $decimal] as $field) {
+			foreach (['invalid', '1e999'] as $input) {
+				$invalid = $patch->content($content, [$field->name => ['value' => ['zxx' => $input]]]);
+				$this->assertFalse($field->shape()->validate($invalid[$field->name])->valid());
+			}
+
+			$cleared = $patch->content($content, [$field->name => ['value' => ['zxx' => '']]]);
+			$this->assertNull($field->shape()->parse($cleared[$field->name])['value']['zxx']);
+		}
 	}
 
 	public function testDateTimeInputIsStoredAsUtcWithoutLosingSeconds(): void

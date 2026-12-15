@@ -35,7 +35,7 @@ class Decimal extends Field
 		$shape = Shapes::create();
 		$this->addType($shape);
 
-		$value = $shape->add('value', $this->zxxShape('string', $this->validators));
+		$value = $shape->add('value', $this->zxxShape('string', ['decimal', ...$this->validators]));
 
 		if (!$this->isRequired()) {
 			$value->optional()->nullable();
