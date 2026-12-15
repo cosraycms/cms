@@ -7,6 +7,7 @@ namespace Cosray\Tests\Integration;
 use Celema\Console\Buffer;
 use Celema\Console\Io;
 use Cosray\Commands\StripLocation;
+use Cosray\Exception\RuntimeException;
 use Cosray\Tests\IntegrationTestCase;
 use Override;
 
@@ -78,6 +79,24 @@ final class StripLocationCommandTest extends IntegrationTestCase
 
 		[, $again] = $this->command();
 		$this->assertStringNotContainsString(self::UID, $again);
+	}
+
+	public function testAnUnreadableOriginalIsNotReportedAsClean(): void
+	{
+		chmod($this->file(), 0o000);
+
+		if (is_readable($this->file())) {
+			$this->markTestSkipped('This user can read files regardless of permissions.');
+		}
+
+		$this->throws(RuntimeException::class, 'Could not read the entire file');
+		set_error_handler(static fn(): bool => true, E_WARNING);
+
+		try {
+			$this->command();
+		} finally {
+			restore_error_handler();
+		}
 	}
 
 	public function testAMissingFileIsLeftOut(): void

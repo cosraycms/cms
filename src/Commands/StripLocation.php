@@ -45,8 +45,13 @@ final class StripLocation
 				continue;
 			}
 
+			$contents = file_get_contents($path);
+
+			if ($contents === false || strlen($contents) !== filesize($path)) {
+				throw new RuntimeException("Could not read the entire file: {$path}");
+			}
+
 			$checked++;
-			$contents = (string) file_get_contents($path);
 			$clean = Location::removed($contents, (string) $row['mime']);
 
 			if ($clean === $contents) {
@@ -78,8 +83,21 @@ final class StripLocation
 	private function replace(string $path, string $contents): void
 	{
 		$tmp = "{$path}.tmp-" . bin2hex(random_bytes(6));
-		file_put_contents($tmp, $contents);
-		chmod($tmp, fileperms($path) & 0o777);
-		rename($tmp, $path);
+		$permissions = fileperms($path);
+
+		try {
+			if (
+				$permissions === false
+				|| file_put_contents($tmp, $contents) !== strlen($contents)
+				|| !chmod($tmp, $permissions & 0o777)
+				|| !rename($tmp, $path)
+			) {
+				throw new RuntimeException("Could not replace the file: {$path}");
+			}
+		} finally {
+			if (is_file($tmp)) {
+				unlink($tmp);
+			}
+		}
 	}
 }

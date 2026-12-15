@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cosray\Assets;
 
+use Cosray\Exception\RuntimeException;
+
 /**
  * Removes where a photo was taken from the metadata of an image file: the GPS
  * block of EXIF and the GPS properties of XMP. Originals are public, and a phone
@@ -145,12 +147,11 @@ final class Location
 		}
 
 		foreach ([self::XMP_ELEMENT, self::XMP_ATTRIBUTE] as $pattern) {
-			$text =
-				preg_replace_callback(
-					$pattern,
-					static fn(array $match): string => str_repeat(' ', strlen($match[0])),
-					$text,
-				) ?? $text;
+			$text = preg_replace_callback(
+				$pattern,
+				static fn(array $match): string => str_repeat(' ', strlen($match[0])),
+				$text,
+			) ?? throw new RuntimeException('Could not remove XMP location data: ' . preg_last_error_msg());
 		}
 
 		return $text;

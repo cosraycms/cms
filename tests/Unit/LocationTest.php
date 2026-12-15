@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\Unit;
 
 use Cosray\Assets\Location;
+use Cosray\Exception\RuntimeException;
 use Cosray\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -182,6 +183,21 @@ final class LocationTest extends TestCase
 		$this->assertStringNotContainsString('240/1', $clean);
 		$this->assertStringContainsString('dc:title="Kept"', $clean);
 		$this->assertStringContainsString('<dc:rights>Kept too</dc:rights>', $clean);
+	}
+
+	public function testAnXmpProcessingFailureDoesNotReturnTheOriginalCoordinates(): void
+	{
+		// @mago-expect lint:no-ini-set
+		$limit = ini_set('pcre.backtrack_limit', '1');
+		$this->assertNotFalse($limit);
+
+		try {
+			$this->throws(RuntimeException::class, 'Could not remove XMP location data');
+			Location::removed('<rdf:Description exif:GPSLatitude="49,53.1N"/>', 'image/jpeg');
+		} finally {
+			// @mago-expect lint:no-ini-set
+			ini_set('pcre.backtrack_limit', $limit);
+		}
 	}
 
 	public function testWebpLosesItsExifChunk(): void
