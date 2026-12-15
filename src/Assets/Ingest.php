@@ -99,19 +99,13 @@ final class Ingest
 		array $meta = [],
 	): IngestResult {
 		$filename = self::safeFilename((string) $file->getClientFilename());
-		$path = self::localPath($file);
+		$stream = $this->streamed($file, $filename, $mediatype);
 
-		if ($path === null || $this->holdsMetadata((string) new finfo(FILEINFO_MIME_TYPE)->file($path), $filename)) {
+		if ($stream === null) {
 			return $this->ingest((string) $file->getStream(), $filename, $mediatype, $actor, $meta);
 		}
 
-		$mime = $this->validate(
-			(string) new finfo(FILEINFO_MIME_TYPE)->file($path),
-			(int) filesize($path),
-			$filename,
-			$mediatype,
-		);
-		$hash = (string) hash_file('sha256', $path);
+		['path' => $path, 'mime' => $mime, 'bytes' => $bytes, 'hash' => $hash] = $stream;
 		$existing = $this->db->assets->byHash(['hash' => $hash, 'disk' => $this->storage->disk])->first();
 
 		if ($existing) {
@@ -129,7 +123,7 @@ final class Ingest
 			'key' => $key,
 			'filename' => $filename,
 			'mime' => $mime,
-			'bytes' => (int) filesize($path),
+			'bytes' => $bytes,
 			'width' => null,
 			'height' => null,
 			'hash' => $hash,
@@ -154,7 +148,7 @@ final class Ingest
 		$path = self::localPath($file);
 		$finfo = new finfo(FILEINFO_MIME_TYPE);
 
-		return (string) ($path === null ? $finfo->buffer((string) $file->getStream()) : $finfo->file($path));
+		return self::detectedMime($path === null ? $finfo->buffer((string) $file->getStream()) : $finfo->file($path));
 	}
 
 	/**
@@ -170,20 +164,16 @@ final class Ingest
 	{
 		$kind = Asset::classify(isset($row['mime']) ? (string) $row['mime'] : null);
 		$filename = self::safeFilename((string) $file->getClientFilename());
-		$path = self::localPath($file);
-		$streamed =
-			$path !== null && !$this->holdsMetadata((string) new finfo(FILEINFO_MIME_TYPE)->file($path), $filename);
-		$contents = '';
+		$stream = $this->streamed($file, $filename, $kind);
 
-		if ($streamed) {
-			$mime = $this->validate(
-				(string) new finfo(FILEINFO_MIME_TYPE)->file($path),
-				(int) filesize($path),
-				$filename,
-				$kind,
-			);
+		if ($stream !== null) {
+			['mime' => $mime, 'bytes' => $bytes, 'hash' => $hash] = $stream;
+			[$width, $height] = [null, null];
 		} else {
 			[$contents, $mime] = $this->prepared((string) $file->getStream(), $filename, $kind);
+			$bytes = strlen($contents);
+			$hash = hash('sha256', $contents);
+			[$width, $height] = $this->imageDimensions($kind, $contents);
 		}
 
 		if (Asset::classify($mime) !== $kind) {
@@ -192,18 +182,16 @@ final class Ingest
 
 		$uid = (string) $row['uid'];
 		$oldKey = (string) $row['key'];
-		$hash = $streamed ? (string) hash_file('sha256', $path) : hash('sha256', $contents);
 		$key = Storage::key($uid, $filename);
 
 		// The same name would be the same address, which caches keep answering with the old file.
 		if ($key === $oldKey) {
-			$key = (string) preg_replace('/(\.[^.\/]*)?$/', '-' . substr($hash, 0, 8) . '$1', $key, 1);
+			$key = preg_replace('/(\.[^.\/]*)?$/', '-' . substr($hash, 0, 8) . '$1', $key, 1)
+				?? throw new RuntimeException('Could not generate replacement key: ' . preg_last_error_msg());
 		}
 
-		[$width, $height] = $streamed ? [null, null] : $this->imageDimensions($kind, $contents);
-
-		if ($streamed) {
-			$this->writeFile($key, $path);
+		if ($stream !== null) {
+			$this->writeFile($key, $stream['path']);
 		} else {
 			$this->storage->write($key, $contents);
 		}
@@ -213,7 +201,7 @@ final class Ingest
 			'key' => $key,
 			'filename' => $filename,
 			'mime' => $mime,
-			'bytes' => $streamed ? (int) filesize($path) : strlen($contents),
+			'bytes' => $bytes,
 			'width' => $width,
 			'height' => $height,
 			'hash' => $hash,
@@ -237,7 +225,7 @@ final class Ingest
 	private function prepared(string $contents, string $filename, string $mediatype): array
 	{
 		$mime = $this->validate(
-			(string) new finfo(FILEINFO_MIME_TYPE)->buffer($contents),
+			self::detectedMime(new finfo(FILEINFO_MIME_TYPE)->buffer($contents)),
 			strlen($contents),
 			$filename,
 			$mediatype,
@@ -259,10 +247,49 @@ final class Ingest
 		return [Location::removed($contents, $mime), $mime];
 	}
 
-	/** Whether what is stored of a file differs from what came in, which takes reading it. */
-	private function holdsMetadata(string $mime, string $filename): bool
+	private static function detectedMime(string|false $mime): string
 	{
-		return str_starts_with($mime, 'image/') || strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'svg';
+		if ($mime === false) {
+			throw new RuntimeException('Could not determine the uploaded file type');
+		}
+
+		return $mime;
+	}
+
+	/**
+	 * Check a local upload before deduplication or storage. Images need the
+	 * in-memory path because the stored bytes can differ from the upload.
+	 *
+	 * @return ?array{path: string, mime: string, bytes: int, hash: string}
+	 */
+	private function streamed(UploadedFileInterface $file, string $filename, string $mediatype): ?array
+	{
+		$path = self::localPath($file);
+
+		if ($path === null) {
+			return null;
+		}
+
+		$mime = self::detectedMime(new finfo(FILEINFO_MIME_TYPE)->file($path));
+
+		if (str_starts_with($mime, 'image/') || strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'svg') {
+			return null;
+		}
+
+		$bytes = filesize($path);
+
+		if ($bytes === false) {
+			throw new RuntimeException('Could not determine the uploaded file size');
+		}
+
+		$this->validate($mime, $bytes, $filename, $mediatype);
+		$hash = hash_file('sha256', $path);
+
+		if ($hash === false) {
+			throw new RuntimeException('Could not hash the uploaded file');
+		}
+
+		return ['path' => $path, 'mime' => $mime, 'bytes' => $bytes, 'hash' => $hash];
 	}
 
 	private static function localPath(UploadedFileInterface $file): ?string

@@ -11,6 +11,7 @@ use Cosray\Exception\IngestError;
 use Cosray\Exception\RuntimeException;
 use Cosray\Tests\IntegrationTestCase;
 use Cosray\Tests\Unit\AssetDimensionsTest;
+use Nyholm\Psr7\Factory\Psr17Factory;
 
 /**
  * @internal
@@ -172,6 +173,56 @@ final class AssetsIngestTest extends IntegrationTestCase
 		$this->assertSame($bytes, $result->row['bytes']);
 		$this->assertSame(hash_file('sha256', $path), $result->row['hash']);
 		$this->assertTrue($this->ingest()->ingestUpload($upload, 'video')->created === false);
+	}
+
+	public function testAnUnreadableUploadIsNotMistakenForAnUnsupportedType(): void
+	{
+		$path = "{$this->dir}/upload.pdf";
+		$bytes = file_put_contents($path, "%PDF-1.4\n%%EOF\n");
+		$factory = new Psr17Factory();
+		$upload = $factory->createUploadedFile(
+			$factory->createStreamFromFile($path),
+			$bytes,
+			UPLOAD_ERR_OK,
+			'file.pdf',
+		);
+		chmod($path, 0o000);
+
+		if (is_readable($path)) {
+			$this->markTestSkipped('This user can read files regardless of permissions.');
+		}
+
+		$this->throws(RuntimeException::class, 'Could not determine the uploaded file type');
+		set_error_handler(static fn(): bool => true, E_WARNING);
+
+		try {
+			$this->ingest()->ingestUpload($upload, 'file');
+		} finally {
+			restore_error_handler();
+		}
+	}
+
+	public function testAStreamedReplacementStoresTheNewFilesSizeAndHash(): void
+	{
+		$ingest = $this->ingest();
+		$asset = $ingest->ingest("%PDF-1.4\n%%EOF\n", 'file.pdf', 'file');
+		$path = "{$this->dir}/replacement.pdf";
+		$contents = "%PDF-1.4\n% new contents\n%%EOF\n";
+		file_put_contents($path, $contents);
+		$factory = new Psr17Factory();
+		$upload = $factory->createUploadedFile(
+			$factory->createStreamFromFile($path),
+			strlen($contents),
+			UPLOAD_ERR_OK,
+			'file.pdf',
+		);
+
+		$ingest->replace($asset->row, $upload);
+		$row = $this->db()->assets->byUid(['uid' => $asset->uid()])->one();
+
+		$this->assertSame(strlen($contents), $row['bytes']);
+		$this->assertSame(hash('sha256', $contents), $row['hash']);
+		$this->assertSame($contents, file_get_contents("{$this->dir}/assets/{$row['key']}"));
 	}
 
 	public function testAnImageUploadFromAFileStillLosesItsLocation(): void
