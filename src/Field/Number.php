@@ -14,7 +14,7 @@ class Number extends Field
 	#[Override]
 	public function control(): Control
 	{
-		return Control::number();
+		return Control::number(step: 'any');
 	}
 
 	#[Override]
@@ -35,7 +35,7 @@ class Number extends Field
 		$shape = Shapes::create();
 		$this->addType($shape);
 
-		$value = $shape->add('value', $this->zxxShape('float', $this->validators));
+		$value = $shape->add('value', $this->zxxShape('number', $this->validators));
 
 		if (!$this->isRequired()) {
 			$value->optional()->nullable();

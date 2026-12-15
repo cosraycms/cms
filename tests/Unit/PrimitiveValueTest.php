@@ -271,6 +271,22 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertSame('42', (string) $value);
 	}
 
+	public function testNumberPreservesFractionsAndWholeNumbersThroughValidation(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$field = new TestNumber('amount', $owner, new ValueContext('amount', []));
+
+		foreach ([-12.75, 0, 9_007_199_254_740_993] as $number) {
+			$result = $field->shape()->validate(['type' => $field::class, 'value' => ['zxx' => (string) $number]]);
+			$this->assertTrue($result->valid());
+			$value = new TestNumber('amount', $owner, new ValueContext('amount', $result->values()))->value();
+
+			$this->assertSame($number, $value->raw());
+			$this->assertSame($number, $value->json());
+			$this->assertSame((string) $number, (string) $value);
+		}
+	}
+
 	public function testNumberValueIsNullWhenInvalid(): void
 	{
 		$context = $this->createContext();

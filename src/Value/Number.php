@@ -4,25 +4,22 @@ declare(strict_types=1);
 
 namespace Cosray\Value;
 
+use Celema\Sire\Coercer\Number as NumberCoercer;
+use Celema\Sire\CoercionMode;
 use Cosray\Field\Field;
 use Cosray\Field\Owner;
 use Override;
 
 class Number extends Value
 {
-	public readonly ?int $value;
+	public readonly int|float|null $value;
 
 	public function __construct(Owner $owner, Field $field, ValueContext $context)
 	{
 		parent::__construct($owner, $field, $context);
 
-		$value = $this->value();
-
-		if (is_numeric($value)) {
-			$this->value = (int) $value;
-		} else {
-			$this->value = null;
-		}
+		$number = new NumberCoercer()->coerce($this->value(), CoercionMode::Coerce);
+		$this->value = $number->failure === null ? $number->value : null;
 	}
 
 	#[Override]
@@ -36,13 +33,13 @@ class Number extends Value
 	}
 
 	#[Override]
-	public function json(): ?int
+	public function json(): int|float|null
 	{
 		return $this->raw();
 	}
 
 	#[Override]
-	public function raw(): ?int
+	public function raw(): int|float|null
 	{
 		return $this->value;
 	}
@@ -50,6 +47,6 @@ class Number extends Value
 	#[Override]
 	public function isset(): bool
 	{
-		return isset($this->value) ? true : false;
+		return $this->value !== null;
 	}
 }
