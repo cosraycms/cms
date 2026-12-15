@@ -110,6 +110,34 @@ final class RoutingTest extends End2EndTestCase
 		}
 	}
 
+	public function testPublicFilesAreServedButScriptsAreNot(): void
+	{
+		$publicDir = $this->publicDir([
+			'style.css' => 'body {}',
+			'index.php' => '<?php // front controller',
+			'tool.php' => '<?php // a script',
+			'tool.PHTML' => '<?php // a script',
+			'sub/index.php' => '<?php // a script',
+		]);
+		$this->app = $this->createApp(['path.public' => $publicDir, 'app.url_prefix' => '/site']);
+
+		try {
+			$response = $this->makeRequest('GET', '/site/style.css');
+			$this->assertResponseOk($response);
+			$this->assertSame('body {}', (string) $response->getBody());
+
+			foreach (['/site/tool.php', '/site/tool.PHTML', '/site/sub/index.php'] as $path) {
+				$this->assertResponseStatus(404, $this->makeRequest('GET', $path));
+			}
+
+			$response = $this->makeRequest('GET', '/site/index.php?page=2');
+			$this->assertResponseStatus(301, $response);
+			$this->assertResponseHeaderEquals('Location', '/site/?page=2', $response);
+		} finally {
+			$this->removeDir($publicDir);
+		}
+	}
+
 	public function test404ForNonExistentNode(): void
 	{
 		$response = $this->makeRequest('GET', '/node/99999999');
@@ -198,5 +226,35 @@ final class RoutingTest extends End2EndTestCase
 		$response = $this->makeRequest('GET', '/unpublished-page');
 
 		$this->assertResponseStatus(404, $response);
+	}
+
+	/** @param array<string, string> $files contents by path below the directory */
+	private function publicDir(array $files): string
+	{
+		$dir = sys_get_temp_dir() . '/cosray-routing-' . bin2hex(random_bytes(4));
+
+		foreach ($files as $path => $contents) {
+			if (!is_dir(dirname("{$dir}/{$path}"))) {
+				mkdir(dirname("{$dir}/{$path}"), 0o755, true);
+			}
+
+			file_put_contents("{$dir}/{$path}", $contents);
+		}
+
+		return $dir;
+	}
+
+	private function removeDir(string $dir): void
+	{
+		$files = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST,
+		);
+
+		foreach ($files as $file) {
+			$file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+		}
+
+		rmdir($dir);
 	}
 }

@@ -53,15 +53,15 @@ class Node
 
 		if (!$node) {
 			try {
-				$path = Path::inside($config->path->public, $path, checkIsFile: true);
-
-				return Response::create($this->factory)->file($path);
+				$file = Path::inside($config->path->public, $path, checkIsFile: true);
 			} catch (RuntimeException $e) {
 				return (
 					$this->redirectToActivePath($context, $path)
 						?? throw new HttpNotFound($request, previous: $e)
 				);
 			}
+
+			return $this->publicFile($context, $file) ?? throw new HttpNotFound($request);
 		}
 
 		return $this->dispatch($node, $context, $cms);
@@ -128,6 +128,28 @@ class Node
 				->response()
 				->withHeader('Content-Type', 'application/json'),
 		)->body($content);
+	}
+
+	/**
+	 * A file below `public/` that the web server passed on, as when it
+	 * sends every request to the front controller. Scripts are never sent
+	 * as text: the front controller's own address leads to the home page,
+	 * any other script is not found.
+	 */
+	protected function publicFile(Context $context, string $file): ?Response
+	{
+		if (!preg_match('/\.(php\d*|phtml|phar)$/i', $file)) {
+			return Response::create($this->factory)->file($file);
+		}
+
+		if ($file !== realpath($context->config->path->public . '/index.php')) {
+			return null;
+		}
+
+		$location = $context->config->app->urlPrefix . '/';
+		$query = $context->httpRequest()->uri()->getQuery();
+
+		return Response::create($this->factory)->redirect($query === '' ? $location : $location . '?' . $query, 301);
 	}
 
 	/**

@@ -224,6 +224,7 @@ server {
 - Every request without a file of its name goes to `index.php`, which also serves the panel, media renditions and the API.
 - `/robots.txt` needs that fallback too, where the site has no such file and [disallows robots](#search-engines). A location that answers it without `try_files`, as common templates have one, ends in nginx's own 404.
 - Only the front controller runs. Any other PHP file answers 404, also one that found its way into the uploads below `public/assets`.
+- A file below `public/` that reaches the application without a page at its path is sent as it is, for servers that pass every request on. Scripts are not: `/index.php` redirects to the home page, and other PHP files answer 404.
 - `$realpath_root` resolves a symlinked document root per request, so a deployment that switches a `current` link runs each request entirely in one release.
 - The panel loads its modules one by one, so it needs HTTP/2 and compression for CSS and JavaScript; see [Panel assets and theming](#panel-assets-and-theming).
 - PHP's `upload_max_filesize` and `post_max_size` must allow uploads as large as `client_max_body_size`; see [Video](media.md#video).
