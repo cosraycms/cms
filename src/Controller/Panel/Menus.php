@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Controller\Panel;
 
 use Celema\Container\Container;
+use Celema\Core\Exception\HttpConflict;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Request;
@@ -234,21 +235,27 @@ final class Menus extends Panel
 			));
 		}
 
-		$item = $this->menus->add(
-			$menu,
-			$data,
-			$parent,
-			hidden: $values['hidden'],
-			actor: $this->actor(),
-		);
+		$item = $this->db->transaction(function () use ($menu, $parent, $anchor, $data, $values): string {
+			// The anchor may have changed groups since the form was opened.
+			// Lock its siblings through placement so the checked index stays valid.
+			if ($anchor !== null) {
+				$index = $this->siblingIndex($anchor['item'], $this->siblingIds($menu, $parent));
+			}
 
-		if ($anchor !== null) {
-			// `add()` appended it, so the anchor sits at the same index with and
-			// without the new item — `place()` removes it before splicing.
-			$siblings = $this->siblingIds($menu, $parent);
-			$index = (int) array_search($anchor['item'], $siblings, true);
-			$this->menus->place($item, $parent, $anchor['side'] === 'after' ? $index + 1 : $index);
-		}
+			$item = $this->menus->add(
+				$menu,
+				$data,
+				$parent,
+				hidden: $values['hidden'],
+				actor: $this->actor(),
+			);
+
+			if ($anchor !== null) {
+				$this->menus->place($item, $parent, $anchor['side'] === 'after' ? $index + 1 : $index);
+			}
+
+			return $item;
+		});
 
 		return $this->redirectToMenu($factory, $menu, [
 			'item' => $item,
@@ -295,10 +302,11 @@ final class Menus extends Panel
 	{
 		$row = $this->itemRowFor($menu, $item);
 		$from = $row['parent'] === null ? null : (string) $row['parent'];
-		$fromIndex = (int) array_search($item, $this->siblingIds($menu, $from), true);
+		$siblings = $this->siblingIds($menu, $from);
+		$fromIndex = $this->siblingIndex($item, $siblings);
 
 		try {
-			[$parent, $index] = $this->moveTarget($menu, $item, $row);
+			[$parent, $index] = $this->moveTarget($menu, $from, $siblings, $fromIndex);
 			$this->menus->place($item, $parent, $index);
 		} catch (RuntimeException) {
 			return $this->redirectToMenu($factory, $menu, [
@@ -322,10 +330,10 @@ final class Menus extends Panel
 	 * The sibling group and index a move asks for: the drag contract states
 	 * both outright, a direction derives them from where the item sits now.
 	 *
-	 * @param array<string, mixed> $row
+	 * @param list<string> $siblings
 	 * @return array{0: ?string, 1: int}
 	 */
-	private function moveTarget(string $menu, string $item, array $row): array
+	private function moveTarget(string $menu, ?string $parent, array $siblings, int $index): array
 	{
 		$body = $this->formData();
 
@@ -334,10 +342,6 @@ final class Menus extends Panel
 
 			return [$parent === '' ? null : $parent, max(0, (int) $body['index'])];
 		}
-
-		$parent = $row['parent'] === null ? null : (string) $row['parent'];
-		$siblings = $this->siblingIds($menu, $parent);
-		$index = (int) array_search($item, $siblings, true);
 
 		return match ($body['direction'] ?? '') {
 			'in' => $this->indentTarget($menu, $siblings, $index),
@@ -381,7 +385,7 @@ final class Menus extends Panel
 		$grandparent = $grandparent === null ? null : (string) $grandparent;
 		$siblings = $this->siblingIds($menu, $grandparent);
 
-		return [$grandparent, (int) array_search($parent, $siblings, true) + 1];
+		return [$grandparent, $this->siblingIndex($parent, $siblings) + 1];
 	}
 
 	/**
@@ -404,6 +408,18 @@ final class Menus extends Panel
 		}
 
 		return null;
+	}
+
+	/** @param list<string> $siblings */
+	private function siblingIndex(string $item, array $siblings): int
+	{
+		$index = array_search($item, $siblings, true);
+
+		if ($index === false) {
+			throw new HttpConflict($this->request);
+		}
+
+		return $index;
 	}
 
 	/** @return list<string> */

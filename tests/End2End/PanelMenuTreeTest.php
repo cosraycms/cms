@@ -255,6 +255,30 @@ final class PanelMenuTreeTest extends End2EndTestCase
 		$this->assertSame('ins-child', $children[0]);
 	}
 
+	public function testAStaleSiblingDoesNotCreateAnItemInEitherGroup(): void
+	{
+		$this->createItem('old-parent', null, 1);
+		$this->createItem('new-parent', null, 2);
+		$this->createItem('stayed', 'old-parent');
+		$this->createItem('moved', 'new-parent');
+
+		foreach (['before', 'after'] as $side) {
+			$response = $this->makeRequest('POST', '/panel/menus/tree-menu/item/create', [
+				'body' => [
+					'type' => 'url',
+					'title' => ['en' => 'Stale insertion'],
+					'path' => ['en' => '/stale'],
+					'parent' => 'old-parent',
+					$side => 'moved',
+				],
+			]);
+
+			$this->assertResponseStatus(409, $response);
+			$this->assertSame(['stayed'], $this->order('old-parent'));
+			$this->assertSame(['moved'], $this->order('new-parent'));
+		}
+	}
+
 	public function testInsertingBelowAnItemOfAnotherMenuIs404(): void
 	{
 		$this->db()->execute(

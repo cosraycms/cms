@@ -9,4 +9,5 @@ WHERE
 	AND parent IS NOT DISTINCT FROM :parent
 ORDER BY
 	position,
-	item;
+	item
+FOR UPDATE;
