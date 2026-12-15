@@ -1451,6 +1451,36 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertFalse($value->isset());
 	}
 
+	public function testYoutubeRejectsInvalidDimensionsAndRendersOlderValuesSafely(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$field = new \Cosray\Field\Youtube('video', $owner, new ValueContext('video', []));
+		$shape = $field->shape();
+		$data = $field->structure('abc123');
+
+		foreach (['0.0', 'wide', -1, 0, 1.5, '1e999', INF, NAN, true, []] as $invalid) {
+			$data['meta']['aspectRatioX']['zxx'] = $invalid;
+			$data['meta']['aspectRatioY']['zxx'] = $invalid;
+			$result = $shape->validate($data);
+			$this->assertTrue($result->has(['meta', 'aspectRatioX', 'zxx']));
+			$this->assertTrue($result->has(['meta', 'aspectRatioY', 'zxx']));
+
+			$value = new \Cosray\Field\Youtube('video', $owner, new ValueContext('video', $data))->value();
+			$this->assertSame(['id' => 'abc123', 'ratio' => '16/9'], $value->json());
+			$this->assertStringContainsString('padding-top: 56.25%', (string) $value);
+		}
+
+		$data['meta']['aspectRatioX']['zxx'] = '4';
+		$data['meta']['aspectRatioY']['zxx'] = 3.0;
+		$data['meta']['aspectRatioX']['en'] = 'wide';
+		$this->assertTrue($shape->validate($data)->has(['meta', 'aspectRatioX', 'en']));
+		unset($data['meta']['aspectRatioX']['en']);
+		$parsed = $shape->parse($data);
+		$value = new \Cosray\Field\Youtube('video', $owner, new ValueContext('video', $parsed))->value();
+		$this->assertSame(['id' => 'abc123', 'ratio' => '4/3'], $value->json());
+		$this->assertStringContainsString('padding-top: 75.00%', (string) $value);
+	}
+
 	public function testYoutubeValueUsesAspectRatio(): void
 	{
 		$context = $this->createContext();

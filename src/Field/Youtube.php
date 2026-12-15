@@ -60,6 +60,27 @@ class Youtube extends Field implements Capability\Translatable, Capability\Limit
 	}
 
 	#[Override]
+	protected function metaShape(): Shape
+	{
+		$shape = parent::metaShape();
+		$dimension = Shapes::create();
+
+		foreach ([self::NEUTRAL_LOCALE, ...$this->owner->locales()->ids()] as $locale) {
+			$dimension
+				->add($locale, 'int')
+				->prepare(static fn(mixed $value): mixed => YoutubeValue::dimension($value) ?? $value)
+				->rules('min:1')
+				->optional()
+				->nullable();
+		}
+
+		$shape->add('aspectRatioX', $dimension)->optional()->nullable();
+		$shape->add('aspectRatioY', $dimension)->optional()->nullable();
+
+		return $shape;
+	}
+
+	#[Override]
 	public function shape(): Shape
 	{
 		$shape = Shapes::create();

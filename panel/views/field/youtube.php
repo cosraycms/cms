@@ -1,5 +1,7 @@
 <?php
 
+use Cosray\Value\Youtube;
+
 use function Cosray\escape;
 
 $field = (array) u($field);
@@ -10,12 +12,9 @@ $readonly = (bool) ($field['immutable'] ?? false);
 $placeholder = (string) ($field['placeholder'] ?? __('youtube:placeholder'));
 $data = u($data ?? null);
 $meta = is_array($data) && is_array($data['meta'] ?? null) ? $data['meta'] : [];
-$side = static fn(string $key, int $default): int => is_array($meta[$key] ?? null)
-	&& is_numeric($meta[$key]['zxx'] ?? null)
-	&& (int) $meta[$key]['zxx'] > 0
-		? (int) $meta[$key]['zxx']
-		: $default;
-$ratio = $side('aspectRatioX', 16) . ' / ' . $side('aspectRatioY', 9);
+$x = Youtube::dimension($meta['aspectRatioX']['zxx'] ?? null) ?? 16;
+$y = Youtube::dimension($meta['aspectRatioY']['zxx'] ?? null) ?? 9;
+$ratio = "{$x} / {$y}";
 ?>
 <div class="cms-youtube" data-youtube style="--ratio: <?= $ratio ?>">
 	<?php // The unnamed editor holds a draft; only this committed value participates in saves and duplication. ?>
