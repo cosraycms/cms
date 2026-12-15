@@ -573,6 +573,22 @@ final class ConfigTest extends TestCase
 		$session->enabled;
 	}
 
+	public function testAStringOverrideCannotEnableJobsAfterTheResponse(): void
+	{
+		$config = new Config(self::root(), ['queue.after_response' => 'false']);
+		$this->throws(\TypeError::class);
+
+		$config->queue->afterResponse;
+	}
+
+	public function testAStringOverrideCannotEnablePasswordLookups(): void
+	{
+		$config = new Config(self::root(), ['password.breach_check' => 'false']);
+		$this->throws(\TypeError::class);
+
+		$config->password->breachCheck;
+	}
+
 	public function testConfigObjectsAreLazy(): void
 	{
 		$config = new Config(self::root());

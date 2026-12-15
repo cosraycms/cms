@@ -12,6 +12,6 @@ final class Password
 
 	/** Whether new passwords are looked up in Have I Been Pwned. */
 	public bool $breachCheck {
-		get => (bool) $this->config->get('password.breach_check');
+		get => $this->config->get('password.breach_check');
 	}
 }
