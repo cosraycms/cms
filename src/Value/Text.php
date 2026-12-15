@@ -67,6 +67,6 @@ class Text extends Value
 	#[Override]
 	public function isset(): bool
 	{
-		return (bool) $this->raw();
+		return $this->raw() !== '';
 	}
 }

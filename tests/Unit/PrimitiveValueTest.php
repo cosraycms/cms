@@ -88,6 +88,19 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertTrue($value->isset());
 	}
 
+	public function testZeroIsPresentAsTextAndAsAChoice(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$text = new TestText('title', $owner, new ValueContext('title', ['value' => ['zxx' => '0']]));
+		$radio = new \Cosray\Field\Radio('choice', $owner, new ValueContext('choice', ['value' => ['zxx' => '0']]));
+
+		foreach ([$text->value(), $radio->value()] as $value) {
+			$this->assertTrue($value->isset());
+			$this->assertSame('0', $value->raw());
+			$this->assertSame('0', $value->json());
+		}
+	}
+
 	public function testTextValueReturnsEmptyWhenMissing(): void
 	{
 		$context = $this->createContext('de');
@@ -313,6 +326,26 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertSame('12.5', (string) $value->raw());
 		$this->assertSame('12.50', $value->localize(2, 'en'));
 		$this->assertStringContainsString('12.50', $value->currency('USD', 2, 'en'));
+	}
+
+	public function testDecimalFormatsZeroButNotAnEmptyPrice(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$price = static fn(?string $value) => new \Cosray\Field\Decimal(
+			'price',
+			$owner,
+			new ValueContext('price', ['value' => ['zxx' => $value]]),
+		)->value();
+
+		$zero = $price('0.00');
+		$this->assertTrue($zero->isset());
+		$this->assertSame('0.00', $zero->localize(2, 'en'));
+		$this->assertStringContainsString('0.00', $zero->currency('USD', 2, 'en'));
+
+		$empty = $price(null);
+		$this->assertFalse($empty->isset());
+		$this->assertSame('', $empty->localize(2, 'en'));
+		$this->assertSame('', $empty->currency('USD', 2, 'en'));
 	}
 
 	public function testDecimalValueWithoutDigitsKeepsTheLocaleDefault(): void

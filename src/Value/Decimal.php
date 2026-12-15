@@ -46,12 +46,12 @@ class Decimal extends Value
 	#[Override]
 	public function isset(): bool
 	{
-		return isset($this->value) ? true : false;
+		return $this->value !== null;
 	}
 
 	public function localize(?int $digits = 2, ?string $locale = null): string
 	{
-		if ($this->value) {
+		if ($this->value !== null) {
 			$formatter = $this->getFormatter(NumberFormatter::DECIMAL, $digits, $locale);
 			$formatted = $formatter->format($this->value);
 
@@ -65,7 +65,7 @@ class Decimal extends Value
 
 	public function currency(string $currency, ?int $digits = 2, ?string $locale = null): string
 	{
-		if ($this->value) {
+		if ($this->value !== null) {
 			$formatter = $this->getFormatter(NumberFormatter::CURRENCY, $digits, $locale);
 			$formatted = $formatter->formatCurrency($this->value, $currency);
 

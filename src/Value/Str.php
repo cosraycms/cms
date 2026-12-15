@@ -35,6 +35,6 @@ class Str extends Value
 	#[Override]
 	public function isset(): bool
 	{
-		return $this->raw() ? true : false;
+		return $this->raw() !== '';
 	}
 }
