@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\Unit;
 
 use Cosray\Assets\JpegProfile;
+use Cosray\Exception\RuntimeException;
 use Cosray\Tests\TestCase;
 
 /**
@@ -86,6 +87,28 @@ final class JpegProfileTest extends TestCase
 		$this->assertSame($segments, JpegProfile::read($other));
 		$this->assertSame([4, 4], array_slice((array) getimagesize($other), 0, 2));
 		unlink($other);
+	}
+
+	public function testATruncatedProfileCannotBeCopiedIntoARendition(): void
+	{
+		file_put_contents($this->file, "\xFF\xD8\xFF\xE2\x00\x40ICC_PROFILE\0short");
+
+		$this->throws(RuntimeException::class, 'Could not read the entire JPEG segment');
+		JpegProfile::read($this->file);
+	}
+
+	public function testAMissingRenditionIsNotCreatedFromProfileBytes(): void
+	{
+		set_error_handler(static fn(): bool => true, E_WARNING);
+
+		try {
+			JpegProfile::insert($this->file, 'profile');
+			$this->fail('The missing JPEG was not reported.');
+		} catch (RuntimeException) {
+			$this->assertFileDoesNotExist($this->file);
+		} finally {
+			restore_error_handler();
+		}
 	}
 
 	public function testInsertingNothingLeavesTheFile(): void

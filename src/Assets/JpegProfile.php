@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cosray\Assets;
 
+use Cosray\Exception\RuntimeException;
+
 /**
  * The colour profile segments of a JPEG file. A photo in Adobe RGB or Display P3
  * only looks right with its profile: without it a browser takes the numbers for
@@ -24,17 +26,31 @@ final class JpegProfile
 	{
 		$handle = fopen($file, 'rb');
 
-		if ($handle === false || fread($handle, 2) !== "\xFF\xD8") {
-			return '';
+		if ($handle === false) {
+			throw new RuntimeException("Could not open JPEG: {$file}");
 		}
 
 		$segments = '';
 
 		try {
+			$start = fread($handle, 2);
+
+			if ($start === false) {
+				throw new RuntimeException("Could not read JPEG: {$file}");
+			}
+
+			if ($start !== "\xFF\xD8") {
+				return '';
+			}
+
 			while (true) {
 				$head = fread($handle, 4);
 
-				if ($head === false || strlen($head) < 4 || $head[0] !== "\xFF") {
+				if ($head === false) {
+					throw new RuntimeException("Could not read JPEG segment header: {$file}");
+				}
+
+				if (strlen($head) < 4 || $head[0] !== "\xFF") {
 					break;
 				}
 
@@ -52,7 +68,11 @@ final class JpegProfile
 
 				$body = $length > 2 ? fread($handle, $length - 2) : '';
 
-				if ($marker === self::APP2 && str_starts_with((string) $body, self::SIGNATURE)) {
+				if ($body === false || strlen($body) !== ($length - 2)) {
+					throw new RuntimeException("Could not read the entire JPEG segment: {$file}");
+				}
+
+				if ($marker === self::APP2 && str_starts_with($body, self::SIGNATURE)) {
 					$segments .= $head . $body;
 				}
 			}
@@ -70,14 +90,31 @@ final class JpegProfile
 			return;
 		}
 
-		$jpeg = (string) file_get_contents($file);
+		$jpeg = file_get_contents($file);
+
+		if ($jpeg === false || strlen($jpeg) !== filesize($file) || !str_starts_with($jpeg, "\xFF\xD8")) {
+			throw new RuntimeException("Could not read JPEG rendition: {$file}");
+		}
+
 		$at = 2;
 
 		if (substr($jpeg, 2, 2) === "\xFF\xE0") {
+			if (strlen($jpeg) < 6) {
+				throw new RuntimeException("Incomplete JPEG header: {$file}");
+			}
+
 			$at += 2 + ((ord($jpeg[4]) << 8) | ord($jpeg[5]));
+
+			if ($at > strlen($jpeg)) {
+				throw new RuntimeException("Incomplete JPEG header: {$file}");
+			}
 		}
 
-		file_put_contents($file, substr($jpeg, 0, $at) . $segments . substr($jpeg, $at));
+		$jpeg = substr_replace($jpeg, $segments, $at, 0);
+
+		if (file_put_contents($file, $jpeg) !== strlen($jpeg)) {
+			throw new RuntimeException("Could not write JPEG rendition: {$file}");
+		}
 	}
 
 	/** A profile names itself in its description, in UTF-16 from version 4 on. */
