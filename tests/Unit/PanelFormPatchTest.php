@@ -277,9 +277,18 @@ final class PanelFormPatchTest extends TestCase
 
 		$this->assertSame('Body', $content['styled']['value']['zxx']);
 		$this->assertSame('wide', $content['styled']['meta']['cssClass']['zxx']);
-		$this->assertSame(3.0, $content['styled']['meta']['columns']['zxx']);
+		$this->assertSame(3, $content['styled']['meta']['columns']['zxx']);
 		$this->assertSame('kept', $content['styled']['meta']['stashed']['zxx']);
 		$this->assertArrayNotHasKey('crafted', $content['styled']['meta']);
+
+		foreach ([['9007199254740993', 9_007_199_254_740_993], ['invalid', 'invalid'], ['', null]] as [
+			$input,
+			$expected,
+		]) {
+			$submitted = ['styled' => ['meta' => ['columns' => ['zxx' => $input]]]];
+			$patched = $patch->content($content, $submitted);
+			$this->assertSame($expected, $patched['styled']['meta']['columns']['zxx']);
+		}
 	}
 
 	public function testJsonSubmissionReplacesValueAndMeta(): void

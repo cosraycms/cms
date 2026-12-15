@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cosray\Panel;
 
+use Celema\Sire\Coercer\Number as NumberCoercer;
+use Celema\Sire\CoercionMode;
 use Closure;
 use Cosray\Block\Layout;
 use Cosray\Block\Placement;
@@ -123,8 +125,7 @@ final class FormPatch
 			$timezone = $this->timezone($entry);
 
 			foreach ($value as $locale => $raw) {
-				// A numeric field's shape decides between an integer, a float and decimal
-				// text. Only number sub-controls within groups and meta lack that shape.
+				// Only the field's shape can tell decimal text from a number.
 				if (($control['name'] ?? null) === 'number') {
 					$stored[$locale] = $raw === '' ? null : $raw;
 				} else {
@@ -242,10 +243,18 @@ final class FormPatch
 					default => $raw,
 				}
 				: $raw === '1' || $raw === 'on' || $raw === true,
-			'number' => is_numeric($raw) ? (float) $raw : null,
+			'number' => $this->number($raw),
 			'datetime' => $this->datetime($raw, $timezone ?? Codec::utc()),
 			default => is_scalar($raw) ? (string) $raw : null,
 		};
+	}
+
+	/** A sub-control has no field of its own. Leave malformed input for its enclosing shape to reject. */
+	private function number(mixed $raw): mixed
+	{
+		$number = new NumberCoercer()->coerce($raw === '' ? null : $raw, CoercionMode::Coerce);
+
+		return $number->failure === null ? $number->value : $raw;
 	}
 
 	private function datetime(mixed $raw, DateTimeZone $timezone): mixed
