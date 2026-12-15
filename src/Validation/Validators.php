@@ -13,6 +13,7 @@ use Celema\Sire\RuleRegistry;
 use Celema\Sire\Validation;
 use Cosray\DateTime\Codec;
 use Cosray\Value\Color;
+use Cosray\Value\Decimal;
 use Override;
 
 final class Validators
@@ -137,7 +138,7 @@ final class Validators
 
 	private static function decimal(): Rule
 	{
-		return new class implements Rule {
+		return new class implements Rule, ValidatesEmpty {
 			#[Override]
 			public string $message {
 				get => __('validation:type-number');
@@ -146,7 +147,7 @@ final class Validators
 			#[Override]
 			public function validate(Value $value, string ...$args): ValidationContract
 			{
-				return Validation::from(is_numeric($value->value) && is_finite((float) $value->value));
+				return Validation::from($value->value === null || Decimal::parse($value->value) !== null);
 			}
 		};
 	}

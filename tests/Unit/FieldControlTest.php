@@ -64,7 +64,7 @@ final class FieldControlTest extends TestCase
 	public function testControlPropsSerialize(): void
 	{
 		$this->assertSame(
-			['name' => 'number', 'props' => ['step' => 'any']],
+			['name' => 'number', 'props' => ['exact' => true]],
 			$this
 				->field(Field\Decimal::class)
 				->control()

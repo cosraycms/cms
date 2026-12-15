@@ -6,6 +6,7 @@ namespace Cosray\Tests\Fixtures\Node;
 
 use Cosray\Contract\Title;
 use Cosray\Field\Blocks;
+use Cosray\Field\Decimal;
 use Cosray\Field\Entries;
 use Cosray\Field\RichText;
 use Cosray\Field\Text;
@@ -21,6 +22,9 @@ class TestLocalesDocument implements Title
 {
 	#[Label('Code')]
 	public Text $code;
+
+	#[Label('Price')]
+	public Decimal $price;
 
 	#[Label('Name'), Required, Translate]
 	public Text $name;

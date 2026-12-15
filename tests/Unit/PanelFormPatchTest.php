@@ -141,8 +141,15 @@ final class PanelFormPatchTest extends TestCase
 		$this->assertSame(9_007_199_254_740_993, $number->shape()->parse($content['count'])['value']['zxx']);
 		$this->assertSame('1234567890123.4500', $decimal->shape()->parse($content['price'])['value']['zxx']);
 
+		$large = $patch->content($content, [
+			'count' => ['value' => ['zxx' => '1e999']],
+			'price' => ['value' => ['zxx' => '1e999']],
+		]);
+		$this->assertFalse($number->shape()->validate($large['count'])->valid());
+		$this->assertSame('1e999', $decimal->shape()->parse($large['price'])['value']['zxx']);
+
 		foreach ([$number, $decimal] as $field) {
-			foreach (['invalid', '1e999'] as $input) {
+			foreach (['invalid', '1e999999999'] as $input) {
 				$invalid = $patch->content($content, [$field->name => ['value' => ['zxx' => $input]]]);
 				$this->assertFalse($field->shape()->validate($invalid[$field->name])->valid());
 			}

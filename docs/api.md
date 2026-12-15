@@ -95,7 +95,8 @@ The resolved view, the default, adds `fields`: every value resolved for the loca
 | Text, Textarea, Iframe | A string, empty when unset |
 | RichText, RichLine | `{html}`, rendered with internal links resolved, or null when empty; a line without `<p>` |
 | Code | `{code, syntax}`, or null when empty |
-| Number, Decimal | A number or null |
+| Number | A number or null |
+| Decimal | An exact decimal string such as `"123.4500"` or null. Send decimals as strings on writes too: a fractional JSON number is rejected. See [numeric fields](controls.md#numeric-fields). |
 | Checkbox | A boolean, or null for a nullable checkbox without a value |
 | Option, Radio, Color | A string or null; colours as `#rrggbb` |
 | Date, Time, DateTime | `YYYY-MM-DD`, `HH:MM`, or UTC RFC 3339; null when unset |

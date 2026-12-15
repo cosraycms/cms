@@ -11,7 +11,7 @@ Fields persist locale maps: `zxx` is neutral; translated values use configured l
 | Control | Value per locale |
 | --- | --- |
 | `text`, `textarea`, `hidden`, `iframe` | String |
-| `number` | Number or numeric string |
+| `number` | Number or exact decimal string |
 | `checkbox` | Boolean, or boolean/null when nullable |
 | `option` | Option value; select or radio presentation |
 | `date`, `time` | Local date or time string |
@@ -31,7 +31,22 @@ Named built-ins resolve to the `cosray-code`, `cosray-richtext`, `cosray-image`,
 
 ### Numeric fields
 
-`Number` stores a number and returns an integer or float. `Decimal` stores a numeric string so the digits and trailing zeros submitted by the editor survive a save. Its template value and resolved API value are floats; use the source view for the exact text. Both fields accept fractions. Clearing an optional field sets it to null; a nonempty invalid number fails validation.
+Use `Number` for native PHP integers and floats. Use `Decimal` for exact quantities and prices. Both accept fractions; clearing an optional field sets it to null.
+
+`Decimal` stores a string. The value object's `value` property and `raw()` return a [`Brick\Math\BigDecimal`](https://github.com/brick/math) or null. String rendering and the [resolved API](api.md#resolved-values) use plain decimal notation and preserve fractional trailing zeros. For a field declared as `private \Cosray\Field\Decimal $price;`:
+
+```php
+$price = $product->price;
+
+if ($price !== null) {
+    $gross = $price->raw()->multipliedBy('1.19');
+    echo $price->currency('EUR');
+}
+```
+
+Pass a decimal string, an integer or a `BigDecimal` when writing values in PHP. Floats are rejected because their original digits cannot be recovered. The editor uses a text input with a decimal keyboard hint so the browser cannot round or discard the input. Use a decimal point without grouping. Exponents are accepted; the input and its expanded form are each limited to 10,000 digits. The `min` and `max` validators compare exact decimals.
+
+`localize()` and `currency()` show at least two fractional digits by default. Pass `digits: null` for the locale or currency minimum. Neither method rounds extra digits away. For a fixed scale, round explicitly, for example `$gross->toScale(2, \Brick\Math\RoundingMode::HalfEven)`.
 
 ### Groups, repeaters, and fieldsets
 

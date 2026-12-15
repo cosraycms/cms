@@ -8,10 +8,12 @@ use Cosray\CollectionListMeta;
 use Cosray\Column;
 use Cosray\Fulltext\Marker;
 use Cosray\Fulltext\Query;
+use Cosray\I18n\DecimalFormatter;
 use Cosray\Stage;
 use Cosray\StatusColumn;
 use Cosray\User\Avatar;
 use Cosray\UserColumn;
+use Cosray\Value\Decimal;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -597,10 +599,18 @@ final class CollectionTable
 		$date = $kind === 'date' || $kind === 'datetime';
 		$time = $kind === 'datetime';
 
-		$numeric = is_int($value) || is_float($value) || is_string($value) && is_numeric(trim($value));
+		if ($kind === 'number') {
+			if (is_int($value) || is_float($value)) {
+				$formatted = new NumberFormatter($locale, NumberFormatter::DECIMAL)->format($value);
 
-		if ($kind === 'number' && $numeric) {
-			return self::formatNumber($value, $locale);
+				return $formatted === false ? (string) $value : $formatted;
+			}
+
+			$decimal = Decimal::parse($value);
+
+			if ($decimal !== null) {
+				return DecimalFormatter::format($decimal, $locale);
+			}
 		}
 
 		// A date object keeps its own zone, like a date field's; stored text is
@@ -667,33 +677,6 @@ final class CollectionTable
 		$formatted = $formatter->format($value->getTimestamp());
 
 		return $formatted === false ? null : $formatted;
-	}
-
-	/**
-	 * Groups the integer digits and swaps in the locale's symbols, keeping
-	 * every decimal of a stored string, which a float would round.
-	 */
-	private static function formatNumber(int|float|string $value, string $locale): string
-	{
-		$formatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-
-		if (!is_string($value)) {
-			$formatted = $formatter->format($value);
-
-			return $formatted === false ? (string) $value : $formatted;
-		}
-
-		if (preg_match('/^([+-]?)(\d+)(?:\.(\d+))?$/D', trim($value), $parts) !== 1 || strlen($parts[2]) > 15) {
-			return trim($value);
-		}
-
-		$integer = $formatter->format((int) $parts[2]);
-		$sign = $parts[1] === '-' ? $formatter->getSymbol(NumberFormatter::MINUS_SIGN_SYMBOL) : '';
-		$fraction = ($parts[3] ?? '') === ''
-			? ''
-			: $formatter->getSymbol(NumberFormatter::DECIMAL_SEPARATOR_SYMBOL) . $parts[3];
-
-		return $integer === false ? trim($value) : $sign . $integer . $fraction;
 	}
 
 	/** @return list<string> */

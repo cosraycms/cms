@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
+use Brick\Math\BigDecimal;
 use Cosray\Assets\Asset;
 use Cosray\Context;
+use Cosray\Field\Decimal;
 use Cosray\Node\FieldOwner;
 use Cosray\Schema\TranslateMode;
 use Cosray\Storage\Storage;
@@ -314,24 +316,69 @@ final class PrimitiveValueTest extends TestCase
 		$this->assertSame('', (string) $value);
 	}
 
-	public function testDecimalValueFormatsAndLocalizes(): void
+	public function testDecimalArithmeticAndOutputPreservePrecisionAndScale(): void
 	{
-		$context = $this->createContext();
-		$owner = $this->createOwner($context);
-		$valueContext = new ValueContext('price', ['value' => '12.5']);
-		$field = new TestNumber('price', $owner, $valueContext);
-		$value = new \Cosray\Value\Decimal($owner, $field, $valueContext);
-		$this->assertSame(12.5, $value->raw());
-		$this->assertTrue($value->isset());
-		$this->assertSame('12.5', (string) $value->raw());
-		$this->assertSame('12.50', $value->localize(2, 'en'));
-		$this->assertStringContainsString('12.50', $value->currency('USD', 2, 'en'));
+		$owner = $this->createOwner($this->createContext());
+		$field = new Decimal('price', $owner, new ValueContext('price', []));
+		$price = '9007199254740993.0100';
+
+		foreach ([$price, BigDecimal::of($price)] as $input) {
+			$data = $field->shape()->parse($field->structure($input));
+			$this->assertSame($price, $data['value']['zxx']);
+			$value = new Decimal('price', $owner, new ValueContext('price', $data))->value();
+			$this->assertInstanceOf(BigDecimal::class, $value->raw());
+			$this->assertSame('27021597764222979.0300', $value->raw()->multipliedBy(3)->toString());
+			$this->assertSame($price, (string) $value);
+			$this->assertSame($price, $value->json());
+			$this->assertSame('9,007,199,254,740,993.0100', $value->localize(2, 'en'));
+			$this->assertSame('$9,007,199,254,740,993.0100', $value->currency('USD', 2, 'en_US'));
+		}
+	}
+
+	public function testDecimalRejectsLossyAndMalformedInputAndComparesBoundsExactly(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$field = new Decimal('amount', $owner, new ValueContext('amount', []));
+		$shape = $field->shape();
+
+		foreach ([1.25, INF, true, ' ', '1/8', '1e1000000000', 'NaN', 'n/a'] as $input) {
+			$this->assertTrue($shape->validate($field->structure($input))->has(['value', 'zxx']));
+		}
+
+		$this->assertSame('0', $shape->parse($field->structure(0))['value']['zxx']);
+		$this->assertNull($shape->parse($field->structure(''))['value']['zxx']);
+		$field->required();
+		$this->assertFalse($field->shape()->validate($field->structure(''))->valid());
+
+		$field->addValidators('min:0.100000000000000001', 'max:0.100000000000000003');
+		$bounded = $field->shape();
+		$this->assertFalse($bounded->validate($field->structure('0.100000000000000000'))->valid());
+		$this->assertTrue($bounded->validate($field->structure('0.100000000000000001'))->valid());
+		$this->assertTrue($bounded->validate($field->structure('0.100000000000000003'))->valid());
+		$this->assertFalse($bounded->validate($field->structure('0.100000000000000004'))->valid());
+	}
+
+	public function testDecimalFormattingKeepsSignsGroupsAndFractionalDigits(): void
+	{
+		$owner = $this->createOwner($this->createContext());
+		$price = static fn(string $amount) => new Decimal('price', $owner, new ValueContext('price', [
+			'value' => ['zxx' => $amount],
+		]))->value();
+
+		$large = $price('-123456789012345678901.00000000000000001');
+		$this->assertSame('-123.456.789.012.345.678.901,00000000000000001', $large->localize(2, 'de'));
+		$this->assertSame('-0,005', $price('-0.005')->localize(2, 'de'));
+		$this->assertSame('12,34,567.80', $price('1234567.8')->localize(2, 'en_IN'));
+		$this->assertSame('١٢٫٥٠', $price('12.5')->localize(2, 'ar_EG@numbers=arab'));
+		$this->assertSame('12.50', $price('12.5')->localize(2, 'en'));
+		$this->assertStringContainsString('12.000', $price('12')->currency('KWD', null, 'en'));
+		$this->assertSame('0.000000000000000000001200', (string) $price('1.200e-21'));
 	}
 
 	public function testDecimalFormatsZeroButNotAnEmptyPrice(): void
 	{
 		$owner = $this->createOwner($this->createContext());
-		$price = static fn(?string $value) => new \Cosray\Field\Decimal(
+		$price = static fn(?string $value) => new Decimal(
 			'price',
 			$owner,
 			new ValueContext('price', ['value' => ['zxx' => $value]]),
@@ -339,11 +386,15 @@ final class PrimitiveValueTest extends TestCase
 
 		$zero = $price('0.00');
 		$this->assertTrue($zero->isset());
+		$this->assertSame('0.00', $zero->json());
 		$this->assertSame('0.00', $zero->localize(2, 'en'));
 		$this->assertStringContainsString('0.00', $zero->currency('USD', 2, 'en'));
 
 		$empty = $price(null);
 		$this->assertFalse($empty->isset());
+		$this->assertNull($empty->raw());
+		$this->assertNull($empty->json());
+		$this->assertSame('', (string) $empty);
 		$this->assertSame('', $empty->localize(2, 'en'));
 		$this->assertSame('', $empty->currency('USD', 2, 'en'));
 	}
@@ -352,9 +403,7 @@ final class PrimitiveValueTest extends TestCase
 	{
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
-		$valueContext = new ValueContext('price', ['value' => '12.5']);
-		$field = new TestNumber('price', $owner, $valueContext);
-		$value = new \Cosray\Value\Decimal($owner, $field, $valueContext);
+		$value = new Decimal('price', $owner, new ValueContext('price', ['value' => '12.5']))->value();
 
 		$this->assertSame('12.5', $value->localize(null, 'en'));
 		$this->assertStringContainsString('12.50', $value->currency('USD', null, 'en'));

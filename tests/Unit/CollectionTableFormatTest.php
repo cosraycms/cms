@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
+use Brick\Math\BigDecimal;
 use Cosray\CollectionListMeta;
 use Cosray\Column;
 use Cosray\Panel\CollectionQuery;
@@ -32,6 +33,18 @@ final class CollectionTableFormatTest extends TestCase
 			'number in German' => [Column::number('Amount', 'amount'), '1234567.25', 'de', '1.234.567,25'],
 			'negative number' => [Column::number('Amount', 'amount'), '-0.5', 'de', '-0,5'],
 			'every stored decimal' => [Column::number('Amount', 'amount'), '1.123456789', 'en', '1.123456789'],
+			'decimal from a callback' => [
+				Column::number('Amount', 'amount'),
+				BigDecimal::of('1234.5600'),
+				'de',
+				'1.234,5600',
+			],
+			'beyond a native integer' => [
+				Column::number('Amount', 'amount'),
+				'123456789012345678901.2300',
+				'de',
+				'123.456.789.012.345.678.901,2300',
+			],
 			'integer' => [Column::number('Amount', 'amount'), 1234, 'de', '1.234'],
 			'not a number' => [Column::number('Amount', 'amount'), 'n/a', 'de', 'n/a'],
 			'text stays as stored' => [Column::text('Code', 'code'), '1234.5', 'de', '1234.5'],

@@ -251,6 +251,33 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->problem($this->send('PATCH', '/api/nodes/patched', [], contentType: 'text/plain'), 415);
 	}
 
+	public function testDecimalDigitsSurviveStorageAndEveryApiView(): void
+	{
+		$this->authenticateAs('editor');
+		$uri = '/api/nodes/decimal-round-trip';
+		$price = '9007199254740993.01000000000000000010';
+		$body = [
+			'type' => 'test-locales-document',
+			'content' => [
+				'name' => ['value' => ['en' => 'Exact price']],
+				'price' => ['value' => ['zxx' => $price]],
+			],
+		];
+
+		$created = $this->json($this->send('PUT', $uri, $body), 201);
+		$this->assertSame($price, $created['fields']['price']);
+
+		$invalid = $this->problem($this->send('PATCH', $uri, [
+			'content' => ['price' => ['value' => ['zxx' => 12.75]]],
+		]), 422);
+		$this->assertSame(['content', 'price', 'value', 'zxx'], $invalid['errors'][0]['path']);
+
+		$read = fn(string $view): array => $this->json($this->makeRequest('GET', $uri, ['query' => ['view' => $view]]));
+		$this->assertSame($price, $read('source')['content']['price']['value']['zxx']);
+		$this->assertSame($price, $read('resolved')['fields']['price']);
+		$this->assertSame($price, $read('locales')['fields']['price']);
+	}
+
 	public function testASourceViewWritesBackUnchanged(): void
 	{
 		$this->authenticateAs('editor');
