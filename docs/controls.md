@@ -48,6 +48,8 @@ Pass a decimal string, an integer or a `BigDecimal` when writing values in PHP. 
 
 `localize()` and `currency()` show at least two fractional digits by default. Pass `digits: null` for the locale or currency minimum. Neither method rounds extra digits away. For a fixed scale, round explicitly, for example `$gross->toScale(2, \Brick\Math\RoundingMode::HalfEven)`.
 
+For frequent calculations with `Decimal` fields, install the GMP or BCMath PHP extension. `brick/math` automatically uses GMP first, then BCMath if GMP is unavailable. Without either extension, it uses pure PHP with the same precision.
+
 ### Groups, repeaters, and fieldsets
 
 `Control::group()` and `Control::repeater()` currently support neutral primitive sub-controls. Group parts can carry width percentages. Embedded fieldsets are separate schema layout metadata: field names stay flat and controls need no embedded-object behavior. Entries and block rows reuse those field declarations. See [embedded fields](content.md#embedded-fields).

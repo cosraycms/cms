@@ -48,6 +48,8 @@
 		"phpunit/phpunit": "^13.4.6"
 	},
 	"suggest": {
+		"ext-gmp": "Accelerates arbitrary-precision arithmetic with Decimal fields. Preferred over BCMath.",
+		"ext-bcmath": "Accelerates arbitrary-precision arithmetic with Decimal fields when GMP is unavailable.",
 		"ext-imagick": "Renders images for `media.backend`: correct colours in WebP and AVIF, less memory for large photos.",
 		"celema/server": "Provides the server and frankenphp dev-server commands for local development.",
 		"filp/whoops": "Enables pretty debug error pages in debug mode.",
