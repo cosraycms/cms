@@ -2,10 +2,11 @@
 
 // An editor framed by another application: the document without masthead
 // and navigation, so only the form shows. Every request in it renders whole.
+// The document says it is embedded, so a theme can style only embedded editors.
 
 use function Cosray\escape;
 
-$this->layout('layer/document');
+$this->layout('layer/document', ['embedded' => true]);
 
 ?>
 <main id="main" class="cms-embed" hx-target:inherited="#main">

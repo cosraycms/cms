@@ -178,6 +178,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['xx']])['status']);
 		$this->assertSame(400, $this->handoff(['create' => 'unknown-type'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'close' => 'yes'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'scheme' => 'blue'])['status']);
 
 		foreach ([
 			['title' => 'Plain'],
@@ -276,6 +277,31 @@ final class PanelEmbedTest extends End2EndTestCase
 
 			$this->assertStringContainsString('data-embed-close', $html);
 		}
+	}
+
+	public function testAnEmbedSaysItIsEmbeddedAndTakesTheSchemeOfItsHost(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+
+		$plain = $this->getHtmlResponse($this->makeRequest(
+			'GET',
+			$this->handoff(['edit' => 'doc'])['body']['url'],
+			['authToken' => ''],
+		));
+		$dark = $this->getHtmlResponse($this->makeRequest(
+			'GET',
+			$this->handoff(['edit' => 'doc', 'scheme' => 'dark'])['body']['url'],
+			['authToken' => ''],
+		));
+		$panel = $this->getHtmlResponse($this->makeRequest('GET', '/panel/node/doc'));
+
+		$this->assertMatchesRegularExpression('#<html [^>]*data-embedded[ >]#', $plain);
+		$this->assertStringContainsString('<meta name="color-scheme" content="light dark">', $plain);
+		$this->assertDoesNotMatchRegularExpression('#<html [^>]*data-theme=#', $plain);
+		$this->assertMatchesRegularExpression('#<html [^>]*data-theme="dark"#', $dark);
+		$this->assertStringContainsString('<meta name="color-scheme" content="dark">', $dark);
+		$this->assertDoesNotMatchRegularExpression('#<html [^>]*data-embedded#', $panel);
 	}
 
 	public function testTheEmbeddedEditorSavesOnlyItsFields(): void
@@ -478,6 +504,7 @@ final class PanelEmbedTest extends End2EndTestCase
 			$this->assertSame(404, $page->getStatusCode());
 			$this->assertStringContainsString('data-embed-cancel', $html);
 			$this->assertStringContainsString('data-embed-uid="doc"', $html);
+			$this->assertMatchesRegularExpression('#<html [^>]*data-embedded[ >]#', $html);
 			$this->assertSame("frame-ancestors 'self' " . self::ADMIN, $page->getHeaderLine('Content-Security-Policy'));
 			$this->assertSame('no-store', $page->getHeaderLine('Cache-Control'));
 		}

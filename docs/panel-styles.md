@@ -35,13 +35,15 @@ Semantic and component tokens are the preferred project override points, but nam
 }
 ```
 
+An [embedded editor](api.md#embedded-editing) renders with `data-embedded` on `<html>`, its dialogs and toasts included, so a theme can style only the editors another application frames, for instance to match that application, and leave the panel as it is: write `html[data-embedded]` in place of `:root`.
+
 Self-hosted fonts need their `@font-face` declarations as well. Check foreground/background pairs together in both themes. A fixed override applies to both; use `light-dark()` when they need different values.
 
 Keep ordinary raw palette values in `tokens.css` where practical. Fixed-color contexts such as a scrim, arbitrary media, or a document preview need their own judgment. Code controls have `--cms-code-*` tokens for their intentionally dark presentation. Mix hover colors against semantic tokens rather than literal white or black so the direction works in both themes.
 
 ### Dark theme and contrast
 
-`color-scheme: light dark` lets `light-dark()` tokens follow the operating system. `data-theme="light"` or `"dark"` on `<html>` forces a scheme: the masthead's theme toggle keeps a choice that differs from the system in the panel cookie (`src/Panel/Cookie.php`), and the server renders it on every page; the styleguide forces one with `?theme=`. A component-level `color-scheme` declaration can pin inherited tokens and native controls to one theme; use it only when that local change is intended.
+`color-scheme: light dark` lets `light-dark()` tokens follow the operating system. `data-theme="light"` or `"dark"` on `<html>` forces a scheme: the masthead's theme toggle keeps a choice that differs from the system in the panel cookie (`src/Panel/Cookie.php`), and the server renders it on every page; an embedded editor takes the `scheme` its handoff names; the styleguide forces one with `?theme=`. A component-level `color-scheme` declaration can pin inherited tokens and native controls to one theme; use it only when that local change is intended.
 
 A project can restrict the entire panel to one scheme:
 

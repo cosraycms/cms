@@ -99,6 +99,7 @@ final class Handoff
 				'library' => self::library($request, $body),
 				'within' => $within,
 				'close' => self::close($request, $body),
+				'scheme' => self::scheme($request, $body),
 			]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
@@ -334,6 +335,23 @@ final class Handoff
 		}
 
 		return $close;
+	}
+
+	/**
+	 * The colour scheme of the application around the frame, `light` or
+	 * `dark`, or null to follow the system's.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function scheme(Request $request, array $body): ?string
+	{
+		$scheme = $body['scheme'] ?? null;
+
+		if ($scheme !== null && !in_array($scheme, ['light', 'dark'], true)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`scheme` is light or dark.']);
+		}
+
+		return $scheme;
 	}
 
 	/**

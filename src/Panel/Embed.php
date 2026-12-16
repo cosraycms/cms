@@ -23,6 +23,8 @@ final readonly class Embed
 	 * @param ?array<array-key, mixed> $within a filter, as Finder\Nodes::match() takes it, on the
 	 *        nodes the editor's pickers find and name; null for all the user reads
 	 * @param bool $close whether the editor offers to save and close, which tells the frame to close
+	 * @param ?string $scheme the colour scheme of the application around the frame, `light` or
+	 *        `dark`; null to follow the system's
 	 */
 	public function __construct(
 		public string $base,
@@ -35,6 +37,7 @@ final readonly class Embed
 		public bool $library = true,
 		public ?array $within = null,
 		public bool $close = false,
+		public ?string $scheme = null,
 	) {}
 
 	public function edits(string $uid): bool

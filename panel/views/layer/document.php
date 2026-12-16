@@ -14,7 +14,7 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 <!DOCTYPE html>
 <html lang="<?= escape(str_replace('_', '-', (string) ($formatLocale ?? $localeId ?? 'en'))) ?>"<?php if (isset($timezone)): ?> data-timezone="<?= escape((string) $timezone) ?>"<?php endif ?><?php if ($theme !== null): ?> data-theme="<?= escape(
 	$theme,
-) ?>"<?php endif ?>>
+) ?>"<?php endif ?><?= ($embedded ?? false) ? ' data-embedded' : '' ?>>
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />

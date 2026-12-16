@@ -154,8 +154,13 @@ abstract class Panel
 	private function panelCookie(): Cookie
 	{
 		$value = $this->request->cookie(Cookie::NAME, '');
+		$cookie = Cookie::parse(is_string($value) ? $value : '');
+		$embed = $this->request->get('embed', null);
 
-		return Cookie::parse(is_string($value) ? $value : '');
+		// An embedded editor takes the scheme of the application around it, which has no cookie to tell.
+		return $embed instanceof EmbedScope && $embed->scheme !== null
+			? $cookie->with('theme', $embed->scheme)
+			: $cookie;
 	}
 
 	/**

@@ -39,6 +39,16 @@ final class Cookie
 		return new self($choices);
 	}
 
+	/** The choices with one of them set, as long as it is a known one. */
+	public function with(string $key, string $choice): self
+	{
+		return (
+			in_array($choice, self::CHOICES[$key] ?? [], true)
+				? new self([...$this->choices, $key => $choice])
+				: $this
+		);
+	}
+
 	public function is(string $key, string $choice): bool
 	{
 		return $this->choice($key) === $choice;
