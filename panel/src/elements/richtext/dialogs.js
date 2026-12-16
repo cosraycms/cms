@@ -18,7 +18,7 @@ import { panelBase } from '../../lib/runtime.js';
  * can turn them off where its nodes are no pages a reader reaches; a link
  * the text has to a page stays, so its tab shows for it.
  */
-function pagesOffered() {
+export function pagesOffered() {
 	return window.Cosray?.system().pages !== false;
 }
 

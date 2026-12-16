@@ -300,7 +300,8 @@ describe('richtext dialogs', () => {
 		installBridge({ ...system, pages: false });
 		await editor();
 
-		await action('richtext:add-page-link');
+		// The button names no pages either.
+		await action('richtext:add-link');
 		const tabs = [...document.querySelectorAll<HTMLElement>('dialog [role="tab"]')].map((tab) =>
 			tab.textContent?.trim(),
 		);

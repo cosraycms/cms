@@ -41,7 +41,7 @@ import {
 	unsetStyle,
 	unsetTextAlign,
 } from './richtext/commands.js';
-import { openImageDialog, openLinkDialog } from './richtext/dialogs.js';
+import { openImageDialog, openLinkDialog, pagesOffered } from './richtext/dialogs.js';
 import createEditor from './richtext/editor.js';
 import { FORMAT, VERSION, docToPm, htmlToDoc, isFilledDoc } from './richtext/format.js';
 import { schema } from './richtext/schema.js';
@@ -790,7 +790,7 @@ export class CosrayRichtext extends HTMLElement {
 				key: 'link',
 				tool: 'link',
 				icon: 'link-45deg',
-				label: __('richtext:add-page-link'),
+				label: __(pagesOffered() ? 'richtext:add-page-link' : 'richtext:add-link'),
 				run: link,
 			},
 			{
