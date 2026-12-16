@@ -12,13 +12,14 @@ $theme = u($panelCookie ?? null)?->choice('theme');
 // narrow or a low screen. A frame its host sizes to the editor's content is
 // as low as the layout makes it, so there only the width decides.
 $compact = ($fitFrame ?? false) ? '(width < 40rem)' : '(width < 40rem), (height < 30rem)';
+$embedding = ($embedded ?? false) ? (($fitFrame ?? false) ? ' data-embedded="fit"' : ' data-embedded') : '';
 $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
 
 ?>
 <!DOCTYPE html>
 <html lang="<?= escape(str_replace('_', '-', (string) ($formatLocale ?? $localeId ?? 'en'))) ?>"<?php if (isset($timezone)): ?> data-timezone="<?= escape((string) $timezone) ?>"<?php endif ?><?php if ($theme !== null): ?> data-theme="<?= escape(
 	$theme,
-) ?>"<?php endif ?><?= ($embedded ?? false) ? ' data-embedded' : '' ?>>
+) ?>"<?php endif ?><?= $embedding ?>>
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />

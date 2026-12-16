@@ -162,6 +162,10 @@
 	}
 
 	& .cms-node-pane-scroll {
+		/* A sticky box keeps clear of its scroller's padding: this takes it
+		   back to the pane's edge. */
+		--cms-sticky-top: calc(-1 * var(--cms-space-8));
+
 		container: content / inline-size;
 		flex: 1 1 auto;
 		min-width: 0;
@@ -254,6 +258,8 @@
 		}
 
 		& .cms-node-pane-scroll {
+			--cms-sticky-top: 0;
+
 			padding: var(--cms-space-4);
 			overflow: visible;
 		}

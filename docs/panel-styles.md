@@ -35,7 +35,7 @@ Semantic and component tokens are the preferred project override points, but nam
 }
 ```
 
-An [embedded editor](api.md#embedded-editing) renders with `data-embedded` on `<html>`, its dialogs and toasts included, so a theme can style only the editors another application frames, for instance to match that application, and leave the panel as it is: write `html[data-embedded]` in place of `:root`.
+An [embedded editor](api.md#embedded-editing) renders with `data-embedded` on `<html>`, its dialogs and toasts included, so a theme can style only the editors another application frames, for instance to match that application, and leave the panel as it is: write `html[data-embedded]` in place of `:root`. Its value is `fit` where the application sizes the frame to the editor's height, which makes a viewport unit there a share of the editor's own height.
 
 Self-hosted fonts need their `@font-face` declarations as well. Check foreground/background pairs together in both themes. A fixed override applies to both; use `light-dark()` when they need different values.
 

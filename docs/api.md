@@ -292,7 +292,7 @@ The editor's pickers for a linked page and for references then find only matchin
 
 `"close": true` adds "Save and close" next to Save, for an application that closes its frame once the user is done. A save or creation from that button posts its `cms-ok` with `close: true`, and only once it succeeded, so a refused save keeps the editor open. It defaults to `false`; anything but a boolean answers `400`.
 
-`"fit": true` tells the editor that the application sizes its frame to the height [`cms-resize`](#embedded-editing) reports. Such a frame is as low as the editor's content, so only its width picks the [compact layout](panel-styles.md#layout-and-scrolling): a short form keeps the full one. It defaults to `false`; anything but a boolean answers `400`.
+`"fit": true` tells the editor that the application sizes its frame to the height [`cms-resize`](#embedded-editing) reports. Such a frame is as low as the editor's content, so only its width picks the [compact layout](panel-styles.md#layout-and-scrolling): a short form keeps the full one. Rich text fields grow with their text instead of stopping at a share of the frame's height, which would be one of their own, and their toolbar stays in view while the fields scroll. It defaults to `false`; anything but a boolean answers `400`.
 
 `"scheme": "light"` or `"dark"` shows the editor in the colour scheme of the application around it, which otherwise follows the system's: a light application would frame a dark editor on a system set to dark. Anything else answers `400`. To match the application's look as well, style embedded editors with a [theme](panel-styles.md).
 

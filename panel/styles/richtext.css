@@ -483,6 +483,21 @@
 	}
 }
 
+/* A frame its host fits to the editor is as high as its content, so a height
+   of the viewport would be one of the text: the text grows with its content
+   instead, the pane scrolls, and a field's toolbar stays at the pane's edge
+   while the text scrolls past. */
+:where(html[data-embedded='fit']) .cms-richtext {
+	& .ProseMirror {
+		max-height: none;
+	}
+
+	& > .cms-richtext-toolbar {
+		position: sticky;
+		top: var(--cms-sticky-top, 0);
+	}
+}
+
 /* The rich text editor's link dialog, on the modal's body. */
 .cms-link-dialog {
 	& .cms-link-dialog-picker {
