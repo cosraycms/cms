@@ -97,6 +97,7 @@ final class Handoff
 			$key = new EmbedSessions($config)->open($user, [
 				...$scope,
 				'library' => self::library($request, $body),
+				'pages' => self::pages($request, $body),
 				'within' => $within,
 				'close' => self::close($request, $body),
 				'fit' => self::fit($request, $body),
@@ -319,6 +320,24 @@ final class Handoff
 		}
 
 		return $library;
+	}
+
+	/**
+	 * Whether the editor links to pages, which it does unless the body says
+	 * `false`: an application whose nodes are no pages its readers reach
+	 * turns them off.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function pages(Request $request, array $body): bool
+	{
+		$pages = $body['pages'] ?? true;
+
+		if (!is_bool($pages)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`pages` is true or false.']);
+		}
+
+		return $pages;
 	}
 
 	/**

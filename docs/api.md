@@ -290,6 +290,8 @@ The editor's pickers for a linked page and for references then find only matchin
 
 `"library": false` keeps the editor from browsing the media library, for an application whose users should not see each other's files: the catalog is one for all who edit. Its controls then only upload, also where a link or a video's picture would be picked from the library, and a file uploaded a second time is stored once. It defaults to `true`; anything but a boolean answers `400`.
 
+`"pages": false` keeps the editor from linking to pages, for an application whose nodes are no pages its readers reach: a link to a node renders as the node's path, which leads nowhere there. Links then go to addresses and files, and a link the text has to a page keeps its tab. It defaults to `true`; anything but a boolean answers `400`.
+
 `"close": true` adds "Save and close" next to Save, for an application that closes its frame once the user is done. A save or creation from that button posts its `cms-ok` with `close: true`, and only once it succeeded, so a refused save keeps the editor open. It defaults to `false`; anything but a boolean answers `400`.
 
 `"fit": true` tells the editor that the application sizes its frame to the height [`cms-resize`](#embedded-editing) reports. Such a frame is as low as the editor's content, so only its width picks the [compact layout](panel-styles.md#layout-and-scrolling): a short form keeps the full one. Rich text fields grow with their text instead of stopping at a share of the frame's height, which would be one of their own, and their toolbar stays in view while the fields scroll. It defaults to `false`; anything but a boolean answers `400`.

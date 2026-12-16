@@ -33,6 +33,8 @@ export type BridgeSystem = {
 	allowedFiles: { file: string[]; image: string[]; video: string[] };
 	/** False where the page may not browse the media library: its controls only upload. */
 	library?: boolean;
+	/** False where the page offers no pages to link to: its links go to addresses and files. */
+	pages?: boolean;
 };
 
 /**

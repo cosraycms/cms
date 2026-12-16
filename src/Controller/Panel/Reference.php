@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Controller\Panel;
 
+use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
 use Cosray\Api\NodeQuery;
@@ -88,6 +89,13 @@ final class Reference extends Panel
 	 */
 	public function nodes(Cms $cms, Factory $factory): Response
 	{
+		$scope = $this->request->get('embed', null);
+
+		// An embedded editor whose application has no pages links to none.
+		if ($scope instanceof EmbedScope && !$scope->pages) {
+			throw new HttpForbidden($this->request);
+		}
+
 		$q = $this->stringParam('q');
 		$exclude = $this->stringParam('node');
 		$offset = $this->intParam('offset', 0, min: 0);

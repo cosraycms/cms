@@ -295,6 +295,19 @@ describe('richtext dialogs', () => {
 		expect(content.querySelector('a')?.getAttribute('data-asset')).toBe('terms');
 	});
 
+	it('offers no pages to link to where the page has none', async () => {
+		delete window.Cosray;
+		installBridge({ ...system, pages: false });
+		await editor();
+
+		await action('richtext:add-page-link');
+		const tabs = [...document.querySelectorAll<HTMLElement>('dialog [role="tab"]')].map((tab) =>
+			tab.textContent?.trim(),
+		);
+
+		expect(tabs).toEqual(['link:manual', 'media:images', 'media:files-documents']);
+	});
+
 	it('keeps the picked page marked when a later search lists it again', async () => {
 		await editor();
 		const pages = [

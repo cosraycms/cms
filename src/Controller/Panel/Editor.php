@@ -1859,6 +1859,7 @@ final class Editor extends Panel
 				$context->selected(),
 				$this->csrfToken(),
 				library: !$scope instanceof EmbedScope || $scope->library,
+				pages: !$scope instanceof EmbedScope || $scope->pages,
 			)->payload(),
 			'generatedPaths' => $generatedPaths,
 			'pathSourceFields' => $pathSourceFields,

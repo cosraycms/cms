@@ -378,6 +378,33 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'library' => 'tenant-1'])['status']);
 	}
 
+	public function testAnEmbedWithoutPagesFindsNoneToLinkTo(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$this->document('other');
+
+		$open = $this->handoff(['edit' => 'doc'])['body']['url'];
+		$this->assertStringContainsString(
+			'"pages":true',
+			$this->getHtmlResponse($this->makeRequest('GET', $open, ['authToken' => ''])),
+		);
+		$this->assertSame(['other'], $this->picked($this->base($open) . '/reference/nodes?node=doc'));
+
+		$closed = $this->handoff(['edit' => 'doc', 'pages' => false])['body']['url'];
+		$this->assertStringContainsString(
+			'"pages":false',
+			$this->getHtmlResponse($this->makeRequest('GET', $closed, ['authToken' => ''])),
+		);
+		$refused = $this->makeRequest('GET', $this->base($closed) . '/reference/nodes?node=doc', [
+			'authToken' => '',
+			'headers' => ['HX-Request' => 'true'],
+		]);
+		$this->assertSame(403, $refused->getStatusCode());
+
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'pages' => 'no'])['status']);
+	}
+
 	public function testAnEmbedLimitedByAFilterOpensFindsAndNamesOnlyItsNodes(): void
 	{
 		$this->authenticateAs('editor');

@@ -14,6 +14,15 @@ import { button, frame } from '../../lib/modal.js';
 import { panelBase } from '../../lib/runtime.js';
 
 /**
+ * Whether the page offers pages to link to. An embedded editor's application
+ * can turn them off where its nodes are no pages a reader reaches; a link
+ * the text has to a page stays, so its tab shows for it.
+ */
+function pagesOffered() {
+	return window.Cosray?.system().pages !== false;
+}
+
+/**
  * Exactly one of href, node and asset carries the target, matching the
  * richtext `link` mark's attributes; only an href takes a `rel`.
  *
@@ -233,12 +242,13 @@ function checkboxRow(input, text) {
 export function openLinkDialog({ owner, href, node, asset, blank, rel, add }) {
 	const id = `cms-link-dialog-${++ids}`;
 	/** @type {{ id: 'manually' | 'page' | 'images' | 'files', icon: string, label: string }[]} */
-	const tabs = [
+	const all = [
 		{ id: 'manually', icon: 'link-45deg', label: __('link:manual') },
 		{ id: 'page', icon: 'paragraph', label: __('node:page') },
 		{ id: 'images', icon: 'image', label: __('media:images') },
 		{ id: 'files', icon: 'file-earmark-richtext', label: __('media:files-documents') },
 	];
+	const tabs = all.filter((tab) => tab.id !== 'page' || pagesOffered() || node !== '');
 	let current = node !== '' ? 'page' : asset !== '' ? 'files' : 'manually';
 	let url = href;
 	let pickedNode = node;
