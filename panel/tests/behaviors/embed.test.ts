@@ -180,6 +180,131 @@ describe('embedded editor', () => {
 		vi.unstubAllGlobals();
 	});
 
+	describe('the height it needs', () => {
+		let frames: FrameRequestCallback[] = [];
+		const resizers: Array<() => void> = [];
+
+		beforeEach(() => {
+			frames = [];
+			resizers.length = 0;
+			vi.stubGlobal(
+				'ResizeObserver',
+				class {
+					constructor(callback: () => void) {
+						resizers.push(callback);
+					}
+					observe = vi.fn();
+					disconnect = vi.fn();
+				},
+			);
+			vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+				frames.push(callback);
+				return frames.length;
+			});
+			vi.stubGlobal('cancelAnimationFrame', () => undefined);
+		});
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		function flush(): void {
+			const pending = frames;
+			frames = [];
+			pending.forEach((callback) => callback(0));
+		}
+
+		// A frame of 800px whose head takes 60px: the pane scrolls the other 740.
+		function editor(content: number): HTMLElement {
+			document.body.innerHTML = `
+				<div data-embed data-embed-uid="node-1" data-embed-origins='["https://admin.example"]'
+					class="cms-node">
+					<header class="cms-page-head"></header>
+					<div class="cms-node-pane-scroll" style="padding-top: 32px; padding-bottom: 48px">
+						<div class="cms-node-column"></div>
+					</div>
+				</div>
+			`;
+			vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+			const scroller = document.querySelector<HTMLElement>('.cms-node-pane-scroll')!;
+			vi.spyOn(scroller, 'clientHeight', 'get').mockReturnValue(740);
+			const column = document.querySelector<HTMLElement>('.cms-node-column')!;
+			resize(column, content);
+
+			return column;
+		}
+
+		function resize(element: HTMLElement, height: number): void {
+			vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+				top: 0,
+				bottom: height,
+				height,
+			} as DOMRect);
+		}
+
+		function heights(): unknown[] {
+			return posted
+				.map(([message]) => message as { type: string; height?: number })
+				.filter((message) => message.type === 'cms-resize')
+				.map((message) => message.height);
+		}
+
+		it('reports what the content needs, not what the pane fills', () => {
+			editor(200);
+			uninstall = install();
+			flush();
+
+			// The head's 60px, the pane's padding and the column.
+			expect(heights()).toEqual([60 + 32 + 200 + 48]);
+			expect(posted[0][0]).toEqual({ type: 'cms-resize', uid: 'node-1', height: 340 });
+		});
+
+		it('reports again when the content changes, and only then', () => {
+			const column = editor(200);
+			uninstall = install();
+			flush();
+
+			resizers.forEach((callback) => callback());
+			flush();
+			resize(column, 1500.4);
+			resizers.forEach((callback) => callback());
+			flush();
+
+			expect(heights()).toEqual([340, 1641]);
+		});
+
+		it('asks for room for an open menu and as much as there is for a dialog', () => {
+			editor(200);
+			uninstall = install();
+			flush();
+
+			const menu = document.createElement('div');
+			menu.setAttribute('popover', 'auto');
+			document.body.append(menu);
+			resize(menu, 500);
+			menu.showPopover();
+			document.dispatchEvent(new Event('toggle'));
+			flush();
+			menu.hidePopover();
+			vi.spyOn(window.screen, 'availHeight', 'get').mockReturnValue(1200);
+			const dialog = document.createElement('dialog');
+			document.body.append(dialog);
+			dialog.setAttribute('open', '');
+			document.dispatchEvent(new Event('toggle'));
+			flush();
+
+			expect(heights()).toEqual([340, 516, 1200]);
+		});
+
+		it('says nothing where there is no editor to measure', () => {
+			render();
+			uninstall = install();
+			flush();
+
+			expect(posted).toEqual([]);
+		});
+	});
+
 	it('stays quiet outside an embedded editor', () => {
 		document.body.innerHTML =
 			'<span id="editor-dirty" hidden></span><output id="editor-status" class="is-success"></output>';

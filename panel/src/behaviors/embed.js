@@ -1,10 +1,11 @@
 // An editor framed by another application reports to its frame:
 // `cms-dirty` and `cms-pristine` as the unsaved-changes indicator flips,
 // `cms-ok` after a save or a creation, `cms-cancel` when the user cancels or
-// presses Escape, and `cms-unauthorized` once its session is over. Messages
-// carry the node uid and only go to the origins the site allows to frame the
-// panel. While the editor is open, it keeps its session alive: typing sends
-// no requests, and the session ends after an hour without one.
+// presses Escape, `cms-unauthorized` once its session is over, and
+// `cms-resize` with the height its content needs. Messages carry the node uid
+// and only go to the origins the site allows to frame the panel. While the
+// editor is open, it keeps its session alive: typing sends no requests, and
+// the session ends after an hour without one.
 
 import { composing } from '../lib/composing.js';
 import { noticeRefusal, SESSION_EVENT } from '../lib/csrf.js';
@@ -15,10 +16,17 @@ const ROOT = '[data-embed]';
 const INDICATOR = 'editor-dirty';
 const STATUS = 'editor-status';
 const KEEP_ALIVE = 5 * 60 * 1000;
+const HEAD = '.cms-node > .cms-page-head';
+const SCROLLER = '.cms-node-pane-scroll';
+const COLUMN = '.cms-node-column';
+// Room below an open menu, so its last entry does not touch the frame's edge.
+const OVERLAY_MARGIN = 16;
 
 /** @type {WeakSet<Element>} */
 const reported = new WeakSet();
 let over = false;
+let reportedHeight = 0;
+let frame = 0;
 
 /** @returns {HTMLElement | null} */
 function root() {
@@ -62,11 +70,83 @@ function watch(records) {
 		if (record.target instanceof HTMLElement && record.target.id === INDICATOR) {
 			post(record.target.hidden ? 'cms-pristine' : 'cms-dirty');
 		}
+
+		if (record.target instanceof HTMLDialogElement) {
+			schedule();
+		}
+	}
+}
+
+/**
+ * The height the editor needs to show all of its content: the frame's height
+ * minus the scrolling pane's, plus what the pane holds. The pane itself fills
+ * the frame, so its own height would only ever grow with the frame.
+ *
+ * @returns {number | null}
+ */
+function contentHeight() {
+	const scroller = document.querySelector(SCROLLER);
+	const column = scroller?.querySelector(COLUMN);
+
+	if (!(scroller instanceof HTMLElement) || !(column instanceof HTMLElement)) {
+		return null;
+	}
+
+	// The column's scroll height counts what reaches past its box, such as the
+	// field grid's trailing margin, which a negative margin takes back.
+	const style = getComputedStyle(scroller);
+	const held =
+		(Number.parseFloat(style.paddingTop) || 0) +
+		Math.max(column.getBoundingClientRect().height, column.scrollHeight) +
+		(Number.parseFloat(style.paddingBottom) || 0);
+
+	return document.documentElement.clientHeight - scroller.clientHeight + held;
+}
+
+// Menus and dialogs cannot reach outside the frame: an open menu needs the
+// frame to reach below it, an open dialog as much room as the host can give.
+/** @param {number} height */
+function withOverlays(height) {
+	let needed = height;
+
+	if (document.querySelector('dialog[open]') !== null) {
+		needed = Math.max(needed, window.screen.availHeight || 0);
+	}
+
+	for (const popover of document.querySelectorAll('[popover]')) {
+		if (popover.matches(':popover-open')) {
+			needed = Math.max(needed, popover.getBoundingClientRect().bottom + OVERLAY_MARGIN);
+		}
+	}
+
+	return needed;
+}
+
+function measure() {
+	frame = 0;
+	const content = contentHeight();
+
+	if (content === null) {
+		return;
+	}
+
+	const height = Math.ceil(withOverlays(content));
+
+	if (Math.abs(height - reportedHeight) >= 1) {
+		reportedHeight = height;
+		post('cms-resize', { height });
+	}
+}
+
+function schedule() {
+	if (root() !== null && frame === 0) {
+		frame = requestAnimationFrame(measure);
 	}
 }
 
 // A save swaps in a new status element; a successful one carries is-success.
 function settle() {
+	observe();
 	const status = document.getElementById(STATUS);
 
 	if (status !== null && status.classList.contains('is-success') && !reported.has(status)) {
@@ -149,16 +229,45 @@ async function keepAlive() {
 	}
 }
 
+/** @type {ResizeObserver | null} */
+let sizes = null;
+
+// A swap may replace the head and the column, so they are observed anew.
+function observe() {
+	if (sizes === null) {
+		return;
+	}
+
+	sizes.disconnect();
+
+	for (const selector of [HEAD, SCROLLER, COLUMN]) {
+		const element = document.querySelector(selector);
+
+		if (element !== null) {
+			sizes.observe(element);
+		}
+	}
+
+	schedule();
+}
+
 /** @returns {() => void} */
 export function install() {
 	const observer = new MutationObserver(watch);
-	observer.observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+	observer.observe(document.body, {
+		attributes: true,
+		attributeFilter: ['hidden', 'open'],
+		subtree: true,
+	});
+	sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
 	document.addEventListener('htmx:after:swap', settle);
 	document.addEventListener('click', cancel);
+	document.addEventListener('toggle', schedule, true);
 	window.addEventListener('keydown', escape);
 	document.addEventListener(SESSION_EVENT, expire);
 	const timer = window.setInterval(() => void keepAlive(), KEEP_ALIVE);
 	announceCreation();
+	observe();
 
 	// The page a frame lands on that loads after its session ended.
 	if (root()?.hasAttribute('data-embed-expired')) {
@@ -168,8 +277,14 @@ export function install() {
 
 	return () => {
 		observer.disconnect();
+		sizes?.disconnect();
+		sizes = null;
+		cancelAnimationFrame(frame);
+		frame = 0;
+		reportedHeight = 0;
 		document.removeEventListener('htmx:after:swap', settle);
 		document.removeEventListener('click', cancel);
+		document.removeEventListener('toggle', schedule, true);
 		window.removeEventListener('keydown', escape);
 		document.removeEventListener(SESSION_EVENT, expire);
 		window.clearInterval(timer);

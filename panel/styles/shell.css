@@ -367,6 +367,11 @@
 	& .cms-embed-locales {
 		margin-block-end: var(--cms-space-4);
 	}
+
+	/* The compact layout scrolls the page instead of the pane. */
+	@media (width < 40rem), (height < 30rem) {
+		overflow-y: auto;
+	}
 }
 
 @media (pointer: fine) {

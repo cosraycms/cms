@@ -22,16 +22,22 @@ let server: Server;
 // A real server rather than a routed page: Chrome blocks a page without a
 // local address from framing a local one.
 test.beforeAll(async () => {
-	server = createServer((_request, response) => {
+	server = createServer((request, response) => {
+		// `/fit` sizes the frame to the height its editor reports, `/short` makes it 300px tall.
+		const fit = request.url === '/fit';
+		const height = request.url === '/short' ? 300 : 800;
 		response.writeHead(200, { 'Content-Type': 'text/html' });
 		response.end(`<!doctype html><title>Host</title>
 			<ol id="messages"></ol>
-			<iframe src="${frameUrl}" style="width: 1200px; height: 800px"></iframe>
+			<iframe src="${frameUrl}" style="width: 1200px; height: ${height}px"></iframe>
 			<script>
 				addEventListener('message', (event) => {
 					const item = document.createElement('li');
 					item.textContent = event.origin + ' ' + JSON.stringify(event.data);
 					document.getElementById('messages').append(item);
+					if (${fit} && event.data?.type === 'cms-resize') {
+						document.querySelector('iframe').style.height = event.data.height + 'px';
+					}
 				});
 			</script>`);
 	});
@@ -43,9 +49,16 @@ test.afterAll(async () => {
 });
 
 /** Opens a host page that frames `url` and records the frame's messages. */
-async function host(page: Page, url: string): Promise<void> {
+async function host(page: Page, url: string, path = '/edit'): Promise<void> {
 	frameUrl = url;
-	await page.goto(`${HOST}/edit`);
+	await page.goto(HOST + path);
+}
+
+/** The heights the frame reported, in order. */
+async function heights(page: Page): Promise<number[]> {
+	const items = await page.locator('#messages li', { hasText: 'cms-resize' }).allTextContents();
+
+	return items.map((item) => JSON.parse(item.slice(item.indexOf(' ') + 1)).height as number);
 }
 
 test('an editor framed on another site saves without cookies and reports to its host', async ({
@@ -154,4 +167,40 @@ test('a frame whose session is unknown tells its host', async ({ page }) => {
 
 	await expect(page.locator('#messages')).toContainText('{"type":"cms-unauthorized","uid":null}');
 	await expect(page.frameLocator('iframe').getByRole('heading')).toBeVisible();
+});
+
+test('a frame sized to the height its editor reports shows all of it without scrolling', async ({
+	page,
+}) => {
+	const scrolls = () =>
+		page
+			.frameLocator('iframe')
+			.locator('.cms-node-pane-scroll')
+			.evaluate((element) => element.scrollHeight - element.clientHeight);
+
+	// One field fits the compact layout of a frame below 30rem, all of them the full one.
+	await host(page, await handoff(page, { edit: 'browserarticle', fields: ['teaser'] }), '/fit');
+	await expect(page.frameLocator('iframe').getByLabel('Teaser')).toBeVisible();
+	await expect.poll(scrolls).toBe(0);
+	const short = (await heights(page)).at(-1) ?? 0;
+
+	expect(short).toBeLessThan(480);
+	await expect(page.locator('iframe')).toHaveCSS('height', `${short}px`);
+
+	await host(page, await handoff(page, { edit: 'browserarticle' }), '/fit');
+	await expect(page.frameLocator('iframe').getByLabel('Teaser')).toBeVisible();
+	await expect.poll(async () => (await heights(page)).at(-1) ?? 0).toBeGreaterThan(480);
+	await expect.poll(scrolls).toBe(0);
+	await expect(page.locator('iframe')).toHaveCSS('height', `${(await heights(page)).at(-1)}px`);
+});
+
+test('a frame too short for the full layout scrolls the compact one', async ({ page }) => {
+	await host(page, await handoff(page, { edit: 'browserarticle' }), '/short');
+	await expect(page.frameLocator('iframe').getByLabel('Teaser')).toBeAttached();
+
+	// A wheel, as a user scrolls: a script could scroll even what hides its overflow.
+	await page.locator('iframe').hover();
+	await page.mouse.wheel(0, 600);
+	const embed = page.frameLocator('iframe').locator('.cms-embed');
+	await expect.poll(() => embed.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
