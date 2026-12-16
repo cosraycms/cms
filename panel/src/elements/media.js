@@ -382,8 +382,10 @@ class MediaControl extends HTMLElement {
 
 		const which = roots.indexOf(root);
 		const { tagName, className } = active;
+		// Only text inputs have a selection: a file input or a checkbox gives null.
 		const range =
-			active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
+			(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) &&
+			active.selectionStart !== null
 				? [active.selectionStart, active.selectionEnd]
 				: null;
 

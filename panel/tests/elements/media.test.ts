@@ -1706,6 +1706,22 @@ describe('media uploads', () => {
 		},
 	);
 
+	it('finishes an upload while a control without a text selection holds focus', async () => {
+		vi.spyOn(window.Cosray!, 'upload').mockResolvedValueOnce({
+			ok: true,
+			uid: 'fine',
+			filename: 'fine.pdf',
+		});
+		const { element } = await media('cosray-file', {
+			value: {},
+			field: { name: 'downloads' },
+		});
+		element.querySelector<HTMLInputElement>('input[type="file"]')!.focus();
+		upload(element);
+
+		await vi.waitFor(() => expect(element.textContent).toContain('fine.pdf'));
+	});
+
 	it('says at the field which upload failed until the next one', async () => {
 		const toast = vi.spyOn(window.Cosray!.toast, 'error');
 		vi.spyOn(window.Cosray!, 'upload')
