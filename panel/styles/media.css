@@ -84,7 +84,7 @@
 	}
 
 	/* No shell: the panes stop scrolling internally and the page scrolls. */
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		overflow: visible;
 
 		& .cms-media-workspace {
@@ -185,7 +185,7 @@
 	}
 
 	/* No shell: a strip above the content. */
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: flex-start;

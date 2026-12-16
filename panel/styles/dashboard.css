@@ -134,7 +134,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-dashboard {
 		& .cms-dashboard-body {
 			margin: 0;

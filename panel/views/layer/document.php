@@ -8,6 +8,10 @@ $catalog = (array) u(
 $importMap = (array) u($importMap ?? []);
 $liveReload = u($liveReload ?? null);
 $theme = u($panelCookie ?? null)?->choice('theme');
+// The compact layout stacks the shell and scrolls the page as a whole, on a
+// narrow or a low screen. A frame its host sizes to the editor's content is
+// as low as the layout makes it, so there only the width decides.
+$compact = ($fitFrame ?? false) ? '(width < 40rem)' : '(width < 40rem), (height < 30rem)';
 $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
 
 ?>
@@ -20,6 +24,15 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<?php // The canvas takes the scheme before the stylesheets load. ?>
 	<meta name="color-scheme" content="<?= escape($theme ?? 'light dark') ?>">
+	<?php /* Stylesheets and scripts take the compact layout from data-compact,
+	 * which this sets before the first paint, so one media query decides it. */ ?>
+	<script>(() => {
+		const compact = matchMedia(<?= json_encode($compact, $jsonFlags) ?>);
+		const update = () => document.documentElement.toggleAttribute('data-compact', compact.matches);
+
+		update();
+		compact.addEventListener('change', update);
+	})();</script>
 	<title><?= escape(__('panel:title')) ?></title>
 	<meta name="csrf-token" content="<?= escape((string) ($csrfToken ?? '')) ?>">
 <?php if (is_string($liveReload) && $liveReload !== ''): ?>

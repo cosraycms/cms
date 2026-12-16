@@ -594,7 +594,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-menus {
 		& .cms-menus-body {
 			padding-inline: var(--cms-space-4);

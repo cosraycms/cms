@@ -4,18 +4,22 @@ import { selectTab } from './tabs.js';
 // The node inspector collapses to a strip of quick controls. Beside the fields
 // the choice lives in the panel cookie the server reads, so a page arrives in
 // its state and never slides on load. Narrower, the inspector starts collapsed
-// and data-open lasts for the page; in the shell's middle band, whose query
-// matches inspector.css, it opens over the fields as a layer that Escape
-// and a press outside close. The strip's status follows the head's actions,
+// and data-open lasts for the page; in the shell's middle band, wider than
+// the compact layout, it opens over the fields as a layer that Escape and a
+// press outside close. The strip's status follows the head's actions,
 // which every save and switch draws again.
 
 const ROOT = '[data-inspector]';
 const ACTIONS = 'editor-actions';
 const BESIDE = '(width >= 88rem)';
-const OVER = '(width >= 40rem) and (height >= 30rem) and (width < 88rem)';
 
 /** @type {HTMLElement | null} */
 let opener = null;
+
+/** Whether the inspector opens over the fields, as inspector.css lays it out. */
+function over() {
+	return !document.documentElement.hasAttribute('data-compact') && !matchMedia(BESIDE).matches;
+}
 
 /**
  * @param {HTMLElement} inspector
@@ -125,7 +129,7 @@ function keydown(event) {
 		event.defaultPrevented ||
 		!(target instanceof Element) ||
 		target.closest('dialog') ||
-		!matchMedia(OVER).matches
+		!over()
 	) {
 		return;
 	}
@@ -144,10 +148,7 @@ function keydown(event) {
 function pointerdown(event) {
 	const target = event.target;
 
-	if (
-		matchMedia(OVER).matches &&
-		!(target instanceof Element && target.closest(`${ROOT}, dialog, [popover]`))
-	) {
+	if (over() && !(target instanceof Element && target.closest(`${ROOT}, dialog, [popover]`))) {
 		closeLayers();
 	}
 }

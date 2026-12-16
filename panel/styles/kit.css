@@ -392,7 +392,7 @@
 	font-size: var(--cms-font-size-xs);
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-kit-page,
 	.cms-kit-body,
 	.cms-kit-scroll {

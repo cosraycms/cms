@@ -403,7 +403,7 @@
 }
 
 /* Above the fields, not below: a publish toggle under a long form is unreachable. */
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-inspector,
 	.cms-inspector[data-collapsed] {
 		position: static;

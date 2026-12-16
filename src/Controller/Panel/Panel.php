@@ -146,6 +146,7 @@ abstract class Panel
 				},
 				'messages' => $this->messages(),
 				'panelCookie' => $this->panelCookie(),
+				'fitFrame' => $this->fitFrame(),
 			],
 			$data,
 		);
@@ -161,6 +162,14 @@ abstract class Panel
 		return $embed instanceof EmbedScope && $embed->scheme !== null
 			? $cookie->with('theme', $embed->scheme)
 			: $cookie;
+	}
+
+	/** Whether the page is an editor in a frame its host sizes to the editor's content. */
+	private function fitFrame(): bool
+	{
+		$embed = $this->request->get('embed', null);
+
+		return $embed instanceof EmbedScope && $embed->fit;
 	}
 
 	/**

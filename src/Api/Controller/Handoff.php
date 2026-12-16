@@ -99,6 +99,7 @@ final class Handoff
 				'library' => self::library($request, $body),
 				'within' => $within,
 				'close' => self::close($request, $body),
+				'fit' => self::fit($request, $body),
 				'scheme' => self::scheme($request, $body),
 			]);
 			$path = $scope['node'] !== null
@@ -335,6 +336,23 @@ final class Handoff
 		}
 
 		return $close;
+	}
+
+	/**
+	 * Whether the host sizes its frame to the height the editor reports. It
+	 * does not unless the body says `true`.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function fit(Request $request, array $body): bool
+	{
+		$fit = $body['fit'] ?? false;
+
+		if (!is_bool($fit)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`fit` is true or false.']);
+		}
+
+		return $fit;
 	}
 
 	/**

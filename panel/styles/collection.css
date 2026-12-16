@@ -366,7 +366,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-collection {
 		overflow: visible;
 
@@ -1064,7 +1064,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-tokens .cms-tokens-lead {
 		padding-inline: var(--cms-space-4);
 	}

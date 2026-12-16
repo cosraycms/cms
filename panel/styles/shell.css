@@ -75,7 +75,7 @@
 		}
 	}
 
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		/* Stacked, no column sits beside a pane and every side is an edge. */
 		--cms-pane-border-start: 0;
 		--cms-pane-border-end: 0;
@@ -322,7 +322,7 @@
 		padding: var(--cms-space-3) var(--cms-space-1) var(--cms-space-4);
 	}
 
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		padding-inline: var(--cms-space-4);
 	}
 }
@@ -369,7 +369,7 @@
 	}
 
 	/* The compact layout scrolls the page instead of the pane. */
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		overflow-y: auto;
 	}
 }
@@ -521,7 +521,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-sidebar {
 		flex-basis: auto;
 		width: 100%;
@@ -692,7 +692,7 @@
 		}
 	}
 
-	@media (width < 40rem), (height < 30rem) {
+	:where(html[data-compact]) & {
 		& .cms-page-head,
 		& .cms-page-toolbar {
 			padding-inline: var(--cms-space-4);

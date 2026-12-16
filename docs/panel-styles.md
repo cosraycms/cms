@@ -128,6 +128,8 @@ Markup that changes place keeps one form. A block of the blocks canvas renders t
 
 The current shell uses bounded, independently scrolling regions on larger screens and document scrolling on small or short viewports. See [shell.css](../panel/styles/shell.css), with the page frame, and each area stylesheet for actual breakpoints and pane geometry rather than maintaining another numeric specification here.
 
+That compact layout has one condition: a script in the head of [layer/document.php](../panel/views/layer/document.php) sets `data-compact` on `<html>` from one media query before the first paint, and keeps it current. Stylesheets write `:where(html[data-compact]) {…}`, or `:where(html[data-compact]) & {…}` inside a rule, in place of a media query, and scripts read the attribute; `:where()` keeps the specificity a media query had. An [embedded editor](api.md#embedded-editing) whose host fits the frame to its content is as low as its layout makes it, so there the width alone decides.
+
 Constraints to consider when trying another layout:
 
 - A flex scroller and its flex ancestors need `min-height: 0` to shrink; otherwise content can grow instead of scrolling.

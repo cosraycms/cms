@@ -241,7 +241,7 @@
 	}
 }
 
-@media (width < 40rem), (height < 30rem) {
+:where(html[data-compact]) {
 	.cms-node {
 		& .cms-node-panes {
 			flex-direction: column;
