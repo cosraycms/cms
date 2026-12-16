@@ -398,6 +398,17 @@ describe('the toolbar from the keyboard', () => {
 		expect(document.activeElement).toBe(text(element));
 	});
 
+	// An embedded editor's frame cancels on an Escape nothing claimed.
+	it('leaves Escape in the text to the page', async () => {
+		const element = await field(['bold']);
+		const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+		text(element).focus();
+		text(element).dispatchEvent(escape);
+
+		expect(escape.defaultPrevented).toBe(false);
+	});
+
 	it('leaves the bubble alone while nothing is selected', async () => {
 		const element = await field(['bold', 'italic']);
 

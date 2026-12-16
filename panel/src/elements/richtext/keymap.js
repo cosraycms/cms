@@ -3,14 +3,7 @@
 /** @import { Vocabulary } from './vocabulary.js' */
 
 import { keymap } from 'prosemirror-keymap';
-import {
-	chainCommands,
-	exitCode,
-	joinDown,
-	joinUp,
-	selectParentNode,
-	toggleMark,
-} from 'prosemirror-commands';
+import { chainCommands, exitCode, joinDown, joinUp, toggleMark } from 'prosemirror-commands';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { undo, redo } from 'prosemirror-history';
 import {
@@ -77,7 +70,6 @@ export function buildKeymap(v) {
 		Backspace: chainCommands(liftListItem(listItem)),
 		'Alt-ArrowUp': joinUp,
 		'Alt-ArrowDown': joinDown,
-		Escape: selectParentNode,
 	});
 }
 
