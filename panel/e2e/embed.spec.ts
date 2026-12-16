@@ -73,6 +73,7 @@ test('an editor framed on another site saves without cookies and reports to its 
 
 	await expect(teaser).toBeVisible();
 	await expect(frame.getByLabel('Title')).toHaveCount(0);
+	await expect(frame.getByRole('button', { name: 'Save and close' })).toHaveCount(0);
 
 	await teaser.fill('Written in a frame');
 	await expect(messages).toContainText('{"type":"cms-dirty","uid":"browserarticle"}');
@@ -203,4 +204,29 @@ test('a frame too short for the full layout scrolls the compact one', async ({ p
 	await page.mouse.wheel(0, 600);
 	const embed = page.frameLocator('iframe').locator('.cms-embed');
 	await expect.poll(() => embed.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
+test('an editor opened to close tells its host to close after saving or creating', async ({
+	page,
+}) => {
+	await host(
+		page,
+		await handoff(page, { edit: 'browserarticle', fields: ['teaser'], close: true }),
+	);
+	const frame = page.frameLocator('iframe');
+	const messages = page.locator('#messages');
+
+	await frame.getByLabel('Teaser').fill('Saved to close');
+	await frame.getByRole('button', { name: 'Save and close' }).click();
+	await expect(messages).toContainText('{"type":"cms-ok","uid":"browserarticle","close":true}');
+
+	await host(
+		page,
+		await handoff(page, { create: 'article', fields: ['title', 'date'], close: true }),
+	);
+	const creating = page.frameLocator('iframe');
+	await creating.getByLabel('Title').fill('Created to close');
+	await creating.getByLabel('Date').fill('2026-12-16');
+	await creating.getByRole('button', { name: 'Save and close' }).click();
+	await expect(page.locator('#messages')).toContainText('"created":true,"close":true');
 });

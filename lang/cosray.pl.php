@@ -244,6 +244,7 @@ return [
 		'editor:save' => 'Zapisz',
 		'editor:save-anyway' => 'Zapisz mimo to',
 		'editor:save-as-draft' => 'Zapisz jako wersję roboczą',
+		'editor:save-close' => 'Zapisz i zamknij',
 		'editor:save-draft' => 'Zapisz wersję roboczą',
 		'editor:saved' => 'Zapisano',
 		'editor:saved-online' => 'Zapisano – teraz online',

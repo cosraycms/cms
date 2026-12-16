@@ -230,6 +230,7 @@ return [
 		'editor:save' => 'Salva',
 		'editor:save-anyway' => 'Salva comunque',
 		'editor:save-as-draft' => 'Salva come bozza',
+		'editor:save-close' => 'Salva e chiudi',
 		'editor:save-draft' => 'Salva bozza',
 		'editor:saved' => 'Salvato',
 		'editor:saved-online' => 'Salvato – ora online',

@@ -177,6 +177,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => 'intro'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['xx']])['status']);
 		$this->assertSame(400, $this->handoff(['create' => 'unknown-type'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'close' => 'yes'])['status']);
 
 		foreach ([
 			['title' => 'Plain'],
@@ -252,12 +253,29 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame('no-store', $response->getHeaderLine('Cache-Control'));
 		$this->assertStringContainsString('data-embed-uid="doc"', $html);
 		$this->assertStringContainsString('data-embed-cancel', $html);
+		$this->assertStringNotContainsString('data-embed-close', $html);
 		$this->assertStringContainsString('name="apply" value="publish"', $html);
 		$this->assertStringContainsString('content[intro]', $html);
 		$this->assertStringNotContainsString('content[title]', $html);
 		$this->assertStringNotContainsString('cms-shell', $html);
 		$this->assertStringContainsString('action="' . $base . '/node/doc"', $html);
 		$this->assertStringContainsString('window.COSRAY_BASE_PATH = "' . $base . '/"', $html);
+	}
+
+	public function testAnEmbedOpenedToCloseOffersToSaveAndClose(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+
+		foreach ([
+			$this->handoff(['edit' => 'doc', 'close' => true]),
+			$this->handoff(['create' => 'test-document', 'close' => true]),
+		] as $handoff) {
+			$this->assertSame(201, $handoff['status'], json_encode($handoff['body']));
+			$html = $this->getHtmlResponse($this->makeRequest('GET', $handoff['body']['url'], ['authToken' => '']));
+
+			$this->assertStringContainsString('data-embed-close', $html);
+		}
 	}
 
 	public function testTheEmbeddedEditorSavesOnlyItsFields(): void

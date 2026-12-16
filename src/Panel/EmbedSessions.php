@@ -48,9 +48,9 @@ final class EmbedSessions
 	/**
 	 * Opens a session for the user, limited to the scope, and returns its
 	 * key. The scope holds `node` or `type`, and `fields`, `locales`,
-	 * `content`, `library` and `within` as Embed takes them.
+	 * `content`, `library`, `within` and `close` as Embed takes them.
 	 *
-	 * @param array{node: ?string, type: ?string, fields: ?list<string>, locales: ?list<string>, content: array<string, mixed>, library: bool, within: ?array<array-key, mixed>} $scope
+	 * @param array{node: ?string, type: ?string, fields: ?list<string>, locales: ?list<string>, content: array<string, mixed>, library: bool, within: ?array<array-key, mixed>, close: bool} $scope
 	 */
 	public function open(User $user, array $scope): string
 	{
@@ -119,6 +119,7 @@ final class EmbedSessions
 			origins: $this->config->panel->embed,
 			library: ($data['library'] ?? true) !== false,
 			within: is_array($data['within'] ?? null) ? $data['within'] : null,
+			close: ($data['close'] ?? false) === true,
 		);
 	}
 

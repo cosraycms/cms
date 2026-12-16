@@ -230,6 +230,7 @@ return [
 		'editor:save' => 'Guardar',
 		'editor:save-anyway' => 'Guardar mesmo assim',
 		'editor:save-as-draft' => 'Guardar como rascunho',
+		'editor:save-close' => 'Guardar e fechar',
 		'editor:save-draft' => 'Guardar rascunho',
 		'editor:saved' => 'Guardado',
 		'editor:saved-online' => 'Guardado – agora online',

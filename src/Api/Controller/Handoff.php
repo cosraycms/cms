@@ -98,6 +98,7 @@ final class Handoff
 				...$scope,
 				'library' => self::library($request, $body),
 				'within' => $within,
+				'close' => self::close($request, $body),
 			]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
@@ -316,6 +317,23 @@ final class Handoff
 		}
 
 		return $library;
+	}
+
+	/**
+	 * Whether the editor offers to save and close, for a host that closes its
+	 * frame once told so. It does not unless the body says `true`.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function close(Request $request, array $body): bool
+	{
+		$close = $body['close'] ?? false;
+
+		if (!is_bool($close)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`close` is true or false.']);
+		}
+
+		return $close;
 	}
 
 	/**

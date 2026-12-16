@@ -230,6 +230,7 @@ return [
 		'editor:save' => 'Save',
 		'editor:save-anyway' => 'Save anyway',
 		'editor:save-as-draft' => 'Save as draft',
+		'editor:save-close' => 'Save and close',
 		'editor:save-draft' => 'Save draft',
 		'editor:saved' => 'Saved',
 		'editor:saved-online' => 'Saved – online now',

@@ -71,6 +71,68 @@ describe('embedded editor', () => {
 		expect(types()).toEqual(['cms-ok', 'cms-cancel']);
 	});
 
+	it('tells the frame to close after a save from the button that closes, and only then', () => {
+		render();
+		uninstall = install();
+		const embed = document.querySelector('[data-embed]')!;
+		embed.insertAdjacentHTML(
+			'beforeend',
+			`<form id="form"></form>
+			<button form="form" data-editor-submit>Save</button>
+			<button form="form" data-editor-submit data-embed-close>Save and close</button>`,
+		);
+		const form = document.querySelector('form')!;
+		const [save, saveAndClose] = document.querySelectorAll('button[form]');
+		const saved = () => {
+			const status = document.createElement('output');
+			status.id = 'editor-status';
+			status.className = 'is-success';
+			document.getElementById('editor-status')!.replaceWith(status);
+			document.dispatchEvent(new Event('htmx:after:swap'));
+		};
+		const failed = () => {
+			document
+				.getElementById('editor-status')!
+				.replaceWith(Object.assign(document.createElement('output'), { id: 'editor-status' }));
+			document.dispatchEvent(new Event('htmx:after:swap'));
+		};
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		form.requestSubmit(saveAndClose as HTMLButtonElement);
+		failed();
+		form.requestSubmit(save as HTMLButtonElement);
+		saved();
+		form.requestSubmit(saveAndClose as HTMLButtonElement);
+		saved();
+
+		expect(
+			posted.filter(([, origin]) => origin === 'https://admin.example').map(([m]) => m),
+		).toEqual([
+			{ type: 'cms-ok', uid: 'node-1' },
+			{ type: 'cms-ok', uid: 'node-1', close: true },
+		]);
+	});
+
+	it('tells the frame to close once the node it created with the button that closes opens', () => {
+		render();
+		uninstall = install();
+		document
+			.querySelector('[data-embed]')!
+			.insertAdjacentHTML(
+				'beforeend',
+				'<form id="form"></form><button form="form" data-embed-close>Save and close</button>',
+			);
+		const form = document.querySelector('form')!;
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		form.requestSubmit(document.querySelector<HTMLButtonElement>('[data-embed-close]'));
+		// htmx swaps in the new node's editor.
+		document.querySelector('[data-embed]')!.setAttribute('data-embed-created', '');
+		document.dispatchEvent(new Event('htmx:after:swap'));
+
+		expect(posted[0][0]).toEqual({ type: 'cms-ok', uid: 'node-1', created: true, close: true });
+	});
+
 	it('cancels on Escape', () => {
 		render();
 		uninstall = install();

@@ -108,10 +108,21 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 				<button class="cms-button cms-button-secondary" type="button" data-embed-cancel>
 					<?= escape(__('editor:cancel')) ?>
 				</button>
-				<button class="cms-button cms-button-primary" type="submit" form="node-editor-form" data-editor-submit>
+				<?php $closes = (bool) ($embed['close'] ?? false); ?>
+				<button
+					class="cms-button <?= $closes ? 'cms-button-secondary' : 'cms-button-primary' ?>"
+					type="submit"
+					form="node-editor-form"
+					data-editor-submit>
 					<?= Icon::render('floppy') ?>
 					<?= escape(__('editor:save')) ?>
 				</button>
+				<?php if ($closes): ?>
+					<?php // The frame learns from the save's cms-ok that it may close. ?>
+					<button class="cms-button cms-button-primary" type="submit" form="node-editor-form" data-editor-submit data-embed-close>
+						<?= escape(__('editor:save-close')) ?>
+					</button>
+				<?php endif ?>
 			<?php else: ?>
 				<?php if ($edit): ?>
 					<button

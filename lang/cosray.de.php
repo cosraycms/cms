@@ -233,6 +233,7 @@ return [
 		'editor:save' => 'Speichern',
 		'editor:save-anyway' => 'Trotzdem speichern',
 		'editor:save-as-draft' => 'Als Entwurf speichern',
+		'editor:save-close' => 'Speichern & schließen',
 		'editor:save-draft' => 'Entwurf speichern',
 		'editor:saved' => 'Gespeichert',
 		'editor:saved-online' => 'Gespeichert – jetzt online',

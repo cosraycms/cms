@@ -233,6 +233,7 @@ return [
 		'editor:save' => 'Opslaan',
 		'editor:save-anyway' => 'Toch opslaan',
 		'editor:save-as-draft' => 'Opslaan als concept',
+		'editor:save-close' => 'Opslaan en sluiten',
 		'editor:save-draft' => 'Concept opslaan',
 		'editor:saved' => 'Opgeslagen',
 		'editor:saved-online' => 'Opgeslagen – nu online',

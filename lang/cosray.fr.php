@@ -230,6 +230,7 @@ return [
 		'editor:save' => 'Enregistrer',
 		'editor:save-anyway' => 'Enregistrer quand même',
 		'editor:save-as-draft' => 'Enregistrer comme brouillon',
+		'editor:save-close' => 'Enregistrer et fermer',
 		'editor:save-draft' => 'Enregistrer le brouillon',
 		'editor:saved' => 'Enregistré',
 		'editor:saved-online' => 'Enregistré – en ligne maintenant',

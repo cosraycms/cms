@@ -1,6 +1,7 @@
 // An editor framed by another application reports to its frame:
 // `cms-dirty` and `cms-pristine` as the unsaved-changes indicator flips,
-// `cms-ok` after a save or a creation, `cms-cancel` when the user cancels or
+// `cms-ok` after a save or a creation, with `close: true` when the user
+// saved with the button that closes, `cms-cancel` when the user cancels or
 // presses Escape, `cms-unauthorized` once its session is over, and
 // `cms-resize` with the height its content needs. Messages carry the node uid
 // and only go to the origins the site allows to frame the panel. While the
@@ -27,6 +28,8 @@ const reported = new WeakSet();
 let over = false;
 let reportedHeight = 0;
 let frame = 0;
+// Whether the latest save came from the button that saves and closes.
+let closing = false;
 
 /** @returns {HTMLElement | null} */
 function root() {
@@ -144,6 +147,16 @@ function schedule() {
 	}
 }
 
+/** @param {SubmitEvent} event */
+function remember(event) {
+	closing = event.submitter instanceof Element && event.submitter.hasAttribute('data-embed-close');
+}
+
+/** @returns {Record<string, unknown>} */
+function closes() {
+	return closing ? { close: true } : {};
+}
+
 // A save swaps in a new status element; a successful one carries is-success.
 function settle() {
 	observe();
@@ -151,20 +164,20 @@ function settle() {
 
 	if (status !== null && status.classList.contains('is-success') && !reported.has(status)) {
 		reported.add(status);
-		post('cms-ok');
+		post('cms-ok', closes());
 	}
 
 	announceCreation();
 }
 
-// Creating redirects to the new node's editor, flagged so the frame learns
-// the node exists.
+// Creating opens the new node's editor, flagged so the frame learns the node
+// exists. htmx swaps it in, so the save that created it is still remembered.
 function announceCreation() {
 	const element = root();
 
 	if (element !== null && element.hasAttribute('data-embed-created') && !reported.has(element)) {
 		reported.add(element);
-		post('cms-ok', { created: true });
+		post('cms-ok', { created: true, ...closes() });
 	}
 }
 
@@ -262,6 +275,7 @@ export function install() {
 	sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
 	document.addEventListener('htmx:after:swap', settle);
 	document.addEventListener('click', cancel);
+	document.addEventListener('submit', remember, true);
 	document.addEventListener('toggle', schedule, true);
 	window.addEventListener('keydown', escape);
 	document.addEventListener(SESSION_EVENT, expire);
@@ -282,8 +296,10 @@ export function install() {
 		cancelAnimationFrame(frame);
 		frame = 0;
 		reportedHeight = 0;
+		closing = false;
 		document.removeEventListener('htmx:after:swap', settle);
 		document.removeEventListener('click', cancel);
+		document.removeEventListener('submit', remember, true);
 		document.removeEventListener('toggle', schedule, true);
 		window.removeEventListener('keydown', escape);
 		document.removeEventListener(SESSION_EVENT, expire);

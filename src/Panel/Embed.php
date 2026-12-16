@@ -22,6 +22,7 @@ final readonly class Embed
 	 * @param bool $library whether the editor browses the media library; without it, it only uploads
 	 * @param ?array<array-key, mixed> $within a filter, as Finder\Nodes::match() takes it, on the
 	 *        nodes the editor's pickers find and name; null for all the user reads
+	 * @param bool $close whether the editor offers to save and close, which tells the frame to close
 	 */
 	public function __construct(
 		public string $base,
@@ -33,6 +34,7 @@ final readonly class Embed
 		public array $origins,
 		public bool $library = true,
 		public ?array $within = null,
+		public bool $close = false,
 	) {}
 
 	public function edits(string $uid): bool

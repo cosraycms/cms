@@ -1595,7 +1595,7 @@ final class Editor extends Panel
 	 *     backLabel: string,
 	 *     activeCollection: ?string,
 	 *     links: NodeUrls,
-	 *     embed: ?array{origins: list<string>, fields: ?list<string>, created: bool},
+	 *     embed: ?array{origins: list<string>, fields: ?list<string>, created: bool, close: bool},
 	 * }
 	 */
 	private function origin(): array
@@ -1617,6 +1617,7 @@ final class Editor extends Panel
 					'origins' => $scope->origins,
 					'fields' => $scope->fields,
 					'created' => $this->request->param('created', '') === '1',
+					'close' => $scope->close,
 				],
 			]);
 		}
