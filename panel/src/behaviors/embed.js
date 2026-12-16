@@ -96,13 +96,15 @@ function contentHeight() {
 	}
 
 	// The column's scroll height counts what reaches past its box, such as the
-	// field grid's trailing margin, which a negative margin takes back.
+	// field grid's trailing margin, which a negative margin takes back. The pane
+	// scrolls for that only where it reaches past the padding below the column too.
 	const style = getComputedStyle(scroller);
+	const boxed =
+		column.getBoundingClientRect().height + (Number.parseFloat(style.paddingBottom) || 0);
 	const held =
 		(Number.parseFloat(style.borderTopWidth) || 0) +
 		(Number.parseFloat(style.paddingTop) || 0) +
-		Math.max(column.getBoundingClientRect().height, column.scrollHeight) +
-		(Number.parseFloat(style.paddingBottom) || 0) +
+		Math.max(boxed, column.scrollHeight) +
 		(Number.parseFloat(style.borderBottomWidth) || 0);
 
 	// Where a CSS pixel is no whole device pixel, the frame and the pane end on
