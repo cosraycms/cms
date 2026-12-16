@@ -99,11 +99,19 @@ function contentHeight() {
 	// field grid's trailing margin, which a negative margin takes back.
 	const style = getComputedStyle(scroller);
 	const held =
+		(Number.parseFloat(style.borderTopWidth) || 0) +
 		(Number.parseFloat(style.paddingTop) || 0) +
 		Math.max(column.getBoundingClientRect().height, column.scrollHeight) +
-		(Number.parseFloat(style.paddingBottom) || 0);
+		(Number.parseFloat(style.paddingBottom) || 0) +
+		(Number.parseFloat(style.borderBottomWidth) || 0);
 
-	return document.documentElement.clientHeight - scroller.clientHeight + held;
+	// Where a CSS pixel is no whole device pixel, the frame and the pane end on
+	// a device pixel. Whole-pixel sizes such as clientHeight round the two
+	// apart, by a pixel more or less from one frame height to the next, and the
+	// host would switch between those heights for good.
+	const frame = document.documentElement.getBoundingClientRect().height;
+
+	return frame - scroller.getBoundingClientRect().height + held;
 }
 
 // Menus and dialogs cannot reach outside the frame: an open menu needs the

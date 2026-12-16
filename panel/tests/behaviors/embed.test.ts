@@ -287,16 +287,15 @@ describe('embedded editor', () => {
 					</div>
 				</div>
 			`;
-			vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
-			const scroller = document.querySelector<HTMLElement>('.cms-node-pane-scroll')!;
-			vi.spyOn(scroller, 'clientHeight', 'get').mockReturnValue(740);
+			resize(document.documentElement, 800);
+			resize(document.querySelector<HTMLElement>('.cms-node-pane-scroll')!, 740);
 			const column = document.querySelector<HTMLElement>('.cms-node-column')!;
 			resize(column, content);
 
 			return column;
 		}
 
-		function resize(element: HTMLElement, height: number): void {
+		function resize(element: Element, height: number): void {
 			vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
 				top: 0,
 				bottom: height,
@@ -333,6 +332,29 @@ describe('embedded editor', () => {
 			flush();
 
 			expect(heights()).toEqual([340, 1641]);
+		});
+
+		it('keeps its height where the frame ends between whole pixels', () => {
+			// At a device pixel ratio of 1.25, a frame of 1050px ends at 1050.4 and
+			// one of 1049px at 1048.8, while their whole-pixel sizes round apart.
+			editor(906);
+			const scroller = document.querySelector<HTMLElement>('.cms-node-pane-scroll')!;
+			resize(document.documentElement, 1050.4);
+			resize(scroller, 986.8);
+			vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(1050);
+			vi.spyOn(scroller, 'clientHeight', 'get').mockReturnValue(987);
+			uninstall = install();
+			flush();
+
+			resize(document.documentElement, 1048.8);
+			resize(scroller, 985.2);
+			vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(1049);
+			vi.spyOn(scroller, 'clientHeight', 'get').mockReturnValue(985);
+			resizers.forEach((callback) => callback());
+			flush();
+
+			// The head's 63.6px, the pane's padding and the column, rounded up once.
+			expect(heights()).toEqual([1050]);
 		});
 
 		it('asks for room for an open menu and as much as there is for a dialog', () => {
