@@ -319,13 +319,22 @@ function add(container, type, at, prepare) {
 		const focus = [
 			.../** @type {NodeListOf<HTMLElement>} */ (
 				stamped.querySelectorAll(
-					'input:not([type="hidden"]), textarea, select, [contenteditable="true"]',
+					'input:not([type="hidden"]), textarea, select, [contenteditable="true"], cosray-host',
 				)
 			),
 		].find(
 			(input) => !input.matches(':disabled') && input.checkVisibility({ visibilityProperty: true }),
 		);
-		if (focus) focus.focus();
+
+		if (focus?.localName === 'cosray-host') {
+			// A hosted control mounts once its module has loaded: the row holds
+			// focus until then, and hands it on unless the user moved it.
+			const host = /** @type {CosrayHost} */ (focus);
+			focusRow(stamped);
+			void host.ready.then(() => {
+				if (document.activeElement === stamped) host.focus();
+			});
+		} else if (focus) focus.focus();
 		else focusRow(stamped);
 	}
 }

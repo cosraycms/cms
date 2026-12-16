@@ -19,6 +19,33 @@ const ID = 'field-tags';
 
 let uninstall: (() => void) | null = null;
 
+/** Stands in for the element host, which mounts its control once its module has loaded. */
+class Host extends HTMLElement {
+	ready: Promise<void> = Promise.resolve();
+
+	connectedCallback(): void {
+		this.ready = new Promise((resolve) => {
+			setTimeout(() => {
+				const editable = document.createElement('div');
+				editable.setAttribute('contenteditable', 'true');
+				editable.tabIndex = 0;
+				this.append(editable);
+				resolve();
+			});
+		});
+	}
+
+	get payload(): unknown {
+		return { value: 'edited', assets: {} };
+	}
+
+	override focus(): void {
+		this.querySelector<HTMLElement>('[contenteditable]')?.focus();
+	}
+}
+
+customElements.define('cosray-host', Host);
+
 beforeEach(() => {
 	const stopRepeater = install();
 	const stopMenus = installMenus();
@@ -725,6 +752,37 @@ describe('repeater behavior', () => {
 		expect(container.querySelector('[data-action-menu]')?.matches(':popover-open')).toBe(false);
 	});
 
+	it('hands focus to the hosted control of a stamped row once it has mounted', async () => {
+		const template = `<template data-repeater-template><div data-repeater-row>
+			<input type="hidden" data-repeater-uid name="${NAME}[__i__][uid]">
+			<cosray-host name="${NAME}[__i__][fields][body][json]"></cosray-host>
+		</div></template>`;
+		const container = repeater([], { template });
+		click(container, '[data-repeater-add]');
+		const stamped = container.querySelector<HTMLElement>('[data-repeater-row]')!;
+		const host = stamped.querySelector<Host>('cosray-host')!;
+
+		expect(document.activeElement).toBe(stamped);
+
+		await host.ready;
+
+		expect(document.activeElement).toBe(host.querySelector('[contenteditable]'));
+	});
+
+	it('leaves focus where the user moved it while a stamped control mounts', async () => {
+		const template = `<template data-repeater-template><div data-repeater-row>
+			<cosray-host name="${NAME}[__i__][fields][body][json]"></cosray-host>
+		</div></template>`;
+		const container = repeater([], { template });
+		click(container, '[data-repeater-add]');
+		const add = container.querySelector<HTMLElement>('[data-repeater-add]')!;
+		add.focus();
+
+		await container.querySelector<Host>('cosray-host')!.ready;
+
+		expect(document.activeElement).toBe(add);
+	});
+
 	it('keeps a stamped row without inputs focusable only until focus moves on', () => {
 		const template = `<template data-repeater-template><div data-repeater-row>
 			<input type="hidden" data-repeater-uid name="${NAME}[__i__][uid]">
@@ -827,17 +885,6 @@ describe('repeater behavior', () => {
 	);
 
 	it('seeds a duplicated element host with the payload as edited on the source', () => {
-		if (!customElements.get('cosray-host')) {
-			customElements.define(
-				'cosray-host',
-				class extends HTMLElement {
-					get payload(): unknown {
-						return { value: 'edited', assets: {} };
-					}
-				},
-			);
-		}
-
 		const hosted = (index: string, value: string): string =>
 			`<div data-repeater-row>
 				<input type="hidden" data-repeater-uid name="${NAME}[${index}][uid]" value="">
