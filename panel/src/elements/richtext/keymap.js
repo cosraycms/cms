@@ -1,7 +1,7 @@
 /** @import { NodeType } from 'prosemirror-model' */
-/** @import { Plugin } from 'prosemirror-state' */
 /** @import { Vocabulary } from './vocabulary.js' */
 
+import { Plugin } from 'prosemirror-state';
 import { keymap } from 'prosemirror-keymap';
 import { chainCommands, exitCode, joinDown, joinUp, toggleMark } from 'prosemirror-commands';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
@@ -31,6 +31,24 @@ function headingRule(level) {
 function horizontalRuleInputRule() {
 	return new InputRule(/^---$/, (state, _match, start, end) => {
 		return state.tr.delete(start, end).insert(start, schema.nodes.horizontalRule.create());
+	});
+}
+
+/**
+ * Leaves Escape to the page, which closes the dialog or the embedded editor
+ * around the field as it would around any other control. ProseMirror's own
+ * keydown handling prevents the default of Enter and Escape, so the plugin
+ * takes Escape out of it; an open composition keeps Escape to cancel itself.
+ *
+ * @returns {Plugin}
+ */
+export function releaseEscape() {
+	return new Plugin({
+		props: {
+			handleDOMEvents: {
+				keydown: (_view, event) => event.key === 'Escape' && !event.isComposing,
+			},
+		},
 	});
 }
 

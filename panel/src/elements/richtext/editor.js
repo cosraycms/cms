@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { dropCursor } from 'prosemirror-dropcursor';
 import { gapCursor } from 'prosemirror-gapcursor';
 import { schema, serializer } from './schema.js';
-import { buildKeymap, buildInputRules } from './keymap.js';
+import { buildKeymap, buildInputRules, releaseEscape } from './keymap.js';
 import { bubbleMenu } from './bubble-menu.js';
 import { flatten, lineText, linePlugins, toLine } from './line.js';
 import { clean } from './vocabulary.js';
@@ -139,6 +139,7 @@ export default function createEditor(options) {
 	const plugins = [
 		...(line ? linePlugins() : []),
 		...(rules ? [rules] : []),
+		releaseEscape(),
 		buildKeymap(vocabulary),
 		keymap(baseKeymap),
 		history(),

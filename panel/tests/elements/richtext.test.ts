@@ -401,7 +401,13 @@ describe('the toolbar from the keyboard', () => {
 	// An embedded editor's frame cancels on an Escape nothing claimed.
 	it('leaves Escape in the text to the page', async () => {
 		const element = await field(['bold']);
-		const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		// ProseMirror tells the key by its code, as browsers send it
+		const escape = new KeyboardEvent('keydown', {
+			key: 'Escape',
+			keyCode: 27,
+			bubbles: true,
+			cancelable: true,
+		});
 
 		text(element).focus();
 		text(element).dispatchEvent(escape);
