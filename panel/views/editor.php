@@ -75,6 +75,12 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 					</nav>
 				<?php endif ?>
 				<h1><?= $node['title'] ?? '' ?></h1>
+				<?php // Where the application publishes, a save leaves the node as it is: the head says how. ?>
+				<?php if ($embed !== null && !($embed['publish'] ?? true) && !(bool) ($type['record'] ?? false)): ?>
+					<span id="editor-publication" class="cms-status <?= $published ? 'is-published' : 'is-unpublished' ?>">
+						<?= escape(__($published ? 'status:online' : 'status:offline')) ?>
+					</span>
+				<?php endif ?>
 				<?php if ($embed !== null): ?>
 					<?php // The embedding frame learns about unsaved edits from this pill. ?>
 					<span id="editor-dirty" class="cms-status is-unsaved" hidden>

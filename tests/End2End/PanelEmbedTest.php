@@ -403,6 +403,37 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertFalse((bool) $row['published']);
 	}
 
+	public function testAnEmbedThatLeavesPublicationToTheApplicationShowsWhetherTheNodeIsOnline(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('online');
+		$this->document('offline', published: false);
+		$head = fn(array $body): string => $this->getHtmlResponse($this->makeRequest(
+			'GET',
+			$this->handoff($body)['body']['url'],
+			['authToken' => ''],
+		));
+
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-publication"][contains(@class, "is-published")][normalize-space()="Online"]',
+			$head(['edit' => 'online', 'publish' => false]),
+		);
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-publication"][contains(@class, "is-unpublished")][normalize-space()="Offline"]',
+			$head(['edit' => 'offline', 'publish' => false]),
+		);
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-publication"][normalize-space()="Offline"]',
+			$head(['create' => 'test-document', 'publish' => false]),
+		);
+		// A save publishes, or the type has no publication: nothing to say.
+		$this->assertHtmlNodeMissing('//*[@id="editor-publication"]', $head(['edit' => 'offline']));
+		$this->assertHtmlNodeMissing(
+			'//*[@id="editor-publication"]',
+			$head(['create' => 'test-submission', 'publish' => false]),
+		);
+	}
+
 	public function testAnEmbedPublishesWithEachSaveByDefault(): void
 	{
 		$this->authenticateAs('editor');
