@@ -19,51 +19,6 @@ final class RichtextRendererTest extends TestCase
 	private function resolver(): Resolver
 	{
 		return new class implements Resolver {
-			public function testALinkPrintsTheRelTheEditorAdded(): void
-			{
-				$html = new Renderer($this->resolver())->render([
-					'type' => 'doc',
-					'content' => [
-						[
-							'type' => 'paragraph',
-							'content' => [
-								[
-									'type' => 'text',
-									'text' => 'x',
-									'marks' => [['type' => 'link', 'attrs' => ['href' => '/a', 'rel' => 'sponsored']]],
-								],
-							],
-						],
-					],
-				]);
-
-				$this->assertSame('<p><a href="/a" rel="noopener sponsored">x</a></p>', $html);
-			}
-
-			public function testAStoredLinkWithAnUnsafeSchemeBecomesPlainText(): void
-			{
-				$renderer = new Renderer($this->resolver());
-
-				$html = $renderer->render([
-					'type' => 'doc',
-					'content' => [
-						[
-							'type' => 'paragraph',
-							'content' => [
-								[
-									'type' => 'text',
-									'text' => 'klick',
-									'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]],
-								],
-							],
-						],
-					],
-				]);
-
-				$this->assertSame('<p>klick</p>', $html);
-				$this->assertSame(['unsafe link href'], $renderer->notices());
-			}
-
 			public function asset(string $uid): ?Asset
 			{
 				return match ($uid) {
@@ -96,6 +51,51 @@ final class RichtextRendererTest extends TestCase
 				return $map['de'] ?? $map['zxx'] ?? null;
 			}
 		};
+	}
+
+	public function testALinkPrintsTheRelTheEditorAdded(): void
+	{
+		$html = new Renderer($this->resolver())->render([
+			'type' => 'doc',
+			'content' => [
+				[
+					'type' => 'paragraph',
+					'content' => [
+						[
+							'type' => 'text',
+							'text' => 'x',
+							'marks' => [['type' => 'link', 'attrs' => ['href' => '/a', 'rel' => 'sponsored']]],
+						],
+					],
+				],
+			],
+		]);
+
+		$this->assertSame('<p><a href="/a" rel="noopener sponsored">x</a></p>', $html);
+	}
+
+	public function testAStoredLinkWithAnUnsafeSchemeBecomesPlainText(): void
+	{
+		$renderer = new Renderer($this->resolver());
+
+		$html = $renderer->render([
+			'type' => 'doc',
+			'content' => [
+				[
+					'type' => 'paragraph',
+					'content' => [
+						[
+							'type' => 'text',
+							'text' => 'klick',
+							'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]],
+						],
+					],
+				],
+			],
+		]);
+
+		$this->assertSame('<p>klick</p>', $html);
+		$this->assertSame(['unsafe link href'], $renderer->notices());
 	}
 
 	public function testRendersBlocksAndAttributes(): void
