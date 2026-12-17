@@ -313,10 +313,11 @@ final class Editor extends Panel
 		$htmx = $this->request->hasHeader('HX-Request');
 
 		// Publishing takes the latest state, the user's edits included, into the main version and online.
-		$publishes = ($form['apply'] ?? null) === 'publish';
+		$publishes = $this->publishes($form);
 		$replaced = NodeFactory::meta($nodeObj, 'revision');
 		$replaced = is_int($replaced) || is_string($replaced) && ctype_digit($replaced) ? (int) $replaced : null;
-		$drafting = !$publishes && $store->holdsDrafts($nodeObj);
+		// The application around an embedded editor reads the main version.
+		$drafting = !$publishes && $this->origin()['embed'] === null && $store->holdsDrafts($nodeObj);
 		$wasPublished = (bool) NodeFactory::meta($nodeObj, 'published');
 
 		try {
@@ -1513,11 +1514,22 @@ final class Editor extends Panel
 		// Only publishing puts the node online with the save; taking it
 		// offline and listing it are actions of their own, and a record has
 		// no publication.
-		if (($form['apply'] ?? null) === 'publish' && !(bool) ($data['type']['record'] ?? false)) {
+		if ($this->publishes($form) && !(bool) ($data['type']['record'] ?? false)) {
 			$data['published'] = true;
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Whether the save publishes: the form asks for it, and an embedded
+	 * editor's handoff did not leave publication to the application.
+	 *
+	 * @param array<array-key, mixed> $form
+	 */
+	private function publishes(array $form): bool
+	{
+		return ($form['apply'] ?? null) === 'publish' && ($this->origin()['embed']['publish'] ?? true);
 	}
 
 	/**
@@ -1598,7 +1610,7 @@ final class Editor extends Panel
 	 *     backLabel: string,
 	 *     activeCollection: ?string,
 	 *     links: NodeUrls,
-	 *     embed: ?array{origins: list<string>, fields: ?list<string>, created: bool, close: bool},
+	 *     embed: ?array{origins: list<string>, fields: ?list<string>, created: bool, close: bool, publish: bool},
 	 * }
 	 */
 	private function origin(): array
@@ -1621,6 +1633,7 @@ final class Editor extends Panel
 					'fields' => $scope->fields,
 					'created' => $this->request->param('created', '') === '1',
 					'close' => $scope->close,
+					'publish' => $scope->publish,
 				],
 			]);
 		}

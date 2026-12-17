@@ -102,6 +102,7 @@ final class Handoff
 				'close' => self::close($request, $body),
 				'fit' => self::fit($request, $body),
 				'scheme' => self::scheme($request, $body),
+				'publish' => self::publish($request, $body),
 			]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
@@ -369,6 +370,23 @@ final class Handoff
 		}
 
 		return $pages;
+	}
+
+	/**
+	 * Whether a save publishes the node, as it does unless the body says
+	 * `false` for an application that publishes through the API itself.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function publish(Request $request, array $body): bool
+	{
+		$publish = $body['publish'] ?? true;
+
+		if (!is_bool($publish)) {
+			throw new HttpBadRequest($request, payload: ['message' => '`publish` is true or false.']);
+		}
+
+		return $publish;
 	}
 
 	/**

@@ -8,7 +8,8 @@ namespace Cosray\Panel;
  * What an embedded editor may do: edit one node, or create one node of a
  * type and then edit it, limited to fields and locales, with or without
  * the media library and links to pages, reading all nodes its user reads
- * or only those of a filter. Requests below `{panel}/~{key}` carry it as
+ * or only those of a filter, publishing with each save or leaving
+ * publication to the application. Requests below `{panel}/~{key}` carry it as
  * the request attribute `embed`.
  */
 final readonly class Embed
@@ -27,6 +28,8 @@ final readonly class Embed
 	 * @param bool $fit whether the host sizes its frame to the height the editor reports
 	 * @param ?string $scheme the colour scheme of the application around the frame, `light` or
 	 *        `dark`; null to follow the system's
+	 * @param bool $publish whether a save publishes the node; without it, a save writes the main
+	 *        version and leaves the node online or offline as it is
 	 */
 	public function __construct(
 		public string $base,
@@ -42,6 +45,7 @@ final readonly class Embed
 		public bool $close = false,
 		public bool $fit = false,
 		public ?string $scheme = null,
+		public bool $publish = true,
 	) {}
 
 	public function edits(string $uid): bool

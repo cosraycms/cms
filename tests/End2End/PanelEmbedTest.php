@@ -182,6 +182,7 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['create' => 'unknown-type'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'close' => 'yes'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'scheme' => 'blue'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'publish' => 'no'])['status']);
 
 		foreach ([
 			['title' => 'Plain'],
@@ -335,6 +336,97 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame('A document', $content['title']['value']['zxx']);
 		$this->assertSame('Embedded intro', $content['intro']['value']['en']);
 		$this->assertSame(0, (int) $this->db()->execute('SELECT count(*) AS n FROM cms.handles')->one()['n']);
+	}
+
+	public function testAnEmbedThatLeavesPublicationToTheApplicationSavesTheMainVersionAsItIs(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('online');
+		$this->document('offline', published: false);
+
+		foreach (['online' => true, 'offline' => false] as $uid => $published) {
+			$url = $this->handoff(['edit' => $uid, 'publish' => false])['body']['url'];
+			$html = $this->getHtmlResponse($this->makeRequest('GET', $url, ['authToken' => '']));
+			$this->assertHtmlNodeMissing('//input[@name="apply"]', $html);
+
+			// A form that asks to publish all the same does not.
+			$response = $this->makeRequest('POST', $url, [
+				'authToken' => '',
+				'csrf' => false,
+				'headers' => [
+					'HX-Request' => 'true',
+					'X-CSRF-Token' => $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => ''])),
+				],
+				'body' => [
+					'_complete' => '1',
+					'apply' => 'publish',
+					'content' => [
+						'title' => ['value' => ['zxx' => 'A document']],
+						'intro' => ['value' => ['en' => "Saved {$uid}"]],
+					],
+				],
+			]);
+
+			$this->assertResponseOk($response);
+			$row = $this->db()->execute(
+				'SELECT n.content, p.published, (SELECT count(*) FROM cms.drafts d WHERE d.node = n.node) AS drafts
+					FROM cms.nodes n JOIN cms.publications p ON p.node = n.node WHERE n.uid = :uid',
+				['uid' => $uid],
+			)->one();
+			$this->assertSame("Saved {$uid}", json_decode((string) $row['content'], true)['intro']['value']['en']);
+			$this->assertSame($published, (bool) $row['published']);
+			$this->assertSame(0, (int) $row['drafts']);
+		}
+	}
+
+	public function testAnEmbedThatLeavesPublicationToTheApplicationCreatesNodesOffline(): void
+	{
+		$this->authenticateAs('editor');
+		$url = $this->handoff(['create' => 'test-document', 'publish' => false])['body']['url'];
+
+		$this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => ['X-CSRF-Token' => $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => '']))],
+			'body' => [
+				'uid' => 'created-offline',
+				'apply' => 'publish',
+				'content' => ['title' => ['value' => ['zxx' => 'Created offline']]],
+				'_complete' => '1',
+			],
+		]);
+
+		$row = $this->db()->execute(
+			"SELECT p.published FROM cms.nodes n JOIN cms.publications p ON p.node = n.node
+				WHERE n.uid = 'created-offline'",
+		)->one();
+		$this->assertFalse((bool) $row['published']);
+	}
+
+	public function testAnEmbedPublishesWithEachSaveByDefault(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('offline', published: false);
+		$url = $this->handoff(['edit' => 'offline'])['body']['url'];
+
+		$this->makeRequest('POST', $url, [
+			'authToken' => '',
+			'csrf' => false,
+			'headers' => [
+				'HX-Request' => 'true',
+				'X-CSRF-Token' => $this->csrfTokenOf($this->makeRequest('GET', $url, ['authToken' => ''])),
+			],
+			'body' => [
+				'_complete' => '1',
+				'apply' => 'publish',
+				'content' => ['title' => ['value' => ['zxx' => 'A document']]],
+			],
+		]);
+
+		$row = $this->db()->execute(
+			"SELECT p.published FROM cms.nodes n JOIN cms.publications p ON p.node = n.node WHERE n.uid = 'offline'",
+		)->one();
+		$this->assertTrue((bool) $row['published']);
 	}
 
 	public function testAnEmbedReachesOnlyItsNodeAndTheEditorsRoutes(): void
@@ -800,12 +892,13 @@ final class PanelEmbedTest extends End2EndTestCase
 		session_id($previous);
 	}
 
-	private function document(string $uid, string $internalId = 'an-id'): void
+	private function document(string $uid, string $internalId = 'an-id', bool $published = true): void
 	{
 		$type = (int) $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-document'")->one()['type'];
 		$this->createTestNode([
 			'uid' => $uid,
 			'type' => $type,
+			'published' => $published,
 			'content' => [
 				'title' => ['type' => Text::class, 'value' => ['zxx' => 'A document']],
 				'internalId' => ['type' => Text::class, 'value' => ['zxx' => $internalId]],

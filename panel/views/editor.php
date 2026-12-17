@@ -254,8 +254,12 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 					<?php endif ?>
 					<div id="editor-errors" class="cms-errors" hidden></div>
 					<?php if ($embed !== null): ?>
-						<?php // The embedding application reads the main version: its saves apply and publish. ?>
-						<input type="hidden" name="apply" value="publish" />
+						<?php // The embedding application reads the main version: its saves apply it, and
+
+						// publish unless the handoff leaves publication to the application. ?>
+						<?php if ($embed['publish'] ?? true): ?>
+							<input type="hidden" name="apply" value="publish" />
+						<?php endif ?>
 						<?php if ($contentLocales): ?>
 							<div class="cms-embed-locales">
 								<?php $this->include('component/content-locales', [
