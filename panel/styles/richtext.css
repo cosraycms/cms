@@ -396,6 +396,20 @@
 			padding-left: var(--cms-space-6);
 		}
 
+		/* Tight as the renderer prints it: each item holds one paragraph
+		   without a class or alignment, followed by nested lists at most. */
+		:is(ul, ol):not(
+				:has(
+					> li > :not(:first-child, ul, ol),
+					> li > :first-child:not(p),
+					> li > p:is([class], [style])
+				)
+			)
+			> li
+			> :is(p, ul, ol) {
+			margin-bottom: 0;
+		}
+
 		blockquote {
 			border-left: 4px solid var(--cms-color-border-strong);
 			padding-left: var(--cms-space-3);

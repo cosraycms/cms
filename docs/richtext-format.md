@@ -101,6 +101,8 @@ A [caption](media.md#per-use-texts) is a line, as a `RichLine` stores one: a doc
 
 Writers reject unknown node/mark types, invalid attributes, and invalid nesting, including marks in code blocks. Readers tolerate unknown vocabulary: the renderer skips unknown node types, ignores unknown marks, and reports notices. Tolerance is degradation, not a guarantee that an older editor can round-trip a newer document without loss.
 
+Lists print as Markdown prints them. A list is tight when each of its items holds one paragraph without a class or alignment, followed by nested lists at most: its items then hold the paragraph's text without `<p>`, as in `<li>Text</li>`. Any other item makes the list loose, so all its items keep their paragraphs and space alike. A nested list is decided on its own. The panel's editor spaces lists the same way.
+
 The renderer resolves asset/node references and escapes generated values. Full-text extraction reads selected text directly from the tree, not rendered HTML; link destinations and image metadata do not become search prose. See [full-text search](fulltext.md).
 
 ## Current boundaries and evolution

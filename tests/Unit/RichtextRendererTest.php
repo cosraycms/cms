@@ -146,7 +146,7 @@ final class RichtextRendererTest extends TestCase
 		$this->assertSame(
 			'<p class="intro" style="text-align: center">Auf &amp; davon</p>'
 				. '<h2>Titel</h2>'
-				. '<ol start="3"><li><p>Drei</p></li></ol>'
+				. '<ol start="3"><li>Drei</li></ol>'
 				. '<blockquote><p>Zitat</p></blockquote>'
 				. '<pre><code>&lt;?php echo 1;</code></pre>'
 				. '<hr class="fancy">'
@@ -154,6 +154,60 @@ final class RichtextRendererTest extends TestCase
 			$html,
 		);
 		$this->assertSame([], $renderer->notices());
+	}
+
+	public function testAListOfPlainParagraphsIsTight(): void
+	{
+		$html = $this->renderBlocks([
+			self::bulletList(
+				self::item(self::paragraph('Eins')),
+				self::item(self::paragraph('Zwei'), self::bulletList(self::item(self::paragraph('Unten')))),
+			),
+		]);
+
+		$this->assertSame('<ul><li>Eins</li><li>Zwei<ul><li>Unten</li></ul></li></ul>', $html);
+	}
+
+	public function testAnItemOfMoreThanAParagraphMakesItsListLoose(): void
+	{
+		$html = $this->renderBlocks([
+			self::bulletList(
+				self::item(self::paragraph('Eins')),
+				self::item(self::paragraph('Zwei'), self::paragraph('Mehr')),
+			),
+		]);
+
+		$this->assertSame('<ul><li><p>Eins</p></li><li><p>Zwei</p><p>Mehr</p></li></ul>', $html);
+	}
+
+	public function testAParagraphWithAttributesMakesItsListLoose(): void
+	{
+		$html = $this->renderBlocks([
+			self::bulletList(
+				self::item(self::paragraph('Eins')),
+				self::item(self::paragraph('Zwei', ['align' => 'center'])),
+			),
+		]);
+
+		$this->assertSame(
+			'<ul><li><p>Eins</p></li><li><p style="text-align: center">Zwei</p></li></ul>',
+			$html,
+		);
+	}
+
+	public function testANestedListIsTightOrLooseOnItsOwn(): void
+	{
+		$html = $this->renderBlocks([
+			self::orderedList(
+				self::item(self::paragraph('Eins'), self::paragraph('Mehr')),
+				self::item(self::paragraph('Zwei'), self::bulletList(self::item(self::paragraph('Unten')))),
+			),
+		]);
+
+		$this->assertSame(
+			'<ol><li><p>Eins</p><p>Mehr</p></li><li><p>Zwei</p><ul><li>Unten</li></ul></li></ol>',
+			$html,
+		);
 	}
 
 	public function testMarkNestingAndLinkKinds(): void
@@ -279,5 +333,39 @@ final class RichtextRendererTest extends TestCase
 
 		$this->assertSame('', $renderer->render(null));
 		$this->assertSame('', $renderer->render(['type' => 'paragraph']));
+	}
+
+	/** @param list<array<string, mixed>> $blocks */
+	private function renderBlocks(array $blocks): string
+	{
+		return new Renderer($this->resolver())->render(['type' => 'doc', 'content' => $blocks]);
+	}
+
+	/**
+	 * @param array<string, mixed> $attrs
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function paragraph(string $text, array $attrs = []): array
+	{
+		return ['type' => 'paragraph', 'attrs' => $attrs, 'content' => [['type' => 'text', 'text' => $text]]];
+	}
+
+	/** @return array<string, mixed> */
+	private static function item(array ...$blocks): array
+	{
+		return ['type' => 'listItem', 'content' => $blocks];
+	}
+
+	/** @return array<string, mixed> */
+	private static function bulletList(array ...$items): array
+	{
+		return ['type' => 'bulletList', 'content' => $items];
+	}
+
+	/** @return array<string, mixed> */
+	private static function orderedList(array ...$items): array
+	{
+		return ['type' => 'orderedList', 'content' => $items];
 	}
 }

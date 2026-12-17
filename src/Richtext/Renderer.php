@@ -95,7 +95,7 @@ final class Renderer
 				$this->children($node['content'] ?? null),
 			),
 			'heading' => $this->heading($node),
-			'bulletList' => $this->tag('ul', [], $this->children($node['content'] ?? null)),
+			'bulletList' => $this->tag('ul', [], $this->items($node)),
 			'orderedList' => $this->orderedList($node),
 			'listItem' => $this->tag('li', [], $this->children($node['content'] ?? null)),
 			'blockquote' => $this->tag('blockquote', [], $this->children($node['content'] ?? null)),
@@ -127,7 +127,84 @@ final class Renderer
 		$start = $node['attrs']['start'] ?? 1;
 		$attrs = is_int($start) && $start !== 1 ? ['start' => (string) $start] : [];
 
-		return $this->tag('ol', $attrs, $this->children($node['content'] ?? null));
+		return $this->tag('ol', $attrs, $this->items($node));
+	}
+
+	/**
+	 * A list's items, printed as Markdown prints them. A list is tight when
+	 * each item holds one plain paragraph, followed by nested lists at most:
+	 * its items then hold the paragraph's text without `<p>`. Any other item
+	 * makes the list loose, so all its items keep their paragraphs and space
+	 * alike. A nested list is decided on its own.
+	 *
+	 * @param array<string, mixed> $list
+	 */
+	private function items(array $list): string
+	{
+		$items = $list['content'] ?? null;
+
+		if (!is_array($items) || !$this->tight($items)) {
+			return $this->children($items);
+		}
+
+		$html = '';
+
+		foreach ($items as $item) {
+			if (!is_array($item)) {
+				continue;
+			}
+
+			$content = self::blocks($item);
+			$paragraph = array_shift($content);
+			$html .= $this->tag(
+				'li',
+				[],
+				$this->children($paragraph['content'] ?? null) . $this->children($content),
+			);
+		}
+
+		return $html;
+	}
+
+	/** @param array<mixed> $items */
+	private function tight(array $items): bool
+	{
+		foreach ($items as $item) {
+			if (!is_array($item)) {
+				continue;
+			}
+
+			$content = self::blocks($item);
+			$paragraph = array_shift($content);
+
+			if (
+				($item['type'] ?? null) !== 'listItem'
+				|| ($paragraph['type'] ?? null) !== 'paragraph'
+				|| $this->blockAttrs($paragraph) !== []
+			) {
+				return false;
+			}
+
+			foreach ($content as $block) {
+				if (!in_array($block['type'] ?? null, ['bulletList', 'orderedList'], true)) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param array<mixed> $node
+	 *
+	 * @return list<array<mixed>>
+	 */
+	private static function blocks(array $node): array
+	{
+		$content = $node['content'] ?? null;
+
+		return is_array($content) ? array_values(array_filter($content, is_array(...))) : [];
 	}
 
 	/** @param array<string, mixed> $node */
