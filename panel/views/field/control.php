@@ -2,8 +2,8 @@
 
 // Dispatches a control descriptor to its view. Receives: field, control,
 // id, name (form input name), value (scalar for primitives, map for
-// group, list for repeater) and data (the full content entry, used by
-// element controls).
+// group, list for repeater), data (the full content entry, used by
+// element controls) and lang (the language of a locale variant's text).
 
 $control = (array) u($control);
 $controlName = (string) ($control['name'] ?? '');
@@ -41,4 +41,5 @@ $this->include($views[$controlName] ?? 'field/unknown', [
 	'defaultLocale' => $defaultLocale ?? '',
 	'assets' => $assets ?? [],
 	'fallbackPreview' => $fallbackPreview ?? false,
+	'lang' => $lang ?? null,
 ]);

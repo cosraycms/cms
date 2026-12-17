@@ -11,5 +11,8 @@ $this->include('field/input', [
 	'value' => $value ?? null,
 	'type' => 'text',
 	'fallbackPreview' => $fallbackPreview ?? false,
-	'attrs' => ['placeholder' => $props['placeholder'] ?? $field['placeholder'] ?? null],
+	'attrs' => [
+		'placeholder' => $props['placeholder'] ?? $field['placeholder'] ?? null,
+		'lang' => u($lang ?? null),
+	],
 ]);

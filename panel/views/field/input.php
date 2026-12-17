@@ -3,7 +3,7 @@
 use function Cosray\escape;
 
 // Shared native input renderer. Receives: field, id, name, value, type
-// and optional attrs (step, min, max, placeholder).
+// and optional attrs (step, min, max, placeholder, lang).
 
 $field = (array) u($field);
 $attrs = (array) (u($attrs ?? null) ?? []);

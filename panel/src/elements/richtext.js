@@ -497,6 +497,12 @@ export class CosrayRichtext extends HTMLElement {
 		content.dataset.name = field.name;
 		const sourceBox = create('div', 'cms-richtext-source cms-richtext-layer-base');
 		sourceBox.hidden = true;
+
+		// Spelling, hyphenation and speech follow the text's language, not the panel's.
+		if (active !== ZXX) {
+			content.lang = active.replaceAll('_', '-');
+			sourceBox.lang = content.lang;
+		}
 		// No name: the host carries the value into the form. A named textarea
 		// would submit a bare key that, for a sub-field called "content"
 		// inside entries, wipes the whole content tree.

@@ -87,6 +87,29 @@ describe('source view', () => {
 		expect(text()?.hasAttribute('aria-describedby')).toBe(false);
 	});
 
+	it('edits its text in the language of the locale it shows', async () => {
+		const { element } = await richtext({ en: doc('Hello'), de: doc('Hallo') });
+		const content = () => element.querySelector<HTMLElement>('.cms-richtext-content');
+		const source = () => element.querySelector<HTMLElement>('.cms-richtext-source');
+
+		expect(content()?.lang).toBe('de');
+		expect(source()?.lang).toBe('de');
+
+		element.locale = 'en';
+
+		expect(content()?.lang).toBe('en');
+		expect(source()?.lang).toBe('en');
+	});
+
+	it('leaves the language of a text shared by all locales to the page', async () => {
+		const element = document.createElement('cosray-richtext') as RichtextElement;
+		Object.assign(element, { value: null, field: { name: 'body' }, locale: 'de' });
+		document.body.append(element);
+		await tick();
+
+		expect(element.querySelector('.cms-richtext-content')?.hasAttribute('lang')).toBe(false);
+	});
+
 	it('names its document as a text box of several lines', async () => {
 		const element = document.createElement('cosray-richtext') as RichtextElement;
 		Object.assign(element, {

@@ -145,6 +145,8 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 							'defaultLocale' => $defaultLocale,
 							'assets' => $assets,
 							'fallbackPreview' => $fallbackPreview,
+							// Spelling, hyphenation and speech follow the text's language, not the panel's.
+							'lang' => str_replace('_', '-', (string) $locale['id']),
 						]) ?>
 						<?php if ($fallbackPreview): ?>
 							<span

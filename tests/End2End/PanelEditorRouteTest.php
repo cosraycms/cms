@@ -667,6 +667,38 @@ final class PanelEditorRouteTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//textarea[@name="content[intro][value][de]"][@rows="8"]', $html);
 	}
 
+	public function testEveryLocaleVariantIsInTheLanguageOfItsText(): void
+	{
+		$this->authenticateAs('editor');
+		$this->createArticle('panel-editor-lang', 'Panel Editor Lang');
+		$documentType = $this->db()->execute(
+			"SELECT type FROM cms.types WHERE handle = 'test-document'",
+		)->first();
+		$typeId = $documentType ? (int) $documentType['type'] : $this->createTestType('test-document');
+		$this->createTestNode([
+			'uid' => 'panel-editor-lang-doc',
+			'type' => $typeId,
+			'published' => true,
+			'content' => [
+				'title' => ['type' => 'text', 'value' => ['zxx' => 'Lang']],
+			],
+		]);
+
+		$article = $this->getHtmlResponse($this->makeRequest('GET', '/panel/node/panel-editor-lang'));
+		$document = $this->getHtmlResponse($this->makeRequest('GET', '/panel/node/panel-editor-lang-doc'));
+
+		foreach (['en', 'de'] as $locale) {
+			$this->assertHtmlNodeExists(
+				"//input[@name=\"content[title][value][{$locale}]\"][@lang=\"{$locale}\"]",
+				$article,
+			);
+			$this->assertHtmlNodeExists(
+				"//textarea[@name=\"content[intro][value][{$locale}]\"][@lang=\"{$locale}\"]",
+				$document,
+			);
+		}
+	}
+
 	public function testEveryLocaleVariantIsDescribedByTheFieldDescription(): void
 	{
 		$this->authenticateAs('editor');
