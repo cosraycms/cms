@@ -105,6 +105,26 @@ describe('dirty guard', () => {
 		expect(request(document.getElementById('outside'))).toBeNull();
 	});
 
+	it('clears the message of the last save on the next edit', () => {
+		const status = document.getElementById('editor-status')!;
+		status.className = 'cms-node-status is-success';
+		status.textContent = 'Saved';
+
+		edit();
+
+		expect(status.textContent).toBe('');
+	});
+
+	it('keeps the message of a failed save on the next edit', () => {
+		const status = document.getElementById('editor-status')!;
+		status.className = 'cms-node-status is-error';
+		status.textContent = 'Not saved';
+
+		edit();
+
+		expect(status.textContent).toBe('Not saved');
+	});
+
 	it('forgets dirty state anchored to a swapped-out form', () => {
 		edit();
 		document.getElementById('node-editor-form')?.remove();

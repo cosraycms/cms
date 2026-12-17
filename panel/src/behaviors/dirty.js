@@ -11,6 +11,7 @@ import { ask } from './dialogs.js';
 
 const FORM = '#node-editor-form';
 const INDICATOR = 'editor-dirty';
+const STATUS = 'editor-status';
 
 /** @type {HTMLFormElement | null} */
 let dirtyForm = null;
@@ -25,6 +26,13 @@ function isDirty() {
  */
 function indicate(dirty) {
 	document.getElementById(INDICATOR)?.toggleAttribute('hidden', !dirty);
+
+	// The last save's success no longer holds for the edits after it.
+	const status = document.getElementById(STATUS);
+
+	if (dirty && status?.classList.contains('is-success')) {
+		status.textContent = '';
+	}
 }
 
 /**
@@ -108,7 +116,7 @@ function restored() {
 function settle() {
 	restored();
 
-	const status = document.getElementById('editor-status');
+	const status = document.getElementById(STATUS);
 
 	if (status?.dataset.saved === 'true') {
 		delete status.dataset.saved;
