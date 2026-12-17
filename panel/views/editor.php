@@ -16,6 +16,8 @@ $links = u($links);
 $node = (array) u($node);
 $locales = (array) u($locales);
 $defaultLocale = (string) $defaultLocale;
+$startLocale = u($startLocale ?? null);
+$startLocale = is_string($startLocale) ? $startLocale : null;
 $generatedPaths = (array) u($generatedPaths ?? []);
 $pathSourceFields = (array) u($pathSourceFields ?? []);
 $meta = (array) (u($meta ?? null) ?? []);
@@ -241,6 +243,7 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 		data-json-form
 		<?= $contentLocales ? 'data-content-locale-scope data-content-locale="' . escape($defaultLocale) . '"' : '' ?>
 		<?= $contentLocales ? "data-content-locales='" . escape(json_encode($locales, $jsonFlags)) . "'" : '' ?>
+		<?= $contentLocales && $startLocale !== null ? 'data-content-locale-start="' . escape($startLocale) . '"' : '' ?>
 		novalidate>
 		<?php $this->include('component/csrf') ?>
 		<div class="cms-node-pane">

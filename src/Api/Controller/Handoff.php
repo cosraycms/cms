@@ -106,6 +106,11 @@ final class Handoff
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
 				: '/node/create/' . rawurlencode((string) $scope['type']);
+			$locale = $this->locale($request, $body, $context, $scope['locales']);
+
+			if ($locale !== null) {
+				$path .= '?locale=' . rawurlencode($locale);
+			}
 
 			return $this->responses->json([
 				'url' => $origin . $config->panel->url . '/~' . $key . $path,
@@ -254,6 +259,32 @@ final class Handoff
 		}
 
 		return $locales;
+	}
+
+	/**
+	 * The content locale the editor opens in, one of those it shows.
+	 *
+	 * @param array<array-key, mixed> $body
+	 * @param ?list<string> $locales
+	 */
+	private function locale(Request $request, array $body, Context $context, ?array $locales): ?string
+	{
+		$locale = $body['locale'] ?? null;
+
+		if ($locale === null) {
+			return null;
+		}
+
+		if (
+			!is_string($locale)
+			|| ($locales === null ? !$context->locales()->exists($locale) : !in_array($locale, $locales, true))
+		) {
+			throw new HttpBadRequest($request, payload: [
+				'message' => '`locale` names one of the locales the editor shows.',
+			]);
+		}
+
+		return $locale;
 	}
 
 	/**

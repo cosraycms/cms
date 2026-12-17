@@ -1,6 +1,8 @@
 // One content-language selector per screen. Every translated variant stays
 // in the form; selecting a language only changes which one shows, hands the
 // locale to hosted element controls, and remembers the choice per browser.
+// A screen opens in the remembered language unless its scope names one to
+// start in, as an editor does for a new node or an address with `?locale=`.
 // The selector may render more than once in a scope, as in the node
 // inspector and its collapsed strip; every copy follows the choice.
 
@@ -8,6 +10,7 @@ const CONTENT_SCOPE = '[data-content-locale-scope]';
 const CONTENT_CONTROL = '[data-content-locale-control]';
 const CONTENT_OPTION = '[data-content-locale-option]';
 const STORE = 'cosray:content-locale';
+const START = 'data-content-locale-start';
 
 /**
  * @param {Element} scope
@@ -154,10 +157,17 @@ function initializeContent(scope) {
 		return;
 	}
 
+	// The start counts once, as if chosen: swaps that initialize the scope
+	// again keep what the user selected since.
+	const start = scope.getAttribute(START) ?? '';
+	scope.removeAttribute(START);
 	const stored = remembered();
-	const locale = locales(control).includes(stored)
-		? stored
-		: selected(control) || scope.getAttribute('data-content-locale') || '';
+	const available = locales(control);
+	const locale = available.includes(start)
+		? start
+		: available.includes(stored)
+			? stored
+			: selected(control) || scope.getAttribute('data-content-locale') || '';
 
 	if (locale !== '') {
 		selectContentLocale(scope, locale);

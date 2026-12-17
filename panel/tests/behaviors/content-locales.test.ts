@@ -13,12 +13,13 @@ if (!customElements.get('cosray-host')) {
 	);
 }
 
-function screen(selected = 'en'): void {
+function screen(selected = 'en', start = ''): void {
 	const checked = (locale: string) => (locale === selected ? 'true' : 'false');
 	const hidden = (locale: string) => (locale === selected ? '' : 'hidden');
+	const starts = start === '' ? '' : `data-content-locale-start="${start}"`;
 
 	document.body.innerHTML = `
-		<form data-content-locale-scope data-content-locale="${selected}" id="screen">
+		<form data-content-locale-scope data-content-locale="${selected}" ${starts} id="screen">
 			<div data-content-locale-control data-editor-state role="radiogroup">
 				<button type="button" data-content-locale-option="en" role="radio" aria-checked="${checked('en')}" tabindex="0">English</button>
 				<button type="button" data-content-locale-option="de" role="radio" aria-checked="${checked('de')}" tabindex="-1">Deutsch</button>
@@ -182,6 +183,36 @@ describe('content language', () => {
 
 		expect(scope().dataset.contentLocale).toBe('en');
 		expect(scope().querySelector('[data-locale="en"]')?.hasAttribute('hidden')).toBe(false);
+	});
+
+	it('opens in the language the screen names to start in and remembers it', () => {
+		localStorage.setItem('cosray:content-locale', 'en');
+		uninstall?.();
+		screen('en', 'de');
+		uninstall = install();
+
+		expect(scope().dataset.contentLocale).toBe('de');
+		expect(scope().querySelector('[data-locale="de"]')?.hasAttribute('hidden')).toBe(false);
+		expect(localStorage.getItem('cosray:content-locale')).toBe('de');
+	});
+
+	it('keeps the choice made after the start when the screen initializes again', () => {
+		uninstall?.();
+		screen('en', 'de');
+		uninstall = install();
+		choose('en');
+		document.dispatchEvent(new Event('htmx:after:swap'));
+
+		expect(scope().dataset.contentLocale).toBe('en');
+	});
+
+	it('ignores a start language the screen does not offer', () => {
+		localStorage.setItem('cosray:content-locale', 'de');
+		uninstall?.();
+		screen('en', 'fr');
+		uninstall = install();
+
+		expect(scope().dataset.contentLocale).toBe('de');
 	});
 
 	it('switches on a request from a control mirrored inside the screen', () => {

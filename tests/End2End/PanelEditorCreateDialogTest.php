@@ -55,7 +55,8 @@ final class PanelEditorCreateDialogTest extends End2EndTestCase
 		$location = json_decode($response->getHeaderLine('HX-Location'), true);
 		$this->assertIsArray($location);
 		$this->assertSame('#main', $location['target']);
-		$this->assertStringStartsWith('/panel/node/dialog-created', $location['path']);
+		// The dialog asked for the values of the default locale.
+		$this->assertSame('/panel/node/dialog-created?locale=en', $location['path']);
 		$row = $this->db()->execute(
 			"SELECT p.published, d.node AS draft FROM cms.nodes n LEFT JOIN cms.drafts d ON d.node = n.node
 				LEFT JOIN cms.publications p ON p.node = n.node

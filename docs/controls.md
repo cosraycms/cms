@@ -132,7 +132,7 @@ Names are translated like other option labels and show as the swatch's accessibl
 
 ### Content language and fallback previews
 
-One content-language selection switches translated fields across the screen, including nested entries and blocks. It is editor state, not stored content: changing it does not mark the form dirty. The browser remembers the choice. Dialogs can mirror it by dispatching a bubbling `content-locale:select` event with `detail.locale`.
+One content-language selection switches translated fields across the screen, including nested entries and blocks. It is editor state, not stored content: changing it does not mark the form dirty. The browser remembers the choice, and the next editor opens in it, except that a new node opens in the default locale, where its required values go, and an editor address with `?locale=` opens in the locale it names. Dialogs can mirror it by dispatching a bubbling `content-locale:select` event with `detail.locale`.
 
 An empty selected translation previews the first non-empty value in its configured fallback chain, then `zxx`. The preview is separate from the editable value and identifies its source locale. Image metadata can additionally fall back to catalog metadata. Native text, richtext, code, and media controls use different presentation mechanisms; asymmetric block previews are inert.
 

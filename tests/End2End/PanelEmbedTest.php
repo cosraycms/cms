@@ -176,6 +176,9 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => ['unknown']])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'fields' => 'intro'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['xx']])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locale' => 'xx'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locale' => ['de']])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'locales' => ['de'], 'locale' => 'en'])['status']);
 		$this->assertSame(400, $this->handoff(['create' => 'unknown-type'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'close' => 'yes'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'scheme' => 'blue'])['status']);
@@ -478,6 +481,16 @@ final class PanelEmbedTest extends End2EndTestCase
 			$created->getHeaderLine('Location'),
 		);
 		$this->assertNotNull($stored('named-in-german'));
+	}
+
+	public function testAHandoffOpensTheEditorInTheLocaleItNames(): void
+	{
+		$this->authenticateAs('editor');
+		$url = $this->handoff(['create' => 'test-locales-document', 'locale' => 'de'])['body']['url'];
+
+		$this->assertStringEndsWith('/node/create/test-locales-document?locale=de', $url);
+		$html = $this->getHtmlResponse($this->makeRequest('GET', $url, ['authToken' => '']));
+		$this->assertHtmlNodeExists('//form[@data-content-locale-start="de"]', $html);
 	}
 
 	public function testAnEmbedThatNamesItsLocalesLeavesTheOthersAsTheyAre(): void

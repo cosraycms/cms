@@ -1159,9 +1159,12 @@ final class Editor extends Panel
 
 		// The create dialog opens the editor in the panel's main area, a new
 		// page in the history. The dialog is gone by then, so it is no source.
+		// The editor shows the locale the dialog asked the required values in.
 		if ($this->request->hasHeader('HX-Request') && ($form['dialog'] ?? null) === '1') {
+			$locale = $context->selected()->getDefault()->id;
+
 			return Response::create($factory)->header('HX-Location', json_encode([
-				'path' => $edit,
+				'path' => $edit . (str_contains($edit, '?') ? '&' : '?') . 'locale=' . rawurlencode($locale),
 				'target' => '#main',
 				'swap' => 'innerHTML show:top',
 			], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
@@ -1854,6 +1857,7 @@ final class Editor extends Panel
 			'node' => $node,
 			'locales' => $locales,
 			'defaultLocale' => $context->selected()->getDefault()->id,
+			'startLocale' => $this->startLocale($mode, $context),
 			'system' => new System(
 				$this->config,
 				$context->selected(),
@@ -1867,6 +1871,24 @@ final class Editor extends Panel
 			'autosave' => $autosave,
 			'status' => $status,
 		]);
+	}
+
+	/**
+	 * The content locale the editor opens in instead of the one the browser
+	 * showed last: the one its address names with `?locale=`, or else for a
+	 * new node the default, where its required values go.
+	 */
+	private function startLocale(string $mode, Context $context): ?string
+	{
+		$locale = $this->request->param('locale', '');
+
+		foreach ($context->selected() as $selected) {
+			if ($selected->id === $locale) {
+				return $locale;
+			}
+		}
+
+		return $mode === 'create' ? $context->selected()->getDefault()->id : null;
 	}
 
 	/**

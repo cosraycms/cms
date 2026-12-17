@@ -66,4 +66,36 @@ final class PanelEditorLocaleControlTest extends End2EndTestCase
 			$html,
 		);
 	}
+
+	public function testAnExistingNodeOpensInTheLocaleItsAddressNames(): void
+	{
+		$this->authenticateAs('editor');
+		$this->createTestNode([
+			'uid' => 'panel-editor-start',
+			'type' => $this->createTestType('test-article'),
+			'content' => [
+				'title' => ['type' => 'text', 'value' => ['en' => 'Panel editor start']],
+			],
+		]);
+		$start = fn(string $query): string => $this->getHtmlResponse(
+			$this->makeRequest('GET', '/panel/node/panel-editor-start' . $query),
+		);
+
+		// Without one, the browser's last choice applies.
+		$this->assertHtmlNodeMissing('//form[@data-content-locale-start]', $start(''));
+		$this->assertHtmlNodeExists('//form[@data-content-locale-start="fr"]', $start('?locale=fr'));
+		$this->assertHtmlNodeMissing('//form[@data-content-locale-start]', $start('?locale=xx'));
+	}
+
+	public function testANewNodeOpensInTheDefaultLocale(): void
+	{
+		$this->authenticateAs('editor');
+		$this->createTestType('test-article');
+		$create = fn(string $query): string => $this->getHtmlResponse(
+			$this->makeRequest('GET', '/panel/node/create/test-article' . $query),
+		);
+
+		$this->assertHtmlNodeExists('//form[@data-content-locale-start="en"]', $create(''));
+		$this->assertHtmlNodeExists('//form[@data-content-locale-start="es"]', $create('?locale=es'));
+	}
 }
