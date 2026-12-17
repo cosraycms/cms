@@ -103,6 +103,7 @@ final class Handoff
 				'fit' => self::fit($request, $body),
 				'scheme' => self::scheme($request, $body),
 				'publish' => self::publish($request, $body),
+				'title' => self::title($request, $body),
 			]);
 			$path = $scope['node'] !== null
 				? '/node/' . rawurlencode($scope['node'])
@@ -387,6 +388,23 @@ final class Handoff
 		}
 
 		return $publish;
+	}
+
+	/**
+	 * What the editor's head calls the node, as the application names what
+	 * its user edits, or null for the node's own title.
+	 *
+	 * @param array<array-key, mixed> $body
+	 */
+	private static function title(Request $request, array $body): ?string
+	{
+		$title = $body['title'] ?? null;
+
+		if ($title !== null && (!is_string($title) || trim($title) === '')) {
+			throw new HttpBadRequest($request, payload: ['message' => '`title` is a text.']);
+		}
+
+		return $title === null ? null : trim($title);
 	}
 
 	/**

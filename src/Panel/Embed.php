@@ -30,6 +30,8 @@ final readonly class Embed
 	 *        `dark`; null to follow the system's
 	 * @param bool $publish whether a save publishes the node; without it, a save writes the main
 	 *        version and leaves the node online or offline as it is
+	 * @param ?string $title what the editor's head calls the node, as the application names it;
+	 *        null for the node's own title
 	 */
 	public function __construct(
 		public string $base,
@@ -46,6 +48,7 @@ final readonly class Embed
 		public bool $fit = false,
 		public ?string $scheme = null,
 		public bool $publish = true,
+		public ?string $title = null,
 	) {}
 
 	public function edits(string $uid): bool

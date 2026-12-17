@@ -183,6 +183,8 @@ final class PanelEmbedTest extends End2EndTestCase
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'close' => 'yes'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'scheme' => 'blue'])['status']);
 		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'publish' => 'no'])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'title' => ' '])['status']);
+		$this->assertSame(400, $this->handoff(['edit' => 'doc', 'title' => ['Title']])['status']);
 
 		foreach ([
 			['title' => 'Plain'],
@@ -432,6 +434,27 @@ final class PanelEmbedTest extends End2EndTestCase
 			'//*[@id="editor-publication"]',
 			$head(['create' => 'test-submission', 'publish' => false]),
 		);
+	}
+
+	public function testAnEmbedNamesTheNodeAsTheApplicationDoes(): void
+	{
+		$this->authenticateAs('editor');
+		$this->document('doc');
+		$head = fn(array $body): string => $this->getHtmlResponse($this->makeRequest(
+			'GET',
+			$this->handoff($body)['body']['url'],
+			['authToken' => ''],
+		));
+
+		$this->assertHtmlNodeExists(
+			'//h1[normalize-space()="Carado <T338> – Description"]',
+			$head(['edit' => 'doc', 'title' => ' Carado <T338> – Description ']),
+		);
+		$this->assertHtmlNodeExists(
+			'//h1[normalize-space()="Draft"]',
+			$head(['create' => 'test-document', 'title' => 'Draft']),
+		);
+		$this->assertHtmlNodeExists('//h1[normalize-space()="A document"]', $head(['edit' => 'doc']));
 	}
 
 	public function testAnEmbedPublishesWithEachSaveByDefault(): void

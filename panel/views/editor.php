@@ -74,7 +74,11 @@ $restored = is_array($autosave) && is_array($autosave['restored'] ?? null) ? $au
 						<span class="cms-page-sep" aria-hidden="true">/</span>
 					</nav>
 				<?php endif ?>
-				<h1><?= $node['title'] ?? '' ?></h1>
+				<?php if (is_string($embed['title'] ?? null)): ?>
+					<h1><?= escape($embed['title']) ?></h1>
+				<?php else: ?>
+					<h1><?= $node['title'] ?? '' ?></h1>
+				<?php endif ?>
 				<?php // Where the application publishes, a save leaves the node as it is: the head says how. ?>
 				<?php if ($embed !== null && !($embed['publish'] ?? true) && !(bool) ($type['record'] ?? false)): ?>
 					<span id="editor-publication" class="cms-status <?= $published ? 'is-published' : 'is-unpublished' ?>">
