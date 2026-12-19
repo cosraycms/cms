@@ -332,6 +332,8 @@ A site keeps its migrations in the directories `db.migrations` lists. `php run d
 
 `php run db:migrations --apply` runs the pending migrations of Cosray, the plugins and the site, on PostgreSQL and SQLite in one transaction: Cosray's update migrations first, recorded as `cms:{file}`, then each [plugin's](#plugins), recorded as `{id}:{file}`, and the site's last, recorded by their file name. Each runs on the schema of the ones before it, so a site migration finds the tables of a plugin added in the same deploy, even when the migration is older than the plugin. A plan without `--apply` lists the pending migrations in this order.
 
+Before it commits, a run checks that the stored nodes still match the node types, and fails otherwise; see [publication](content.md#publication).
+
 ### Content migrations
 
 A site's PHP migrations ask for the same services in their constructors as commands do. Cosray builds them on the migration's own connection, so their writes join the transaction `php run db:migrations --apply` runs the migrations in: a failing migration leaves the content as it was. Each write becomes a new revision with an event, as any other write through the store does. [Api\Writer](../src/Api/Writer.php)`::patch()` changes fields of an existing node like a `PATCH` through the [API](api.md#nodes), on the main version and an editor's working copy alike, so applying that copy later keeps the change:

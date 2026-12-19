@@ -427,7 +427,27 @@ See [Node\Store](../src/Node/Store.php), [Node\Drafts](../src/Node/Drafts.php), 
 
 Whether visitors see a node, and whether listings show it, is stored apart from its content, in `publications`, with a row for every node of a type that has publication. A record has none: it is private, and its missing row keeps it out of every live query, the API's included, and out of the API's sync for clients that read only live nodes. A node without a row reads as neither published nor hidden everywhere: `published(false)`, the query language's `published = false` and the API's `?published=false` return records with the unpublished nodes, as they always have; only the panel's unpublished filter asks for a row. `meta->published` and `meta->hidden` are null for such a node. The store refuses to publish or hide a record, and the API refuses a body that sets either for one.
 
-The rows follow a type flag known only in PHP, so a type that becomes a record, or stops being one, needs its rows deleted or created. `php run db:publications` reports the nodes whose rows do not match their types, and the working copies left on records, and exits with `1` when it finds any, so a deploy can stop on it. With `--apply` it deletes the rows of records and creates the missing ones, unpublished unless `--publish` asks otherwise. Apply or discard the working copies first: a record is saved directly and does not show them.
+The rows follow a type flag known only in PHP, so a type that becomes a record, or stops being one, needs its rows deleted or created. Ship such a change with a site [migration](application.md#migrations) that does it the way the content needs. For a type that became a record:
+
+```sql
+DELETE FROM cms.publications p
+USING cms.nodes n, cms.types t
+WHERE n.node = p.node AND t.type = n.type AND t.handle = 'submission';
+```
+
+For a type that is published from now on, here with its existing nodes online:
+
+```sql
+INSERT INTO cms.publications (node, published)
+SELECT n.node, true
+FROM cms.nodes n
+INNER JOIN cms.types t ON t.type = n.type
+WHERE t.handle = 'article';
+```
+
+A run of `php run db:migrations` that applied migrations ends with a check: nodes whose rows do not match their types, and [working copies](#working-copies) left on types without drafts, fail it and are listed by type. On PostgreSQL the whole run rolls back, so a deploy that stops there keeps the database the previous release works with, whose editor can still apply or discard those copies. `--test-run` checks the same without applying anything. A run with `--namespace` is checked too, so it fails while the site migration that brings the rows in line is still pending; run all namespaces together instead.
+
+The check needs a pending migration. `php run db:publications` makes it on its own, for a deploy without one, and exits with `1` on a mismatch. With `--apply` it deletes the rows of records and creates the missing ones, unpublished unless `--publish` asks otherwise. That is meant for development: in a deploy it would decide whether a type's nodes go online, and it leaves the working copies hidden.
 
 ### History
 

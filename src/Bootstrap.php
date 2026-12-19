@@ -34,6 +34,7 @@ use Cosray\Icons\Plugins as PluginIcons;
 use Cosray\Icons\Provider as IconProvider;
 use Cosray\Middleware\MaintenanceMode;
 use Cosray\Middleware\NoIndex;
+use Cosray\Migration\PublicationCheck;
 use Cosray\Migration\Schemas;
 use Cosray\Node\Listeners as NodeListeners;
 use Cosray\Node\Schema\Registry as NodeSchemas;
@@ -650,6 +651,7 @@ class Bootstrap implements CorePlugin
 			// Plugins build on Cosray's schema and the site on both; `install` only runs on its own.
 			->migrationOrder(['cms', ...array_keys($this->pluginMigrations), 'default'])
 			->beforeMigrations(new Schemas($config, $this->pluginNamespaces)->create(...))
+			->afterMigrations(new PublicationCheck($this->container)->run(...))
 			->fetch(PDO::FETCH_ASSOC)
 			->options($config->options)
 			->placeholders(Delimiters::comments(), $this->pluginNamespaces->placeholders());

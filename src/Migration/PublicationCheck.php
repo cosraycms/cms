@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cosray\Migration;
+
+use Celema\Container\Container;
+use Celema\Quma\Environment;
+use Cosray\Exception\RuntimeException;
+use Cosray\Node\Publications;
+
+/**
+ * Fails a migration run that leaves publication rows or working copies the
+ * node types do not allow. The run rolls back, so a deploy that stops on it
+ * keeps the database the previous release works with.
+ *
+ * It checks every run, whichever migrations it applied: what changed is the
+ * code that came with them.
+ *
+ * @internal
+ */
+final readonly class PublicationCheck
+{
+	private const int LISTED = 5;
+
+	public function __construct(
+		private Container $container,
+	) {}
+
+	public function run(Environment $env): void
+	{
+		$check = Publications::of($this->container, $env->db)->check();
+		$mismatches = [
+			...self::describe($check['stale'], 'records with a publication row'),
+			...self::describe($check['missing'], 'nodes without a publication row'),
+			...self::describe($check['drafts'], 'nodes with a working copy their type no longer shows'),
+		];
+
+		if ($mismatches === []) {
+			return;
+		}
+
+		throw new RuntimeException(
+			"The stored nodes do not match the node types:\n  "
+				. implode("\n  ", $mismatches)
+				. "\nCreate or delete publication rows in a site migration. Apply or discard working copies"
+				. ' in the panel of the release that still shows them.',
+		);
+	}
+
+	/**
+	 * One line per type, as a type can have any number of nodes.
+	 *
+	 * @param list<array{uid: string, type: string}> $nodes
+	 * @return list<string>
+	 */
+	private static function describe(array $nodes, string $problem): array
+	{
+		$types = [];
+
+		foreach ($nodes as $node) {
+			$types[$node['type']][] = $node['uid'];
+		}
+
+		$lines = [];
+
+		foreach ($types as $type => $uids) {
+			$more = count($uids) - self::LISTED;
+			$lines[] = sprintf(
+				'%s, %s: %s%s',
+				$type,
+				$problem,
+				implode(', ', array_slice($uids, 0, self::LISTED)),
+				$more > 0 ? " and {$more} more" : '',
+			);
+		}
+
+		return $lines;
+	}
+}
