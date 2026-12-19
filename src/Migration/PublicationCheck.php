@@ -10,9 +10,13 @@ use Cosray\Exception\RuntimeException;
 use Cosray\Node\Publications;
 
 /**
- * Fails a migration run that leaves publication rows or working copies the
- * node types do not allow. The run rolls back, so a deploy that stops on it
- * keeps the database the previous release works with.
+ * Fails a migration run that leaves publication rows the node types do not
+ * allow. The run rolls back, so a deploy that stops on it keeps the database
+ * the previous release works with.
+ *
+ * Working copies left on types without drafts only print a warning: what
+ * becomes of them is an editor's decision, and once such a type is live, no
+ * rollback brings back an editor that shows them.
  *
  * It checks every run, whichever migrations it applied: what changed is the
  * code that came with them.
@@ -33,8 +37,15 @@ final readonly class PublicationCheck
 		$mismatches = [
 			...self::describe($check['stale'], 'records with a publication row'),
 			...self::describe($check['missing'], 'nodes without a publication row'),
-			...self::describe($check['drafts'], 'nodes with a working copy their type no longer shows'),
 		];
+		$drafts = self::describe($check['drafts'], 'nodes with a working copy their type no longer shows');
+
+		if ($drafts !== []) {
+			echo
+				"Warning: the next save of these nodes drops their working copy:\n  "
+					. implode("\n  ", $drafts)
+					. "\n";
+		}
 
 		if ($mismatches === []) {
 			return;
@@ -43,8 +54,7 @@ final readonly class PublicationCheck
 		throw new RuntimeException(
 			"The stored nodes do not match the node types:\n  "
 				. implode("\n  ", $mismatches)
-				. "\nCreate or delete publication rows in a site migration. Apply or discard working copies"
-				. ' in the panel of the release that still shows them.',
+				. "\nCreate or delete the publication rows in a site migration.",
 		);
 	}
 

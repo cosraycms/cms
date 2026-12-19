@@ -85,7 +85,7 @@ final class PublicationCheckTest extends TestCase
 		$this->assertSame(0, $exit, $output);
 	}
 
-	public function testAWorkingCopyItsTypeNoLongerShowsFailsTheRun(): void
+	public function testAWorkingCopyItsTypeNoLongerShowsOnlyWarns(): void
 	{
 		[$exit, $output] = $this->migrate(
 			$this->node('check-setting', 'test-setting', published: true),
@@ -98,10 +98,9 @@ final class PublicationCheckTest extends TestCase
 			SELECT node, revision, base, now() FROM revision;",
 		);
 
-		$this->assertSame(1, $exit, $output);
-		$this->assertStringContainsString(
-			'test-setting, nodes with a working copy their type no longer shows: check-setting',
-			$output,
+		$this->assertSame(0, $exit, $output);
+		$this->expectOutputRegex(
+			'/Warning: .*\n  test-setting, nodes with a working copy their type no longer shows: check-setting\n/',
 		);
 	}
 

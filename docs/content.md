@@ -445,9 +445,9 @@ INNER JOIN cms.types t ON t.type = n.type
 WHERE t.handle = 'article';
 ```
 
-A run of `php run db:migrations` that applied migrations ends with a check: nodes whose rows do not match their types, and [working copies](#working-copies) left on types without drafts, fail it and are listed by type. On PostgreSQL the whole run rolls back, so a deploy that stops there keeps the database the previous release works with, whose editor can still apply or discard those copies. `--test-run` checks the same without applying anything. A run with `--namespace` is checked too, so it fails while the site migration that brings the rows in line is still pending; run all namespaces together instead.
+A run of `php run db:migrations` that applied migrations ends with a check: nodes whose rows do not match their types fail it and are listed by type. On PostgreSQL the whole run rolls back, so a deploy that stops there keeps the database the previous release works with. [Working copies](#working-copies) left on types without drafts only print a warning. `--test-run` checks the same without applying anything. A run with `--namespace` is checked too, so it fails while the site migration that brings the rows in line is still pending; run all namespaces together instead.
 
-The check needs a pending migration. `php run db:publications` makes it on its own, for a deploy without one, and exits with `1` on a mismatch. With `--apply` it deletes the rows of records and creates the missing ones, unpublished unless `--publish` asks otherwise. That is meant for development: in a deploy it would decide whether a type's nodes go online, and it leaves the working copies hidden.
+The check needs a pending migration. `php run db:publications` makes it on its own, for a deploy without one, and exits with `1` on a mismatch or a left working copy. With `--apply` it deletes the rows of records and creates the missing ones, unpublished unless `--publish` asks otherwise. That is meant for development: in a deploy it would decide whether a type's nodes go online, and it leaves the working copies hidden.
 
 ### History
 
