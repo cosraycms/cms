@@ -15,7 +15,7 @@ composer coverage
 composer docs:lint
 ```
 
-`composer check` runs PHP linting, static analysis and the tests without coverage, the quick check before a commit. `composer types` runs PHPStan with [phpstan.neon.dist](../phpstan.neon.dist). `composer ci` runs PHP linting, static analysis, coverage, and the license check; `composer ci:full` adds documentation linting. Coverage writes HTML to `.coverage/html/index.html`.
+`composer check` runs PHP linting, static analysis and the tests without coverage, the quick check before a commit. `composer types` runs PHPStan with [phpstan.neon.dist](../phpstan.neon.dist), which includes the [architecture rules](#architecture-rules). `composer ci` runs PHP linting, static analysis, coverage, and the license check; `composer ci:full` adds documentation linting. Coverage writes HTML to `.coverage/html/index.html`.
 
 The scripts run PHPUnit through [phpunit.php](phpunit.php), which turns Xdebug off, as a loaded Xdebug slows every test, and measures coverage with PCOV when it is loaded, with Xdebug otherwise. PCOV takes about half the time.
 
@@ -74,3 +74,9 @@ Use the existing test nearest the behavior as an example rather than copying a g
 Test observable behavior and meaningful failure modes. Avoid locking in incidental markup or removed implementation details merely to prove a particular diff. For intentional UI changes, retain checks for submission, focus, accessible names, and data preservation while reassessing presentation assertions.
 
 If a run fails before tests start, check the selected database, schema state, PHP extensions, and configured runtime versions before changing tests or resetting anything.
+
+## Architecture rules
+
+`composer types` also checks which namespaces of `src` may depend on which. The rules are the `test` methods of [Layers](Architecture/Layers.php). PHPStan runs them through [phpat](https://www.phpat.dev/); PHPUnit does not load them. A violation names the class, the dependency, the rule as `phpat.<method>`, and the rule's reason.
+
+Each rule records a design decision that `src` follows without exceptions, and there is no baseline. Fix a violation instead of ignoring it, or change the rule when the design changes.

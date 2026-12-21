@@ -1,5 +1,6 @@
 includes:
 	- vendor/celema/quma/phpstan/extension.neon
+	- vendor/phpat/phpat/extension.neon
 
 parameters:
 	level: 8
@@ -24,3 +25,10 @@ parameters:
 			# Iterator<int, File> tag would type their iteration as File.
 			identifier: missingType.generics
 			path: src/Value/Files.php
+
+services:
+	# Dependency rules between the namespaces of src, reported as phpat.<method>.
+	-
+		class: Cosray\Tests\Architecture\Layers
+		tags:
+			- phpat.test
