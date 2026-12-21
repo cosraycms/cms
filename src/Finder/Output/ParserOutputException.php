@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Cosray\Exception;
+namespace Cosray\Finder\Output;
 
+use Cosray\Exception\CmsException;
+use Cosray\Exception\ParserException;
 use Cosray\Finder\Input\Token;
 use Throwable;
 

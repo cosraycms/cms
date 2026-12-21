@@ -6,7 +6,6 @@ namespace Cosray\Finder;
 
 use Cosray\Context;
 use Cosray\Exception\ParserException;
-use Cosray\Exception\ParserOutputException;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenGroup;
 use Cosray\Finder\Input\TokenType;
@@ -18,6 +17,7 @@ use Cosray\Finder\Output\NodeReference;
 use Cosray\Finder\Output\NullComparison;
 use Cosray\Finder\Output\Operator;
 use Cosray\Finder\Output\Output;
+use Cosray\Finder\Output\ParserOutputException;
 use Cosray\Finder\Output\RightParen;
 use Cosray\Finder\Output\UrlPath;
 

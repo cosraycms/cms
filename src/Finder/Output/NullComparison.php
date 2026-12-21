@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cosray\Finder\Output;
 
 use Cosray\Context;
-use Cosray\Exception\ParserOutputException;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
 use Override;

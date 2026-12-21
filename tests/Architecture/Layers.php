@@ -84,6 +84,16 @@ final class Layers
 			->because('site tests build on it and it needs PHPUnit, which a running site does not install');
 	}
 
+	public function testExceptionsDependOnNoOtherNamespace(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace('Cosray\Exception'))
+			->shouldNot()
+			->dependOn()
+			->classes(self::outside('Exception'))
+			->because('every namespace throws them, so an exception that uses one of them closes a cycle');
+	}
+
 	public function testSchemaAttributesOnlyDependOnExceptions(): Rule
 	{
 		return PHPat::rule()

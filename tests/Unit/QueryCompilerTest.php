@@ -6,7 +6,7 @@ namespace Cosray\Tests\Unit;
 
 use Cosray\Context;
 use Cosray\Exception\ParserException;
-use Cosray\Exception\ParserOutputException;
+use Cosray\Finder\Output\ParserOutputException;
 use Cosray\Finder\QueryCompiler;
 use Cosray\Tests\TestCase;
 

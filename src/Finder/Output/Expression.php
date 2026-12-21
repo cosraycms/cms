@@ -7,7 +7,6 @@ namespace Cosray\Finder\Output;
 use Celema\Quma\Database;
 use Cosray\Context;
 use Cosray\Exception\ParserException;
-use Cosray\Exception\ParserOutputException;
 use Cosray\Finder\CompilesField;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
