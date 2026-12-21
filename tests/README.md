@@ -79,4 +79,6 @@ If a run fails before tests start, check the selected database, schema state, PH
 
 `composer types` also checks which namespaces of `src` may depend on which. The rules are the `test` methods of [Layers](Architecture/Layers.php). PHPStan runs them through [phpat](https://www.phpat.dev/); PHPUnit does not load them. A violation names the class, the dependency, the rule as `phpat.<method>`, and the rule's reason.
 
-Each rule records a design decision that `src` follows without exceptions, and there is no baseline. Fix a violation instead of ignoring it, or change the rule when the design changes.
+phpat only sees the classes a class names. [ContainerThroughContext](Architecture/ContainerThroughContext.php) is a PHPStan rule of its own for what that misses: a class of the shared namespaces that reads the container off the context, reported as `cosray.containerThroughContext`.
+
+Each rule records a design decision, and there is no baseline. Fix a violation instead of ignoring it, or change the rule when the design changes. Where `src` does not follow a rule everywhere yet, the rule names the classes left to change, and that list may only get shorter.

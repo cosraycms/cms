@@ -11,13 +11,14 @@ use PHPat\Test\PHPat;
 
 /**
  * Dependency directions between the namespaces of `src`, checked by PHPStan
- * through phpat. Every rule here holds without exceptions: fix a violation
- * instead of ignoring it, or change the rule when the design changes.
+ * through phpat. Fix a violation instead of ignoring it, or change the rule
+ * when the design changes. A rule that `src` does not follow everywhere yet
+ * names the classes left to change, and that list may only get shorter.
  */
 final class Layers
 {
 	/** The content model and the services around it, which every way into Cosray uses. */
-	private const array SHARED = [
+	public const array SHARED = [
 		'Assets',
 		'Block',
 		'Collection',
@@ -54,6 +55,19 @@ final class Layers
 			->dependOn()
 			->classes(...self::namespaces(self::DELIVERY))
 			->because('the console, the panel, the HTTP API and other callers share them');
+	}
+
+	/** ContainerThroughContext covers the container a class reads off the context. */
+	public function testSharedNamespacesDoNotTakeTheContainer(): Rule
+	{
+		return PHPat::rule()
+			->classes(...self::namespaces(self::SHARED))
+			// It refuses an embedded type that is also a service of the application.
+			->excluding(Selector::classname('Cosray\Node\Factory'))
+			->shouldNot()
+			->dependOn()
+			->classes(Selector::classname('Celema\Container\Container'))
+			->because('a class that takes the container hides what it needs: it asks for the service itself');
 	}
 
 	public function testOnlyTheCompositionRootUsesBootstrap(): Rule

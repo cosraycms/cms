@@ -32,3 +32,8 @@ services:
 		class: Cosray\Tests\Architecture\Layers
 		tags:
 			- phpat.test
+	# What phpat cannot see: the container read off the context, reported as cosray.containerThroughContext.
+	-
+		class: Cosray\Tests\Architecture\ContainerThroughContext
+		tags:
+			- phpstan.rules.rule
