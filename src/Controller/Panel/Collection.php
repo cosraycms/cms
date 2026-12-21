@@ -334,7 +334,7 @@ final class Collection extends Panel
 		$types = $this->types();
 		$labels = [];
 
-		foreach (new Classes($this->container)->all() as $handle => $class) {
+		foreach ($this->container->instance(Classes::class)->all() as $handle => $class) {
 			$labels[$handle] = __((string) $types->get($class, 'label', $handle));
 		}
 

@@ -1560,7 +1560,7 @@ final class Editor extends Panel
 	 */
 	private function blueprint(Cms $cms, Context $context, string $type): array
 	{
-		$classes = new Classes($this->container);
+		$classes = $this->container->instance(Classes::class);
 
 		if (!$classes->has($type)) {
 			throw new HttpNotFound($this->request);

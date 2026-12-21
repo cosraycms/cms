@@ -21,6 +21,7 @@ final class Context
 	private const string SELECTED = 'selectedLocales';
 
 	private ?Assets\Repository $assets = null;
+	private ?Node\Classes $nodeClasses = null;
 	private ?Node\UrlPaths $paths = null;
 	private ?Title\Sort $titleSort = null;
 	private ?Locales $runtimeLocales = null;
@@ -88,6 +89,16 @@ final class Context
 	public function assets(): Assets\Repository
 	{
 		return $this->assets ??= new Assets\Repository($this->db, $this->config);
+	}
+
+	/**
+	 * The node classes the application registered, by type handle.
+	 *
+	 * @internal
+	 */
+	public function nodeClasses(): Node\Classes
+	{
+		return $this->nodeClasses ??= $this->container->instance(Node\Classes::class);
 	}
 
 	public function paths(): Node\UrlPaths

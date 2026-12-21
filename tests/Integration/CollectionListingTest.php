@@ -87,7 +87,7 @@ final class CollectionListingTest extends IntegrationTestCase
 	private function cms(): Cms
 	{
 		$container = $this->container();
-		new Classes($container)->add('test-sortable-entry', TestSortableEntry::class);
+		$container->instance(Classes::class)->add('test-sortable-entry', TestSortableEntry::class);
 
 		return new Cms(
 			new Context($this->db(), $this->request(), $this->config(), $container, $this->factory()),

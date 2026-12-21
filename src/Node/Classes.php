@@ -4,50 +4,38 @@ declare(strict_types=1);
 
 namespace Cosray\Node;
 
-use Celema\Container\Container;
+use Cosray\Exception\RuntimeException;
 
 /**
- * The node classes of an application by type handle, as the container
- * holds them once the application has registered its nodes.
+ * The node classes of an application by type handle. The application's
+ * container holds the one the bootstrap filled.
  *
  * @internal
  */
 final class Classes
 {
-	private const string TAG = 'cosray.cms.node';
+	/** @var array<string, class-string> */
+	private array $classes = [];
 
-	public function __construct(
-		private readonly Container $container,
-	) {}
-
-	/**
-	 * @param non-empty-string $handle
-	 * @param class-string $class
-	 */
+	/** @param class-string $class */
 	public function add(string $handle, string $class): void
 	{
-		$this->container->tag(self::TAG)->add($handle, $class);
+		$this->classes[$handle] = $class;
 	}
 
-	/** Whether a class is registered under the handle. */
 	public function has(string $handle): bool
 	{
-		// The tag's has() also answers for the ids of the container it belongs to.
-		return in_array($handle, $this->container->tag(self::TAG)->entries(), true);
+		return isset($this->classes[$handle]);
 	}
 
-	/**
-	 * The class registered under the handle. The container refuses a handle
-	 * that has() denies.
-	 *
-	 * @return class-string
-	 */
+	/** @return class-string */
 	public function get(string $handle): string
 	{
-		$class = $this->container->tag(self::TAG)->entry($handle)->definition();
-		assert(is_string($class) && class_exists($class), 'A registered node type must be an existing class');
-
-		return $class;
+		return (
+			$this->classes[$handle] ?? throw new RuntimeException(
+				"No node class is registered for the type '{$handle}'",
+			)
+		);
 	}
 
 	/**
@@ -57,17 +45,6 @@ final class Classes
 	 */
 	public function all(): array
 	{
-		$tag = $this->container->tag(self::TAG);
-		$classes = [];
-
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$classes[$handle] = $class;
-			}
-		}
-
-		return $classes;
+		return $this->classes;
 	}
 }

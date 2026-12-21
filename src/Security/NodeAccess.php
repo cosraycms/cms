@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cosray\Security;
 
-use Celema\Container\Container;
 use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
@@ -27,13 +26,10 @@ final class NodeAccess
 	public const string CHANGE = 'change';
 	public const string DELETE = 'delete';
 
-	/** @var array<string, class-string>|null */
-	private ?array $registered = null;
-
 	public function __construct(
 		private readonly Policy $policy,
 		private readonly Types $types,
-		private readonly Container $container,
+		private readonly Classes $classes,
 	) {}
 
 	/** @return array{read: string, create: string, change: string, delete: string} */
@@ -120,7 +116,7 @@ final class NodeAccess
 	/** @return array<string, class-string> registered node classes by type handle */
 	public function registered(): array
 	{
-		return $this->registered ??= new Classes($this->container)->all();
+		return $this->classes->all();
 	}
 
 	/** @param class-string $class */

@@ -53,7 +53,9 @@ use Cosray\ContainerLogger;
 use Cosray\I18n\SchemaScanner;
 use Cosray\Maintenance;
 use Cosray\MigrationFactory;
+use Cosray\Node\Classes;
 use Cosray\Node\Publications;
+use Cosray\Node\Types;
 use Cosray\Panel\Client;
 use Cosray\Plugin\Assets as PluginAssets;
 use Cosray\Queue\Listener;
@@ -107,7 +109,11 @@ final class Commands
 			Titles::class,
 			ExportTexts::class,
 			SyncPublications::class => fn(): SyncPublications => new SyncPublications(
-				Publications::of($app->container(), new Database($this->conn())),
+				new Publications(
+					new Database($this->conn()),
+					$app->container()->instance(Types::class),
+					$app->container()->instance(Classes::class)->all(),
+				),
 			),
 			CreateToken::class,
 			ListTokens::class,

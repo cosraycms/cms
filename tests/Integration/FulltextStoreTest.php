@@ -10,7 +10,6 @@ use Cosray\Actor;
 use Cosray\Commands\Fulltext;
 use Cosray\Exception\RuntimeException;
 use Cosray\Fulltext\Rebuild;
-use Cosray\Node\Classes;
 use Cosray\Tests\Fixtures\Node\FulltextDocument;
 use Cosray\Tests\FulltextTestCase;
 
@@ -24,7 +23,7 @@ final class FulltextStoreTest extends FulltextTestCase
 
 	private function rebuild(): Rebuild
 	{
-		return new Rebuild($this->db(), $this->languages, $this->services, $this->context->container);
+		return new Rebuild($this->db(), $this->languages, $this->services, $this->context->nodeClasses());
 	}
 
 	public function testLiveSavesIndexMaterializedTitlesAndSelectedText(): void
@@ -172,7 +171,7 @@ final class FulltextStoreTest extends FulltextTestCase
 		$this->page('fts-unselected', 'Old title', 'Old body');
 		$this->page('fts-soft-deleted', 'Deleted title');
 		$this->sql('deleted', ['uid' => 'fts-soft-deleted'])->run();
-		new Classes($this->context->container)->add('fulltext-page', FulltextUnselected::class);
+		$this->context->nodeClasses()->add('fulltext-page', FulltextUnselected::class);
 		$before = $this->sql('node', ['uid' => 'fts-unselected'])->one();
 		$report = $this->rebuild()->run();
 		self::assertSame(2, $report['empty']);

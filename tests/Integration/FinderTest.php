@@ -784,7 +784,7 @@ final class FinderTest extends IntegrationTestCase
 	private function renderingCms(string $handle, string $class): Cms
 	{
 		$container = $this->container();
-		new Classes($container)->add($handle, $class);
+		$container->instance(Classes::class)->add($handle, $class);
 		$container
 			->tag(Renderer::class)
 			->add('view', BoilerRenderer::class)

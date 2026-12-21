@@ -37,8 +37,8 @@ abstract class FulltextTestCase extends IntegrationTestCase
 		$this->languages->add('en', 'English', pgDict: 'english');
 		$this->languages->add('de', 'German', fallback: 'en', pgDict: 'german');
 		$container = $this->container();
-		new Classes($container)->add('fulltext-page', FulltextPage::class);
-		new Classes($container)->add('fulltext-document', FulltextDocument::class);
+		$container->instance(Classes::class)->add('fulltext-page', FulltextPage::class);
+		$container->instance(Classes::class)->add('fulltext-document', FulltextDocument::class);
 		$this->context = Context::console($this->db(), $this->config(), $container, $this->factory(), $this->languages);
 		$this->services = Services::withDefaults();
 		$this->cms = new Cms($this->context, $this->services);

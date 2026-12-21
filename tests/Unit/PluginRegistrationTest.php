@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\Unit;
 
 use ArrayObject;
+use Celema\Container\Container;
 use Celema\Core\App;
 use Celema\Quma\Connection;
 use Celema\Router\Router;
@@ -50,7 +51,7 @@ final class PluginRegistrationTest extends TestCase
 		$schemas = $container->get(FieldSchemas::class);
 		$this->assertInstanceOf(TestBadgeHandler::class, $schemas->getHandler(new TestBadge('new')));
 
-		$node = new Classes($container)->get('plain-page');
+		$node = $container->instance(Classes::class)->get('plain-page');
 		$this->assertSame(PlainPage::class, $node);
 
 		$this->assertInstanceOf(stdClass::class, $container->get('test-plugin.service'));
@@ -259,8 +260,35 @@ final class PluginRegistrationTest extends TestCase
 		$this->assertSame('CHF', $service->currency);
 	}
 
-	private function loadBootstrap(?callable $configure = null, array $settings = [], ?Locales $locales = null): App
+	public function testNodesJoinTheRegisterAContainerAlreadyHolds(): void
 	{
+		$container = $this->container();
+		$container->instance(Classes::class)->add('alias-page', PlainPage::class);
+
+		$app = $this->loadBootstrap(static function (Bootstrap $bootstrap): void {
+			$bootstrap->plugin(TestPlugin::class);
+		}, container: $container);
+		$classes = $app->container()->instance(Classes::class);
+
+		$this->assertSame(PlainPage::class, $classes->get('alias-page'));
+		$this->assertSame(PlainPage::class, $classes->get('plain-page'));
+	}
+
+	public function testNodesAreRegisteredInAContainerWithoutARegister(): void
+	{
+		$app = $this->loadBootstrap(static function (Bootstrap $bootstrap): void {
+			$bootstrap->plugin(TestPlugin::class);
+		}, container: new Container());
+
+		$this->assertSame(PlainPage::class, $app->container()->instance(Classes::class)->get('plain-page'));
+	}
+
+	private function loadBootstrap(
+		?callable $configure = null,
+		array $settings = [],
+		?Locales $locales = null,
+		?Container $container = null,
+	): App {
 		$config = $this->config(array_merge([
 			'db.dsn' => 'pgsql:dbname=cosray',
 			'path.root' => self::root() . '/tests/Fixtures/Boiler',
@@ -272,7 +300,7 @@ final class PluginRegistrationTest extends TestCase
 			$configure($bootstrap);
 		}
 
-		$app = new App($this->factory(), new Router(), $this->container());
+		$app = new App($this->factory(), new Router(), $container ?? $this->container());
 
 		if ($locales !== null) {
 			$app->load($locales);

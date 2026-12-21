@@ -7,7 +7,6 @@ namespace Cosray\Finder;
 use Celema\Core\Exception\HttpBadRequest;
 use Cosray\Cms;
 use Cosray\Context;
-use Cosray\Node\Classes;
 use Cosray\Node\Diff;
 use Cosray\Node\Factory;
 use Cosray\Node\History;
@@ -181,7 +180,7 @@ class Node
 		$data['creator_data'] = json_decode($data['creator_data'], true);
 		$data['paths'] = json_decode($data['paths'], true);
 		$data = self::foldDraft($data);
-		$class = new Classes($this->context->container)->get($data['type_handle']);
+		$class = $this->context->nodeClasses()->get($data['type_handle']);
 
 		if ($this->types->isNode($class)) {
 			$node = $this->nodeFactory->create($class, $this->context, $this->cms, $data);

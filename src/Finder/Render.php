@@ -7,7 +7,6 @@ namespace Cosray\Finder;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
-use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\View;
@@ -49,7 +48,7 @@ class Render
 		if (!$data) {
 			throw new RuntimeException('Renderable node not found: ' . $id);
 		}
-		$class = new Classes($this->context->container)->get($data['type_handle']);
+		$class = $this->context->nodeClasses()->get($data['type_handle']);
 
 		if (!(bool) $this->types->get($class, 'renderable', false)) {
 			throw new RuntimeException('Invalid renderable node class ' . $class);

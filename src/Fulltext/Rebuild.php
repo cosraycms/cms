@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cosray\Fulltext;
 
-use Celema\Container\Container;
 use Celema\Quma\Database;
 use Cosray\Exception\RuntimeException;
 use Cosray\Field\Services;
@@ -20,7 +19,7 @@ final class Rebuild
 		private readonly Database $db,
 		private readonly Locales $locales,
 		Services $services,
-		private readonly Container $container,
+		private readonly Classes $classes,
 	) {
 		$this->sync = new Sync($db, new Builder($services->types, $services->blocks));
 	}
@@ -32,7 +31,7 @@ final class Rebuild
 	public function run(?callable $failure = null): array
 	{
 		$this->sync->validate($this->locales);
-		$classes = new Classes($this->container)->all();
+		$classes = $this->classes->all();
 
 		$report = ['processed' => 0, 'indexed' => 0, 'empty' => 0, 'failed' => 0, 'missingTitles' => 0];
 		$ceiling = (int) $this->db->fulltext->ceiling()->one()['node'];

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Celema\Container\Container;
 use Celema\Quma\Connection;
 use Celema\Quma\Database;
 use Celema\Quma\Delimiters;
@@ -24,8 +23,8 @@ $db->execute(file_get_contents(__DIR__ . '/sql/fulltext/worker.sql'), ['name' =>
 $locales = new Locales();
 $locales->add('en', 'English', pgDict: 'english');
 $locales->add('de', 'German', fallback: 'en', pgDict: 'german');
-$container = new Container();
-new Classes($container)->add('fulltext-page', FulltextPage::class);
-$report = new Rebuild($db, $locales, Services::withDefaults(), $container)->run();
+$classes = new Classes();
+$classes->add('fulltext-page', FulltextPage::class);
+$report = new Rebuild($db, $locales, Services::withDefaults(), $classes)->run();
 echo json_encode($report, JSON_THROW_ON_ERROR);
 exit($report['failed'] > 0 ? 1 : 0);

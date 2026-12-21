@@ -82,7 +82,7 @@ final class PanelNavigationTest extends TestCase
 		$container->add(Schemas::class, new Schemas());
 		$container->add(Navigation::class, $this->navigation);
 		$container->add(Extras::class, new Extras());
-		new Classes($container)->add('plain-block', PlainBlock::class);
+		$container->instance(Classes::class)->add('plain-block', PlainBlock::class);
 		$request = new Request(
 			$this
 				->psrRequest()

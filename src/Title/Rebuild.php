@@ -9,7 +9,6 @@ use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Locale;
 use Cosray\Locales;
-use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 
@@ -127,6 +126,6 @@ class Rebuild
 	 */
 	private function nodeClasses(): array
 	{
-		return new Classes($this->context->container)->all();
+		return $this->context->nodeClasses()->all();
 	}
 }

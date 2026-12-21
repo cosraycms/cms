@@ -7,7 +7,9 @@ namespace Cosray\Migration;
 use Celema\Container\Container;
 use Celema\Quma\Environment;
 use Cosray\Exception\RuntimeException;
+use Cosray\Node\Classes;
 use Cosray\Node\Publications;
+use Cosray\Node\Types;
 
 /**
  * Fails a migration run that leaves publication rows the node types do not
@@ -33,7 +35,11 @@ final readonly class PublicationCheck
 
 	public function run(Environment $env): void
 	{
-		$check = Publications::of($this->container, $env->db)->check();
+		$check = new Publications(
+			$env->db,
+			$this->container->instance(Types::class),
+			$this->container->instance(Classes::class)->all(),
+		)->check();
 		$mismatches = [
 			...self::describe($check['stale'], 'records with a publication row'),
 			...self::describe($check['missing'], 'nodes without a publication row'),

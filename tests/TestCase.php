@@ -14,6 +14,7 @@ use Celema\Verba\Verba;
 use Cosray\Config;
 use Cosray\Field\Services;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Tests\Fixtures\Block\TextBlock;
 use DOMDocument;
 use DOMXPath;
@@ -205,9 +206,13 @@ class TestCase extends BaseTestCase
 		return new Request($this->psrRequest());
 	}
 
+	/** A container that holds a register for the node classes of a test, as an application's does. */
 	public function container(): Container
 	{
-		return new Container();
+		$container = new Container();
+		$container->add(Classes::class, new Classes());
+
+		return $container;
 	}
 
 	/**

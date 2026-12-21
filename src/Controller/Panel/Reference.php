@@ -257,7 +257,7 @@ final class Reference extends Panel
 	{
 		$handles = [];
 
-		foreach (new Classes($this->container)->all() as $handle => $class) {
+		foreach ($this->container->instance(Classes::class)->all() as $handle => $class) {
 			if (
 				$requested !== []
 				&& !in_array($class, $requested, true)
@@ -275,7 +275,7 @@ final class Reference extends Panel
 	/** @return class-string|null */
 	private function nodeClass(string $handle): ?string
 	{
-		return new Classes($this->container)->all()[$handle] ?? null;
+		return $this->container->instance(Classes::class)->all()[$handle] ?? null;
 	}
 
 	/** @param list<array{uid: string, title: string, type: string, typeLabel: string}> $nodes */

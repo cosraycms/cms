@@ -25,7 +25,7 @@ final class ReferenceSearchTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		new Classes($container)->add('test-reference', TestNodeWithReference::class);
+		$container->instance(Classes::class)->add('test-reference', TestNodeWithReference::class);
 
 		return $container;
 	}

@@ -468,7 +468,12 @@ class Bootstrap implements CorePlugin
 		$this->container->add(Navigation::class, $this->navigation)->value();
 		$this->container->add(SystemNav::class, $this->systemNav)->value();
 
-		$classes = new Classes($this->container);
+		// A container handed to the application may hold a register already.
+		if (!$this->container->has(Classes::class)) {
+			$this->container->add(Classes::class, new Classes());
+		}
+
+		$classes = $this->container->instance(Classes::class);
 
 		foreach ($this->nodes as $handle => $class) {
 			$classes->add($handle, $class);

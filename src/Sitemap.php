@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cosray;
 
-use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Security\NodeAccess;
 use Cosray\Seo\Resolver;
@@ -66,7 +65,7 @@ final readonly class Sitemap
 	{
 		$handles = [];
 
-		foreach (new Classes($this->context->container)->all() as $handle => $class) {
+		foreach ($this->context->nodeClasses()->all() as $handle => $class) {
 			if ((bool) $this->types->get($class, 'sitemap', false)) {
 				$handles[] = $handle;
 			}

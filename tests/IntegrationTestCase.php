@@ -141,10 +141,10 @@ class IntegrationTestCase extends TestCase
 
 	public function container(): Container
 	{
-		$container = new Container();
+		$container = parent::container();
 
 		// Register test Node classes for fixture types
-		$classes = new Classes($container);
+		$classes = $container->instance(Classes::class);
 		$classes->add('test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
 		$classes->add('test-article', \Cosray\Tests\Fixtures\Node\TestArticle::class);
 		$classes->add('test-home', \Cosray\Tests\Fixtures\Node\TestHome::class);

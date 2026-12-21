@@ -511,9 +511,9 @@ final class SeoTest extends IntegrationTestCase
 		}
 
 		$container = $this->container();
-		new Classes($container)->add('seo-page', SeoPage::class);
-		new Classes($container)->add('seo-data-page', SeoDataPage::class);
-		new Classes($container)->add('seo-hidden-page', SeoHiddenPage::class);
+		$container->instance(Classes::class)->add('seo-page', SeoPage::class);
+		$container->instance(Classes::class)->add('seo-data-page', SeoDataPage::class);
+		$container->instance(Classes::class)->add('seo-hidden-page', SeoHiddenPage::class);
 		$config = $this->config([
 			'app.url' => 'https://example.de',
 			'app.title' => 'Example',

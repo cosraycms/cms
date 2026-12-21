@@ -154,7 +154,7 @@ final class Index extends Panel
 	{
 		$flags = [];
 
-		foreach (new Classes($this->container)->all() as $handle => $class) {
+		foreach ($this->container->instance(Classes::class)->all() as $handle => $class) {
 			$flags[$handle] = [
 				'drafts' => (bool) $types->get($class, 'drafts', true),
 				'publication' => !(bool) $types->get($class, 'record', false),
@@ -170,7 +170,7 @@ final class Index extends Panel
 	{
 		$labels = [];
 
-		foreach (new Classes($this->container)->all() as $handle => $class) {
+		foreach ($this->container->instance(Classes::class)->all() as $handle => $class) {
 			$labels[$handle] = __((string) $types->get($class, 'label', $handle));
 		}
 

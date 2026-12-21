@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Node;
 
-use Celema\Container\Container;
 use Celema\Quma\Database;
-use Cosray\Exception\RuntimeException;
 
 /**
  * Keeps the `publications` rows in line with the registered node types:
@@ -22,17 +20,6 @@ final class Publications
 		private readonly Types $types,
 		private readonly array $registered,
 	) {}
-
-	public static function of(Container $container, Database $db): self
-	{
-		$types = $container->get(Types::class);
-
-		if (!$types instanceof Types) {
-			throw new RuntimeException('The node types are not registered');
-		}
-
-		return new self($db, $types, new Classes($container)->all());
-	}
 
 	/** @return list<string> handles of the registered record types */
 	public function records(): array

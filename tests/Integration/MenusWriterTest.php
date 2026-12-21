@@ -501,7 +501,7 @@ final class MenusWriterTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		new Classes($container)->add('plain-page', PlainPage::class);
+		$container->instance(Classes::class)->add('plain-page', PlainPage::class);
 
 		return $container;
 	}

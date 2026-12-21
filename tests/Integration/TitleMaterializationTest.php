@@ -28,9 +28,9 @@ final class TitleMaterializationTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		new Classes($container)->add('title-field-type', NodeWithClassTitleAttribute::class);
-		new Classes($container)->add('title-dynamic-type', TestPage::class);
-		new Classes($container)->add('title-embedded-type', TestEmbeddedDocument::class);
+		$container->instance(Classes::class)->add('title-field-type', NodeWithClassTitleAttribute::class);
+		$container->instance(Classes::class)->add('title-dynamic-type', TestPage::class);
+		$container->instance(Classes::class)->add('title-embedded-type', TestEmbeddedDocument::class);
 
 		return $container;
 	}
