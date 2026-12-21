@@ -76,6 +76,16 @@ final class Layers
 			->because('a command is a thin caller of services, and shared behavior belongs in a service');
 	}
 
+	public function testConsoleDoesNotDependOnHttpDelivery(): Rule
+	{
+		return PHPat::rule()
+			->classes(...self::namespaces(['Commands', 'Console']))
+			->shouldNot()
+			->dependOn()
+			->classes(...self::namespaces(['Api', 'Controller', 'Middleware']))
+			->because('a command runs without a request');
+	}
+
 	public function testTestingSupportStaysOutOfTheRuntime(): Rule
 	{
 		return PHPat::rule()

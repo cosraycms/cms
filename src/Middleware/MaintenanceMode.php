@@ -34,12 +34,6 @@ final class MaintenanceMode implements Middleware
 		private readonly Factory $factory,
 	) {}
 
-	/** The path that sets the bypass cookie, below the panel. */
-	public static function bypassPath(Config $config): string
-	{
-		return rtrim($config->panel->path, '/') . '/maintenance';
-	}
-
 	#[Override]
 	public function process(Request $request, Handler $handler): Response
 	{
@@ -51,7 +45,7 @@ final class MaintenanceMode implements Middleware
 
 		$path = $this->path($request);
 
-		if ($path === self::bypassPath($this->config)) {
+		if ($path === Maintenance::bypassPath($this->config)) {
 			$secret = $request->getQueryParams()['bypass'] ?? '';
 
 			if (is_string($secret) && $state->admits($secret)) {

@@ -28,6 +28,12 @@ final class Maintenance
 		return $this->file;
 	}
 
+	/** The path that lets a browser through with the secret on() returned, below the panel. */
+	public static function bypassPath(Config $config): string
+	{
+		return rtrim($config->panel->path, '/') . '/maintenance';
+	}
+
 	/** The current mode, or null while the site runs normally. */
 	public function state(): ?State
 	{

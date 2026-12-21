@@ -9,7 +9,6 @@ use Celema\Console\Io;
 use Celema\Console\Opt;
 use Cosray\Config;
 use Cosray\Maintenance;
-use Cosray\Middleware\MaintenanceMode;
 use SensitiveParameter;
 use Throwable;
 
@@ -52,6 +51,6 @@ final class MaintenanceOn
 	{
 		$base = rtrim((string) $this->config->app->url, '/') . rtrim($this->config->app->urlPrefix, '/');
 
-		return $base . MaintenanceMode::bypassPath($this->config) . '?bypass=' . $secret;
+		return $base . Maintenance::bypassPath($this->config) . '?bypass=' . $secret;
 	}
 }
