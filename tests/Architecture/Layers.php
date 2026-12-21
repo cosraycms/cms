@@ -16,8 +16,8 @@ use PHPat\Test\PHPat;
  */
 final class Layers
 {
-	/** The namespaces that model, store and query content. */
-	private const array CONTENT_MODEL = [
+	/** The content model and the services around it, which every way into Cosray uses. */
+	private const array SHARED = [
 		'Assets',
 		'Block',
 		'Collection',
@@ -28,6 +28,8 @@ final class Layers
 		'References',
 		'Richtext',
 		'Seo',
+		'Storage',
+		'SystemInfo',
 		'Text',
 		'Title',
 		'Validation',
@@ -44,14 +46,14 @@ final class Layers
 		'Panel',
 	];
 
-	public function testContentModelDoesNotDependOnDelivery(): Rule
+	public function testSharedNamespacesDoNotDependOnDelivery(): Rule
 	{
 		return PHPat::rule()
-			->classes(...self::namespaces(self::CONTENT_MODEL))
+			->classes(...self::namespaces(self::SHARED))
 			->shouldNot()
 			->dependOn()
 			->classes(...self::namespaces(self::DELIVERY))
-			->because('the console, the panel, the HTTP API and other callers share the content model');
+			->because('the console, the panel, the HTTP API and other callers share them');
 	}
 
 	public function testControllersAreOnlyRouted(): Rule

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\SystemInfo;
 
-use Cosray\Panel\AssetFacts;
+use Cosray\Util\Number;
 
 /**
  * How the panel and the console state a system report's entries: their
@@ -182,6 +182,6 @@ final class Text
 
 	private function bytes(int $bytes): string
 	{
-		return $bytes < 0 ? __('system-info:unlimited') : AssetFacts::size($bytes, $this->locale);
+		return $bytes < 0 ? __('system-info:unlimited') : Number::bytes($bytes, $this->locale);
 	}
 }

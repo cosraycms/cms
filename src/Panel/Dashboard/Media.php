@@ -8,7 +8,7 @@ use Celema\Core\Request;
 use Celema\Quma\Database;
 use Cosray\Config;
 use Cosray\Contract\DashboardCard;
-use Cosray\Panel\AssetFacts;
+use Cosray\Util\Number;
 use Override;
 
 final readonly class Media implements DashboardCard
@@ -28,7 +28,7 @@ final readonly class Media implements DashboardCard
 			label: __('dashboard:media'),
 			value: (int) ($row['total'] ?? 0),
 			note: __('dashboard:storage-used', [
-				'size' => AssetFacts::size((int) ($row['bytes'] ?? 0), $this->locale()),
+				'size' => Number::bytes((int) ($row['bytes'] ?? 0), $this->locale()),
 			]),
 			url: $this->config->panel->url . '/media',
 		);

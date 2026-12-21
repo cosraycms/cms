@@ -1,7 +1,7 @@
 <?php
 
-use Cosray\Panel\AssetFacts;
 use Cosray\Panel\Icon;
+use Cosray\Util\Number;
 
 use function Cosray\escape;
 
@@ -104,7 +104,7 @@ $closeUrl = $screen->url(['file' => null]);
 				<?php endif ?>
 				<div>
 					<dt><?= escape(__('media:file-size')) ?></dt>
-					<dd><?= escape($asset->bytes === null ? '—' : AssetFacts::size($asset->bytes, $locale)) ?></dd>
+					<dd><?= escape($asset->bytes === null ? '—' : Number::bytes($asset->bytes, $locale)) ?></dd>
 				</div>
 				<div>
 					<dt><?= escape(__('image:original')) ?></dt>
