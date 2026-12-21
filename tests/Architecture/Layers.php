@@ -84,6 +84,16 @@ final class Layers
 			->because('site tests build on it and it needs PHPUnit, which a running site does not install');
 	}
 
+	public function testStorageDoesNotDependOnAssets(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace('Cosray\Storage'))
+			->shouldNot()
+			->dependOn()
+			->classes(Selector::inNamespace('Cosray\Assets'))
+			->because('assets are stored through it, and it deals in keys and files only');
+	}
+
 	public function testExceptionsDependOnNoOtherNamespace(): Rule
 	{
 		return PHPat::rule()

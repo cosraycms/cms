@@ -4,51 +4,51 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
-use Cosray\Assets\Util;
+use Cosray\Storage\Storage;
 use Cosray\Tests\TestCase;
 
 /**
  * @internal
  *
- * @covers \Cosray\Assets\Util
+ * @covers \Cosray\Storage\Storage
  */
 final class SlugTest extends TestCase
 {
 	public function testKeepsSafeNamesVerbatim(): void
 	{
-		$this->assertSame('logo.png', Util::slug('logo.png'));
-		$this->assertSame('report_2026-final.pdf', Util::slug('report_2026-final.pdf'));
+		$this->assertSame('logo.png', Storage::slug('logo.png'));
+		$this->assertSame('report_2026-final.pdf', Storage::slug('report_2026-final.pdf'));
 	}
 
 	public function testLowercasesAndTransliterates(): void
 	{
-		$this->assertSame('ai-hands.jpg', Util::slug('AI-Hands.JPG'));
-		$this->assertSame('anderung.pdf', Util::slug('Änderung.pdf'));
-		$this->assertSame('uber-uns.webp', Util::slug('Über Uns.webp'));
+		$this->assertSame('ai-hands.jpg', Storage::slug('AI-Hands.JPG'));
+		$this->assertSame('anderung.pdf', Storage::slug('Änderung.pdf'));
+		$this->assertSame('uber-uns.webp', Storage::slug('Über Uns.webp'));
 	}
 
 	public function testCollapsesWhitespaceAndSeparators(): void
 	{
-		$this->assertSame('a-b.c.png', Util::slug("a \t b..c...png"));
-		$this->assertSame('a-b.png', Util::slug('a -- b.png'));
+		$this->assertSame('a-b.c.png', Storage::slug("a \t b..c...png"));
+		$this->assertSame('a-b.png', Storage::slug('a -- b.png'));
 	}
 
 	public function testStripsUnsafeCharacters(): void
 	{
-		$this->assertSame('pic.png', Util::slug('pic%$?.png'));
+		$this->assertSame('pic.png', Storage::slug('pic%$?.png'));
 		// NTFS alternate-data-stream artifact (U+F03A private use).
 		$this->assertSame(
 			'pic.pngzone.identifier',
-			Util::slug("pic.png\u{F03A}Zone.Identifier"),
+			Storage::slug("pic.png\u{F03A}Zone.Identifier"),
 		);
 	}
 
 	public function testEdgeShapes(): void
 	{
-		$this->assertSame('', Util::slug('☺'));
-		$this->assertSame('', Util::slug('...'));
+		$this->assertSame('', Storage::slug('☺'));
+		$this->assertSame('', Storage::slug('...'));
 		// The leading dot survives for the uid-stem fallback.
-		$this->assertSame('.pdf', Util::slug('☺.pdf'));
-		$this->assertSame('name', Util::slug('name.'));
+		$this->assertSame('.pdf', Storage::slug('☺.pdf'));
+		$this->assertSame('name', Storage::slug('name.'));
 	}
 }

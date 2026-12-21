@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Cosray\Storage;
 
-use Cosray\Assets\Util;
 use Cosray\Config;
 use Cosray\Util\Path;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Normalizer;
+use Transliterator;
 
 /**
  * Storage seam for the asset pool.
@@ -40,13 +41,38 @@ class Storage
 	 */
 	public static function key(string $uid, string $filename): string
 	{
-		$slug = Util::slug($filename);
+		$slug = self::slug($filename);
 
 		if ($slug === '' || str_starts_with($slug, '.')) {
 			$slug = $uid . $slug;
 		}
 
 		return substr($uid, 0, 2) . "/{$uid}/{$slug}";
+	}
+
+	/**
+	 * Conservative lowercase slug of an uploaded filename, safe as URL
+	 * path segment and pool basename. May return an empty string or a
+	 * bare extension for names without transliterable characters.
+	 */
+	public static function slug(string $filename): string
+	{
+		$slug = Normalizer::normalize($filename, Normalizer::FORM_C) ?: $filename;
+		$latin = Transliterator::create('Any-Latin; Latin-ASCII')?->transliterate($slug);
+
+		if (is_string($latin)) {
+			$slug = $latin;
+		}
+
+		$slug = mb_strtolower($slug);
+		$slug = preg_replace('/\s+/u', '-', $slug) ?? '';
+		$slug = preg_replace('/[^a-z0-9._-]/', '', $slug) ?? '';
+		$slug = preg_replace('/-{2,}/', '-', $slug) ?? '';
+		$slug = preg_replace('/\.{2,}/', '.', $slug) ?? '';
+
+		// A leading dot survives so key() can keep the
+		// extension when it swaps in the uid as stem.
+		return rtrim(ltrim($slug, '-'), '-.');
 	}
 
 	public function write(string $key, string $contents): void
