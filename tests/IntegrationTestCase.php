@@ -8,11 +8,11 @@ use Celema\Container\Container;
 use Celema\Quma\Connection;
 use Celema\Quma\Database;
 use Celema\Quma\Delimiters;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Config;
 use Cosray\Context;
 use Cosray\Migration\NodeContentNormalizer;
+use Cosray\Node\Classes;
 use Cosray\Tests\Fixtures\SharedDatabase;
 use Cosray\Uid;
 use PDO;
@@ -144,52 +144,31 @@ class IntegrationTestCase extends TestCase
 		$container = new Container();
 
 		// Register test Node classes for fixture types
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-article', \Cosray\Tests\Fixtures\Node\TestArticle::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-home', \Cosray\Tests\Fixtures\Node\TestHome::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-block', \Cosray\Tests\Fixtures\Node\TestBlock::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-widget', \Cosray\Tests\Fixtures\Node\TestWidget::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-document', \Cosray\Tests\Fixtures\Node\TestDocument::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-media-document', \Cosray\Tests\Fixtures\Node\TestMediaDocument::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-draft-page', \Cosray\Tests\Fixtures\Node\TestDraftPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-setting', \Cosray\Tests\Fixtures\Node\TestSetting::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('test-labelled-options', \Cosray\Tests\Fixtures\Node\TestLabelledOptions::class);
+		$classes = new Classes($container);
+		$classes->add('test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('test-article', \Cosray\Tests\Fixtures\Node\TestArticle::class);
+		$classes->add('test-home', \Cosray\Tests\Fixtures\Node\TestHome::class);
+		$classes->add('test-block', \Cosray\Tests\Fixtures\Node\TestBlock::class);
+		$classes->add('test-widget', \Cosray\Tests\Fixtures\Node\TestWidget::class);
+		$classes->add('test-document', \Cosray\Tests\Fixtures\Node\TestDocument::class);
+		$classes->add('test-media-document', \Cosray\Tests\Fixtures\Node\TestMediaDocument::class);
+		$classes->add('test-draft-page', \Cosray\Tests\Fixtures\Node\TestDraftPage::class);
+		$classes->add('test-setting', \Cosray\Tests\Fixtures\Node\TestSetting::class);
+		$classes->add('test-labelled-options', \Cosray\Tests\Fixtures\Node\TestLabelledOptions::class);
 
 		// Register dynamically created test types (reuse TestPage for all page types)
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('ordered-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('limit-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('hidden-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('routing-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('nested-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('unpublished-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('create-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('crud-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('update-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('delete-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('renderable-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)
-			->add('sortable-test-parent', \Cosray\Tests\Fixtures\Node\TestSortableParent::class);
+		$classes->add('ordered-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('limit-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('hidden-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('routing-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('nested-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('unpublished-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('create-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('crud-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('update-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('delete-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('renderable-test-page', \Cosray\Tests\Fixtures\Node\TestPage::class);
+		$classes->add('sortable-test-parent', \Cosray\Tests\Fixtures\Node\TestSortableParent::class);
 
 		return $container;
 	}

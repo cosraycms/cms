@@ -6,10 +6,10 @@ namespace Cosray\Fulltext;
 
 use Celema\Container\Container;
 use Celema\Quma\Database;
-use Cosray\Bootstrap;
 use Cosray\Exception\RuntimeException;
 use Cosray\Field\Services;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Throwable;
 
 final class Rebuild
@@ -32,11 +32,7 @@ final class Rebuild
 	public function run(?callable $failure = null): array
 	{
 		$this->sync->validate($this->locales);
-		$classes = [];
-		$tag = $this->container->tag(Bootstrap::NODE_TAG);
-		foreach ($tag->entries() as $handle) {
-			$classes[$handle] = $tag->entry($handle)->definition();
-		}
+		$classes = new Classes($this->container)->all();
 
 		$report = ['processed' => 0, 'indexed' => 0, 'empty' => 0, 'failed' => 0, 'missingTitles' => 0];
 		$ceiling = (int) $this->db->fulltext->ceiling()->one()['node'];

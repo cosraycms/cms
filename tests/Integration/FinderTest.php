@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Cosray\Tests\Integration;
 
 use Celema\Core\Exception\HttpError;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Services;
+use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
@@ -784,7 +784,7 @@ final class FinderTest extends IntegrationTestCase
 	private function renderingCms(string $handle, string $class): Cms
 	{
 		$container = $this->container();
-		$container->tag(Bootstrap::NODE_TAG)->add($handle, $class);
+		new Classes($container)->add($handle, $class);
 		$container
 			->tag(Renderer::class)
 			->add('view', BoilerRenderer::class)

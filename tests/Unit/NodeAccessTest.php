@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\Unit;
 
 use Celema\Container\Container;
-use Cosray\Bootstrap;
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Security\NodeAccess;
 use Cosray\Security\Policy;
@@ -56,8 +56,8 @@ final class NodeAccessTest extends TestCase
 	private function access(): NodeAccess
 	{
 		$container = new Container();
-		$container->tag(Bootstrap::NODE_TAG)->add('page', NodeWithRouteAttribute::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('record', NodeWithNameAttribute::class);
+		new Classes($container)->add('page', NodeWithRouteAttribute::class);
+		new Classes($container)->add('record', NodeWithNameAttribute::class);
 
 		return new NodeAccess(Policy::withDefaults(), new Types(), $container);
 	}

@@ -6,7 +6,6 @@ namespace Cosray\Tests\Integration;
 
 use Celema\Container\Container;
 use Cosray\Actor;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
@@ -14,6 +13,7 @@ use Cosray\Field\Services;
 use Cosray\Finder\Menu;
 use Cosray\Locales;
 use Cosray\Menus;
+use Cosray\Node\Classes;
 use Cosray\Node\Positions;
 use Cosray\Node\Writer;
 use Cosray\Tests\Fixtures\Node\PlainPage;
@@ -501,7 +501,7 @@ final class MenusWriterTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		$container->tag(Bootstrap::NODE_TAG)->add('plain-page', PlainPage::class);
+		new Classes($container)->add('plain-page', PlainPage::class);
 
 		return $container;
 	}

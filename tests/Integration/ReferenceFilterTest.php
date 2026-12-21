@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\Integration;
 
 use Celema\Container\Container;
-use Cosray\Bootstrap;
+use Cosray\Node\Classes;
 use Cosray\References\Sync;
 use Cosray\Tests\Fixtures\Node\TestNodeWithReference;
 use Cosray\Tests\IntegrationTestCase;
@@ -20,7 +20,7 @@ final class ReferenceFilterTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		$container->tag(Bootstrap::NODE_TAG)->add('test-reference', TestNodeWithReference::class);
+		new Classes($container)->add('test-reference', TestNodeWithReference::class);
 
 		return $container;
 	}

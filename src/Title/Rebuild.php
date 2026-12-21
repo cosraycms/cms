@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Cosray\Title;
 
 use Celema\Quma\Database;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Locale;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 
@@ -127,17 +127,6 @@ class Rebuild
 	 */
 	private function nodeClasses(): array
 	{
-		$map = [];
-		$tag = $this->context->container->tag(Bootstrap::NODE_TAG);
-
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$map[$handle] = $class;
-			}
-		}
-
-		return $map;
+		return new Classes($this->context->container)->all();
 	}
 }

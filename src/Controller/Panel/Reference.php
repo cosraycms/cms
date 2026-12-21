@@ -8,10 +8,10 @@ use Celema\Core\Exception\HttpForbidden;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
 use Cosray\Api\NodeQuery;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Field\Reference as ReferenceField;
 use Cosray\Finder\Nodes;
+use Cosray\Node\Classes;
 use Cosray\Node\Wrapper;
 use Cosray\Panel\Embed as EmbedScope;
 use Cosray\Schema\Pick;
@@ -255,16 +255,9 @@ final class Reference extends Panel
 	 */
 	private function registeredTypes(array $requested = []): array
 	{
-		$tag = $this->container->tag(Bootstrap::NODE_TAG);
 		$handles = [];
 
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (!is_string($class) || !class_exists($class)) {
-				continue;
-			}
-
+		foreach (new Classes($this->container)->all() as $handle => $class) {
 			if (
 				$requested !== []
 				&& !in_array($class, $requested, true)
@@ -282,19 +275,7 @@ final class Reference extends Panel
 	/** @return class-string|null */
 	private function nodeClass(string $handle): ?string
 	{
-		if ($handle === '') {
-			return null;
-		}
-
-		$tag = $this->container->tag(Bootstrap::NODE_TAG);
-
-		if (!in_array($handle, $tag->entries(), true)) {
-			return null;
-		}
-
-		$class = $tag->entry($handle)->definition();
-
-		return is_string($class) && class_exists($class) ? $class : null;
+		return new Classes($this->container)->all()[$handle] ?? null;
 	}
 
 	/** @param list<array{uid: string, title: string, type: string, typeLabel: string}> $nodes */

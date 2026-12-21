@@ -36,6 +36,7 @@ use Cosray\Middleware\MaintenanceMode;
 use Cosray\Middleware\NoIndex;
 use Cosray\Migration\PublicationCheck;
 use Cosray\Migration\Schemas;
+use Cosray\Node\Classes;
 use Cosray\Node\Listeners as NodeListeners;
 use Cosray\Node\Schema\Registry as NodeSchemas;
 use Cosray\Node\Types;
@@ -59,8 +60,6 @@ use ReflectionClass;
 
 class Bootstrap implements CorePlugin
 {
-	public const string NODE_TAG = 'cosray.cms.node';
-
 	// The request's worker stays busy meanwhile, and PHP's time limit still applies.
 	private const int JOBS_AFTER_RESPONSE = 10;
 	private const float SECONDS_AFTER_RESPONSE = 10.0;
@@ -469,10 +468,10 @@ class Bootstrap implements CorePlugin
 		$this->container->add(Navigation::class, $this->navigation)->value();
 		$this->container->add(SystemNav::class, $this->systemNav)->value();
 
-		foreach ($this->nodes as $name => $node) {
-			$this->container
-				->tag(self::NODE_TAG)
-				->add($name, $node);
+		$classes = new Classes($this->container);
+
+		foreach ($this->nodes as $handle => $class) {
+			$classes->add($handle, $class);
 		}
 
 		foreach ($this->renderers as $entry) {

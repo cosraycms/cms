@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Cosray\Finder;
 
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
+use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\View;
@@ -49,11 +49,7 @@ class Render
 		if (!$data) {
 			throw new RuntimeException('Renderable node not found: ' . $id);
 		}
-		$class = $this->context
-			->container
-			->tag(Bootstrap::NODE_TAG)
-			->entry($data['type_handle'])
-			->definition();
+		$class = new Classes($this->context->container)->get($data['type_handle']);
 
 		if (!(bool) $this->types->get($class, 'renderable', false)) {
 			throw new RuntimeException('Invalid renderable node class ' . $class);

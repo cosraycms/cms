@@ -6,13 +6,13 @@ namespace Cosray\Tests;
 
 use Celema\Quma\Query;
 use Cosray\Block\Registry;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Services;
 use Cosray\Fulltext\Builder;
 use Cosray\Fulltext\Sync;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Node\PathManager;
 use Cosray\Node\ReservedPaths;
 use Cosray\Node\Store;
@@ -37,8 +37,8 @@ abstract class FulltextTestCase extends IntegrationTestCase
 		$this->languages->add('en', 'English', pgDict: 'english');
 		$this->languages->add('de', 'German', fallback: 'en', pgDict: 'german');
 		$container = $this->container();
-		$container->tag(Bootstrap::NODE_TAG)->add('fulltext-page', FulltextPage::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('fulltext-document', FulltextDocument::class);
+		new Classes($container)->add('fulltext-page', FulltextPage::class);
+		new Classes($container)->add('fulltext-document', FulltextDocument::class);
 		$this->context = Context::console($this->db(), $this->config(), $container, $this->factory(), $this->languages);
 		$this->services = Services::withDefaults();
 		$this->cms = new Cms($this->context, $this->services);

@@ -6,11 +6,11 @@ namespace Cosray\Tests\Integration;
 
 use Celema\Container\Container;
 use Celema\Core\Request;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Services;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Tests\Fixtures\Node\NodeWithClassTitleAttribute;
 use Cosray\Tests\Fixtures\Node\TestEmbeddedDocument;
@@ -28,9 +28,9 @@ final class TitleMaterializationTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		$container->tag(Bootstrap::NODE_TAG)->add('title-field-type', NodeWithClassTitleAttribute::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('title-dynamic-type', TestPage::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('title-embedded-type', TestEmbeddedDocument::class);
+		new Classes($container)->add('title-field-type', NodeWithClassTitleAttribute::class);
+		new Classes($container)->add('title-dynamic-type', TestPage::class);
+		new Classes($container)->add('title-embedded-type', TestEmbeddedDocument::class);
 
 		return $container;
 	}

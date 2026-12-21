@@ -7,7 +7,6 @@ namespace Cosray\Tests\Unit;
 use Celema\Core\Request;
 use Celema\Verba\Translator;
 use Celema\Verba\Verba;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Collection\Schemas;
 use Cosray\Context;
@@ -16,6 +15,7 @@ use Cosray\Field\Schema\Registry;
 use Cosray\Field\Services;
 use Cosray\Locales;
 use Cosray\Navigation;
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Panel\Extras;
 use Cosray\Schema\Blueprints;
@@ -82,7 +82,7 @@ final class PanelNavigationTest extends TestCase
 		$container->add(Schemas::class, new Schemas());
 		$container->add(Navigation::class, $this->navigation);
 		$container->add(Extras::class, new Extras());
-		$container->tag(Bootstrap::NODE_TAG)->add('plain-block', PlainBlock::class);
+		new Classes($container)->add('plain-block', PlainBlock::class);
 		$request = new Request(
 			$this
 				->psrRequest()

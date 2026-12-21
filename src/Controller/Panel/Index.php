@@ -7,9 +7,9 @@ namespace Cosray\Controller\Panel;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
 use Celema\Quma\Database;
-use Cosray\Bootstrap;
 use Cosray\Context;
 use Cosray\Contract\DashboardCard;
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Panel\CollectionTable;
 use Cosray\Panel\Dashboard;
@@ -152,19 +152,14 @@ final class Index extends Panel
 	/** @return array<string, array{drafts: bool, publication: bool, routable: bool}> the status flags by type handle */
 	private function typeFlags(Types $types): array
 	{
-		$registered = $this->container->tag(Bootstrap::NODE_TAG);
 		$flags = [];
 
-		foreach ($registered->entries() as $handle) {
-			$class = $registered->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$flags[$handle] = [
-					'drafts' => (bool) $types->get($class, 'drafts', true),
-					'publication' => !(bool) $types->get($class, 'record', false),
-					'routable' => (bool) $types->get($class, 'routable', false),
-				];
-			}
+		foreach (new Classes($this->container)->all() as $handle => $class) {
+			$flags[$handle] = [
+				'drafts' => (bool) $types->get($class, 'drafts', true),
+				'publication' => !(bool) $types->get($class, 'record', false),
+				'routable' => (bool) $types->get($class, 'routable', false),
+			];
 		}
 
 		return $flags;
@@ -173,12 +168,9 @@ final class Index extends Panel
 	/** @return array<string, string> */
 	private function typeLabels(Types $types): array
 	{
-		$registered = $this->container->tag(Bootstrap::NODE_TAG);
 		$labels = [];
 
-		foreach ($registered->entries() as $handle) {
-			$class = $registered->entry($handle)->definition();
-			assert(is_string($class) && class_exists($class), 'Registered node types must be existing classes');
+		foreach (new Classes($this->container)->all() as $handle => $class) {
 			$labels[$handle] = __((string) $types->get($class, 'label', $handle));
 		}
 

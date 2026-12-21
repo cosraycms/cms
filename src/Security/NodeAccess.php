@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Security;
 
 use Celema\Container\Container;
-use Cosray\Bootstrap;
+use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
@@ -120,22 +120,7 @@ final class NodeAccess
 	/** @return array<string, class-string> registered node classes by type handle */
 	public function registered(): array
 	{
-		if ($this->registered !== null) {
-			return $this->registered;
-		}
-
-		$registered = [];
-		$tag = $this->container->tag(Bootstrap::NODE_TAG);
-
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$registered[$handle] = $class;
-			}
-		}
-
-		return $this->registered = $registered;
+		return $this->registered ??= new Classes($this->container)->all();
 	}
 
 	/** @param class-string $class */

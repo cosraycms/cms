@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Cosray\Tests;
 
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Services;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Node\PathManager;
 use Cosray\Node\ReservedPaths;
 use Cosray\Node\Store;
@@ -34,9 +34,9 @@ abstract class TextTestCase extends IntegrationTestCase
 		$this->languages->add('de', 'Deutsch', pgDict: 'german');
 		$this->languages->add('en', 'English', fallback: 'de', pgDict: 'english');
 		$container = $this->container();
-		$container->tag(Bootstrap::NODE_TAG)->add('text-page', TextPage::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('text-setting', TextSetting::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('text-submission', TextSubmission::class);
+		new Classes($container)->add('text-page', TextPage::class);
+		new Classes($container)->add('text-setting', TextSetting::class);
+		new Classes($container)->add('text-submission', TextSubmission::class);
 		$this->context = Context::console($this->db(), $this->config(), $container, $this->factory(), $this->languages);
 		$services = Services::withDefaults();
 		$this->cms = new Cms($this->context, $services);

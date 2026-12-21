@@ -15,6 +15,7 @@ use Cosray\Field\Schema\Registry as FieldSchemas;
 use Cosray\Icons\Provider as IconProvider;
 use Cosray\Locales;
 use Cosray\Navigation;
+use Cosray\Node\Classes;
 use Cosray\Panel\Dashboard;
 use Cosray\Plugin\Plugin;
 use Cosray\Plugin\Registrar;
@@ -49,7 +50,7 @@ final class PluginRegistrationTest extends TestCase
 		$schemas = $container->get(FieldSchemas::class);
 		$this->assertInstanceOf(TestBadgeHandler::class, $schemas->getHandler(new TestBadge('new')));
 
-		$node = $container->tag(Bootstrap::NODE_TAG)->entry('plain-page')->definition();
+		$node = new Classes($container)->get('plain-page');
 		$this->assertSame(PlainPage::class, $node);
 
 		$this->assertInstanceOf(stdClass::class, $container->get('test-plugin.service'));

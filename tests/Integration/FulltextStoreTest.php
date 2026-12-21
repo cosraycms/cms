@@ -10,6 +10,7 @@ use Cosray\Actor;
 use Cosray\Commands\Fulltext;
 use Cosray\Exception\RuntimeException;
 use Cosray\Fulltext\Rebuild;
+use Cosray\Node\Classes;
 use Cosray\Tests\Fixtures\Node\FulltextDocument;
 use Cosray\Tests\FulltextTestCase;
 
@@ -171,7 +172,7 @@ final class FulltextStoreTest extends FulltextTestCase
 		$this->page('fts-unselected', 'Old title', 'Old body');
 		$this->page('fts-soft-deleted', 'Deleted title');
 		$this->sql('deleted', ['uid' => 'fts-soft-deleted'])->run();
-		$this->context->container->tag(\Cosray\Bootstrap::NODE_TAG)->add('fulltext-page', FulltextUnselected::class);
+		new Classes($this->context->container)->add('fulltext-page', FulltextUnselected::class);
 		$before = $this->sql('node', ['uid' => 'fts-unselected'])->one();
 		$report = $this->rebuild()->run();
 		self::assertSame(2, $report['empty']);

@@ -6,7 +6,6 @@ namespace Cosray\Node;
 
 use Celema\Container\Container;
 use Celema\Quma\Database;
-use Cosray\Bootstrap;
 use Cosray\Exception\RuntimeException;
 
 /**
@@ -27,23 +26,12 @@ final class Publications
 	public static function of(Container $container, Database $db): self
 	{
 		$types = $container->get(Types::class);
-		$registered = [];
 
 		if (!$types instanceof Types) {
 			throw new RuntimeException('The node types are not registered');
 		}
 
-		$tag = $container->tag(Bootstrap::NODE_TAG);
-
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$registered[$handle] = $class;
-			}
-		}
-
-		return new self($db, $types, $registered);
+		return new self($db, $types, new Classes($container)->all());
 	}
 
 	/** @return list<string> handles of the registered record types */

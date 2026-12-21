@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cosray\Finder;
 
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
@@ -13,6 +12,7 @@ use Cosray\Fulltext\Configurations;
 use Cosray\Fulltext\Query;
 use Cosray\Fulltext\Search;
 use Cosray\Fulltext\Snippet;
+use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
@@ -459,11 +459,7 @@ final class Nodes implements Iterator
 			$row['search'] = new Search((float) $row['search_score'], new Snippet($row['search_headline']));
 			unset($row['search_score'], $row['search_headline']);
 		}
-		$class = $this->context
-			->container
-			->tag(Bootstrap::NODE_TAG)
-			->entry($row['type_handle'])
-			->definition();
+		$class = new Classes($this->context->container)->get($row['type_handle']);
 
 		$node = $this->nodeFactory->create($class, $this->context, $this->cms, $row);
 
@@ -660,18 +656,10 @@ final class Nodes implements Iterator
 	private function optionLabels(string $field, string $value): ?string
 	{
 		$db = $this->context->db;
-		$types = $this->context->container->tag(Bootstrap::NODE_TAG);
 		$cases = [];
 
-		foreach ($types->entries() as $handle) {
-			$class = $types->entry($handle)->definition();
-
-			if (
-				$this->typeHandles !== []
-				&& !in_array($handle, $this->typeHandles, true)
-				|| !is_string($class)
-				|| !class_exists($class)
-			) {
+		foreach (new Classes($this->context->container)->all() as $handle => $class) {
+			if ($this->typeHandles !== [] && !in_array($handle, $this->typeHandles, true)) {
 				continue;
 			}
 
@@ -702,20 +690,15 @@ final class Nodes implements Iterator
 	private function typeLabels(): string
 	{
 		$labels = [];
-		$types = $this->context->container->tag(Bootstrap::NODE_TAG);
 
-		foreach ($types->entries() as $handle) {
-			$class = $types->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$labels[] =
-					'WHEN '
-					. $this->context->db->quote($handle)
-					. ' THEN '
-					. $this->context->db->quote(
-						__((string) $this->types->get($class, 'label')),
-					);
-			}
+		foreach (new Classes($this->context->container)->all() as $handle => $class) {
+			$labels[] =
+				'WHEN '
+				. $this->context->db->quote($handle)
+				. ' THEN '
+				. $this->context->db->quote(
+					__((string) $this->types->get($class, 'label')),
+				);
 		}
 
 		return $labels === [] ? "''" : 'CASE t.handle ' . implode(' ', $labels) . ' END';
@@ -764,16 +747,11 @@ final class Nodes implements Iterator
 	public static function flagged(Context $context, callable $flag): string
 	{
 		$handles = [];
-		$types = $context->container->tag(Bootstrap::NODE_TAG);
 
-		foreach ($types->entries() as $handle) {
-			$class = $types->entry($handle)->definition();
-
-			if (!is_string($class) || !class_exists($class) || !$flag($class)) {
-				continue;
+		foreach (new Classes($context->container)->all() as $handle => $class) {
+			if ($flag($class)) {
+				$handles[] = $context->db->quote($handle);
 			}
-
-			$handles[] = $context->db->quote($handle);
 		}
 
 		sort($handles);

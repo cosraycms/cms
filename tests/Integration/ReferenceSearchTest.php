@@ -6,12 +6,12 @@ namespace Cosray\Tests\Integration;
 
 use Celema\Container\Container;
 use Celema\Core\Request;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Controller\Panel\Reference as ReferenceController;
 use Cosray\Field\Services;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Tests\Fixtures\Node\TestNodeWithReference;
 use Cosray\Tests\IntegrationTestCase;
 
@@ -25,7 +25,7 @@ final class ReferenceSearchTest extends IntegrationTestCase
 	public function container(): Container
 	{
 		$container = parent::container();
-		$container->tag(Bootstrap::NODE_TAG)->add('test-reference', TestNodeWithReference::class);
+		new Classes($container)->add('test-reference', TestNodeWithReference::class);
 
 		return $container;
 	}

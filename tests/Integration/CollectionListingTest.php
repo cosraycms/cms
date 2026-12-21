@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Integration;
 
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Collection\Listing;
 use Cosray\Collection\Schemas;
@@ -12,6 +11,7 @@ use Cosray\Context;
 use Cosray\Contract\Entries;
 use Cosray\Field\Services;
 use Cosray\Finder\Nodes;
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Schema\Types as TypesAttribute;
 use Cosray\Tests\Fixtures\Collection\TestSortedCollection;
@@ -87,7 +87,7 @@ final class CollectionListingTest extends IntegrationTestCase
 	private function cms(): Cms
 	{
 		$container = $this->container();
-		$container->tag(Bootstrap::NODE_TAG)->add('test-sortable-entry', TestSortableEntry::class);
+		new Classes($container)->add('test-sortable-entry', TestSortableEntry::class);
 
 		return new Cms(
 			new Context($this->db(), $this->request(), $this->config(), $container, $this->factory()),

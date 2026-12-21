@@ -8,13 +8,13 @@ use Celema\Console\Buffer;
 use Celema\Console\Io;
 use Celema\Core\Exception\HttpBadRequest;
 use Cosray\Actor;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Commands\SyncPublications;
 use Cosray\Context;
 use Cosray\Exception\RuntimeException;
 use Cosray\Field\Services;
 use Cosray\Field\Text;
+use Cosray\Node\Classes;
 use Cosray\Node\PathManager;
 use Cosray\Node\Publications;
 use Cosray\Node\ReservedPaths;
@@ -44,7 +44,7 @@ final class NodeEventsTest extends IntegrationTestCase
 	{
 		parent::setUp();
 		$this->context = $this->createContext();
-		$this->context->container->tag(Bootstrap::NODE_TAG)->add('test-submission', TestSubmission::class);
+		new Classes($this->context->container)->add('test-submission', TestSubmission::class);
 		$this->services = Services::withDefaults();
 		$this->cms = new Cms($this->context, $this->services);
 		$this->store = new Store(

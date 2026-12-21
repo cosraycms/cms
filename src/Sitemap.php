@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray;
 
+use Cosray\Node\Classes;
 use Cosray\Node\Types;
 use Cosray\Security\NodeAccess;
 use Cosray\Seo\Resolver;
@@ -64,12 +65,9 @@ final readonly class Sitemap
 	private function types(): array
 	{
 		$handles = [];
-		$tag = $this->context->container->tag(Bootstrap::NODE_TAG);
 
-		foreach ($tag->entries() as $handle) {
-			$class = $tag->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class) && (bool) $this->types->get($class, 'sitemap', false)) {
+		foreach (new Classes($this->context->container)->all() as $handle => $class) {
+			if ((bool) $this->types->get($class, 'sitemap', false)) {
 				$handles[] = $handle;
 			}
 		}

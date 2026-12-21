@@ -56,6 +56,21 @@ final class Layers
 			->because('the console, the panel, the HTTP API and other callers share them');
 	}
 
+	public function testOnlyTheCompositionRootUsesBootstrap(): Rule
+	{
+		return PHPat::rule()
+			->classes(self::outside(
+				'Testing',
+				Selector::classname('Cosray\App'),
+				Selector::classname('Cosray\Bootstrap'),
+				Selector::classname('Cosray\Plugin\Registrar'),
+			))
+			->shouldNot()
+			->dependOn()
+			->classes(Selector::classname('Cosray\Bootstrap'))
+			->because('it wires the application, so a class that uses it depends on everything it wires');
+	}
+
 	public function testControllersAreOnlyRouted(): Rule
 	{
 		return PHPat::rule()

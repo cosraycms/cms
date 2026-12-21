@@ -6,13 +6,13 @@ namespace Cosray\Tests\Integration;
 
 use Celema\Core\Request;
 use Cosray\Block\Heading;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Option;
 use Cosray\Field\Services;
 use Cosray\Field\Text as TextField;
 use Cosray\Locales;
+use Cosray\Node\Classes;
 use Cosray\Node\Writer;
 use Cosray\Seo\Meta;
 use Cosray\Seo\Resolver;
@@ -511,9 +511,9 @@ final class SeoTest extends IntegrationTestCase
 		}
 
 		$container = $this->container();
-		$container->tag(Bootstrap::NODE_TAG)->add('seo-page', SeoPage::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('seo-data-page', SeoDataPage::class);
-		$container->tag(Bootstrap::NODE_TAG)->add('seo-hidden-page', SeoHiddenPage::class);
+		new Classes($container)->add('seo-page', SeoPage::class);
+		new Classes($container)->add('seo-data-page', SeoDataPage::class);
+		new Classes($container)->add('seo-hidden-page', SeoHiddenPage::class);
 		$config = $this->config([
 			'app.url' => 'https://example.de',
 			'app.title' => 'Example',

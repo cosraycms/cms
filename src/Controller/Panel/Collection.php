@@ -8,9 +8,9 @@ use Celema\Core\Exception\HttpBadRequest;
 use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
-use Cosray\Bootstrap;
 use Cosray\Collection\Listing;
 use Cosray\Exception\RuntimeException;
+use Cosray\Node\Classes;
 use Cosray\Node\Positions;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
@@ -331,16 +331,11 @@ final class Collection extends Panel
 	/** @return array<string, string> the labels of the registered node types, by handle */
 	private function typeLabels(): array
 	{
-		$registered = $this->container->tag(Bootstrap::NODE_TAG);
 		$types = $this->types();
 		$labels = [];
 
-		foreach ($registered->entries() as $handle) {
-			$class = $registered->entry($handle)->definition();
-
-			if (is_string($class) && class_exists($class)) {
-				$labels[$handle] = __((string) $types->get($class, 'label', $handle));
-			}
+		foreach (new Classes($this->container)->all() as $handle => $class) {
+			$labels[$handle] = __((string) $types->get($class, 'label', $handle));
 		}
 
 		return $labels;

@@ -12,11 +12,11 @@ use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
 use Celema\Sire\Issue;
 use Cosray\Api\PreviewToken;
-use Cosray\Bootstrap;
 use Cosray\Cms;
 use Cosray\Collection\Listing;
 use Cosray\Context;
 use Cosray\Exception\NoSuchField;
+use Cosray\Node\Classes;
 use Cosray\Node\Duplicator;
 use Cosray\Node\Edits;
 use Cosray\Node\Essence;
@@ -1560,13 +1560,13 @@ final class Editor extends Panel
 	 */
 	private function blueprint(Cms $cms, Context $context, string $type): array
 	{
-		$registered = $this->container->tag(Bootstrap::NODE_TAG);
+		$classes = new Classes($this->container);
 
-		if (!$registered->has($type)) {
+		if (!$classes->has($type)) {
 			throw new HttpNotFound($this->request);
 		}
 
-		$class = $registered->entry($type)->definition();
+		$class = $classes->get($type);
 		$parent = $this->stringParam('parent', $this->request->params());
 
 		if ($parent !== '') {
