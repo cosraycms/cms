@@ -316,21 +316,3 @@ Override points:
 - Container queries and gallery rules can be replaced by site styles. `Stack` collapses the grid below the sheet's threshold; `Preserve` and `Custom` leave it to the site.
 
 The stylesheet itself is the reference for selectors and defaults; its implementation is not duplicated here.
-
-## Migration from the legacy shape
-
-Migration `000000-000031` converts blocks in nodes, working copies, and history. It moves spans into `layout`, converts absolute `colstart` to relative `indent` (which `000000-000040` turns into positions), drops old width/column metadata, maps legacy type IDs to classes, moves values into sub-fields, and generates missing UIDs. Layouts are copied, not clamped, because the migration does not know each field's schema.
-
-Apply the normal application migrations before saving legacy content. Review `blocks-migration-report.json`, especially unknown types, unresolved field types, legacy richtext, and dropped media items. Unknown rows are retained by the migration but may be dropped on the next editor save. Richtext without its format marker still needs migration `000000-000020`.
-
-Fields relying on the old implicit twelve columns need `#[Columns(12)]`; otherwise they are one-column stacks. The renderer details live in the implementation links above.
-
-### Positions
-
-Migration `000000-000040` places the blocks of nodes, working copies, and both history tables where the old relative layout put them: each list flowed, a block after its indent in the first spot from the previous block where it fit. Every top-level block gets the `col` and `row` of that spot, its indent is dropped, including from the blocks of splits, and each field stores the grid it was laid out on, read from the node type's `#[Columns]`. Spans are clamped as the readers clamped them, so blocks keep the size they rendered with. A list that already holds a position is left as it is, so the migration can run again. Content of a type no registered node class has stays untouched and is counted in the migration's output; readers place its blocks in order.
-
-Sites need to switch any own block CSS from the indent (`--indent`, `--reserved`) to the positions (`--col`, `--row`); the reference stylesheet already has.
-
-### Plain text blocks
-
-Migration `000000-000041` turns the `Text` blocks of nodes, working copies, and both history tables into `RichText` blocks, including those in splits and nested blocks fields. Lines separated by a blank line become paragraphs and single line breaks hard breaks; a text holding only whitespace becomes an empty value. A block keeps its UID, layout, and settings. Its output changes from bare text with `<br>` to paragraphs in `<p>`, and its wrapper's `data-type` from `text` to `richtext`, so site CSS aimed at either needs checking. The rewrite keeps change times and records no history; content without `Text` blocks is left as it is, so the migration can run again. The `Text` type is gone: until the migration has run, pages leave its blocks out and an editor save may drop them, so apply it together with the code that removed the type.

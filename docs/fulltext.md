@@ -60,7 +60,7 @@ $locales->add('en', 'English', pgDict: 'english');
 $locales->add('de', 'German', fallback: 'en', pgDict: 'german');
 ```
 
-`pgDict` names a built-in PostgreSQL text-search **configuration**, not an arbitrary dictionary. Migration `000000-000036` copies the server's built-in configurations, including `simple`, into the CMS namespace as `fts_<name>`, with `unaccent` before their dictionaries. Table-prefix installations use the corresponding object prefix. Provisioning runs only in migrations, never on a save or query.
+`pgDict` names a built-in PostgreSQL text-search **configuration**, not an arbitrary dictionary. The install schema copies the server's built-in configurations, including `simple`, into the CMS namespace as `fts_<name>`, with `unaccent` before their dictionaries. Table-prefix installations use the corresponding object prefix. Provisioning runs only in migrations, never on a save or query.
 
 Omitting `pgDict` selects the derived `simple` configuration: accent-insensitive matching without stemming or stopword removal. An explicit unavailable name is an error, never a silent fallback. Configurations are loaded and validated lazily before live writes, searches and rebuilds; boot, CLI help and migration commands do not require the new objects to exist yet. Even an empty rebuild validates its locales.
 
@@ -193,8 +193,8 @@ Computed titles may depend on other nodes, external state or time. There is no d
 ### Deployment order
 
 1. Coordinate a maintenance window: stop old writers and keep searches disabled while schema, selection or analysis policies differ. Row locking does not make concurrent workers with different policies safe.
-2. Deploy the code and explicit schema opt-ins. Apply `php run db:migrations --apply` from the application; migration `000000-000036` adds `source`, configurations and vector construction, and `000000-000051` the trigram index for partial words. Fresh installs include them already. The migration role must be able to create these objects and use the installed `unaccent` extension. `000000-000051` creates the `pg_trgm` extension when missing, which PostgreSQL ships with its standard modules and allows database owners to create.
-3. Inspect any existing full-text rows rather than assuming the old stub populated nothing. Vectors cannot reconstruct source prose: a rebuild is required even if old vectors exist.
+2. Deploy the code and explicit schema opt-ins. Apply `php run db:migrations --apply` from the application.
+3. Plan for a rebuild even where vectors exist: they cannot reconstruct the source prose.
 4. Run `php run db:titles` when title materialization needs refreshing, then `php run db:fulltext`. Resolve reported failures and rerun before exposing search.
 5. Resume normal writes and public search only after the complete rebuild succeeds. During an ordinary rebuild, completed and pending nodes can coexist; plan policy changes accordingly.
 

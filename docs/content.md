@@ -335,8 +335,6 @@ A manually ordered level lists in that order whatever column is selected, and it
 
 Positions are structure rather than content. A move takes effect immediately, creates no content version or history entry, and leaves `changed`, the editor, and working copies alone. Nodes nobody arranged follow the arranged ones in title order, so declaring an order changes nothing until the first move, and new nodes join at the end. A node that moves to another parent loses its place among its former siblings. A collection's order is stored under its handle; give a sortable collection an explicit `#[Handle]`, because renaming the handle loses the arrangement unless `positions.collection` is updated with it. [Positions](../src/Node/Positions.php) is the write API; the panel goes through [Listing](../src/Collection/Listing.php).
 
-The manual order needs migration `000000-000042-node-positions.sql`. `#[Children]` now takes its types as one class or a list, so `#[Children(A::class, B::class)]` becomes `#[Children([A::class, B::class])]`.
-
 ### Frontend queries
 
 Frontend queries use [Cms](../src/Cms.php) and the [Nodes](../src/Finder/Nodes.php) builder:

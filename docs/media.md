@@ -28,22 +28,6 @@ header @svg Content-Security-Policy "default-src 'none'; style-src 'unsafe-inlin
 header @svg X-Content-Type-Options nosniff
 ```
 
-### Legacy richtext imports
-
-`Cosray\LegacyRichtext\Converter`, supplied by the transitional `cosray/legacy-richtext-converter` dependency, converts legacy HTML for one-shot imports. It requires Node.js but not installed panel assets or panel npm dependencies. It is not a request-time HTML conversion API.
-
-```php
-use Cosray\LegacyRichtext\Converter;
-use Cosray\Richtext\Normalizer;
-
-$documents = new Converter()->convert([
-    'intro:en' => '<p>Old <strong>content</strong></p>',
-]);
-$document = new Normalizer()->normalize($documents['intro:en']);
-```
-
-Normalize and validate converted documents before persistence when the surrounding migration does not already do so. See [richtext storage](richtext-format.md) for the envelope and migration requirements.
-
 ## Per-use texts
 
 Each text has one job:
@@ -217,7 +201,3 @@ Two derived tables track ownership:
 [References\Scanner](../src/References/Scanner.php) asks each field type for its references through `Field::references()` and recurses into the rows of Blocks and Entries fields. Media fields name their files, an image's link and a video's poster; Reference fields their nodes; richtext its carriers (`image.uid`, `link.asset`, `link.node`). The same list preloads assets and gives the editor's controls the files they show. Live node writes, working copies, and menu writes synchronize their references. Node backlinks are informational, not a general deletion guard; parent/child deletion has separate rules.
 
 Use the app's `php run db:references` after direct imports or migrations that bypass normal writers. It rebuilds the derived indexes, not the content. Inspect [References/](../src/References/) for the owner types covered by the current rebuild before adding another content owner.
-
-## Migrating pre-catalog content
-
-Migration `000000-000019` catalogs legacy files, moves them into the pool layout, rewrites content, and writes `asset-legacy-map.json`. Migration `000000-000020` uses that mapping for legacy richtext links/images and writes `richtext-migration-report.json`. Review unresolved references and lossy conversions before relying on the migrated content. These are migrations for existing installations, not steps to rerun after every update.

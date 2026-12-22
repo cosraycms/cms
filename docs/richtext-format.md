@@ -29,7 +29,7 @@ The format and version keys sit beside `value` on the field object:
 
 Values are keyed by content locale, or `zxx` when neutral. [Normalizer](../src/Richtext/Normalizer.php) converts an empty document to null in its locale entry, rather than retaining an empty paragraph document. The field envelope is separate from that normalization.
 
-A missing format marker denotes legacy HTML, which current readers do not render. Migration `000000-000020` converts that content; a bare HTML string is not valid input to the structured writer.
+Readers do not render a value without the format marker, and a bare HTML string is not valid input to the structured writer.
 
 A `RichLine` field stores the same envelope. Its writer accepts a line only: one paragraph of text, without line breaks, images or paragraph attributes beyond their defaults.
 
@@ -54,7 +54,7 @@ A document is a tree of `{type, attrs?, text?, marks?, content?}` objects. Canon
 | `text` | Inline leaf | Text and optional marks |
 | `image` | Inline leaf | Asset `uid`, optional per-use `meta` |
 
-`align` is left, center, right, justify, or null. Paragraph classes are declared through `richtext.classes`; `default` is implicit. `horizontalRule.class` currently permits a free-form nullable value for legacy content. Images are inline in this version; an image alone in a paragraph has no separate stored block-image mode. Per-use alt/title metadata falls back to the asset catalog.
+`align` is left, center, right, justify, or null. Paragraph classes are declared through `richtext.classes`; `default` is implicit. `horizontalRule.class` currently permits a free-form nullable value. Images are inline in this version; an image alone in a paragraph has no separate stored block-image mode. Per-use alt/title metadata falls back to the asset catalog.
 
 ## Marks
 
@@ -110,9 +110,3 @@ The renderer resolves asset/node references and escapes generated values. Full-t
 The format currently has semantic prose containers rather than arbitrary div/span nesting. Page composition lives in [Blocks](blocks.md); tables and generic layout containers are not currently implemented in richtext. This separation limits renderer, scanner, and migration complexity, but can be reconsidered for a concrete editing need.
 
 Changing an omitted attribute's default changes existing documents' meaning. Renames, restructures, and default changes therefore need a version/migration decision. Additive vocabulary may not require rewriting old content, but still needs coordinated PHP and panel support and tests for old readers/editors. Useful starting points are [Spec](../src/Richtext/Spec.php), the panel [schema](../panel/src/elements/richtext/schema.js), and its [format adapter](../panel/src/elements/richtext/format.js).
-
-## Legacy migration
-
-Migration `000000-000020` parses legacy HTML through the transitional converter, normalizes structured documents, and reports unresolved links/images or lossy conversion. Review `richtext-migration-report.json`; legacy `cms-text-*` spans may require matching declarations in `richtext.styles`.
-
-Run application migrations through `php run db:migrations --apply` for an authorized upgrade, not as a routine documentation or test step. See [legacy imports](media.md#legacy-richtext-imports) for converter use outside that migration.
