@@ -44,12 +44,6 @@ final class Registrar
 		return $this->config->get("{$this->id}.{$key}", $default);
 	}
 
-	/** @param class-string<\Cosray\Field\Field> $class */
-	public function field(string $class, string ...$aliases): void
-	{
-		$this->bootstrap->fields()->add($class, ...$aliases);
-	}
-
 	/** @param class-string $attribute */
 	public function fieldSchema(string $attribute, FieldHandler $handler): void
 	{

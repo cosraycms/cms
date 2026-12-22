@@ -9,7 +9,6 @@ use Cosray\Plugin\PanelRoutes;
 use Cosray\Plugin\Plugin;
 use Cosray\Plugin\Registrar;
 use Cosray\Tests\Fixtures\Collection\TestArticlesCollection;
-use Cosray\Tests\Fixtures\Field\TestMoney;
 use Cosray\Tests\Fixtures\Node\PlainPage;
 use stdClass;
 
@@ -22,7 +21,6 @@ final class TestPlugin implements Plugin
 
 	public function register(Registrar $cms): void
 	{
-		$cms->field(TestMoney::class, 'money');
 		$cms->fieldSchema(TestBadge::class, new TestBadgeHandler());
 		$cms->node(PlainPage::class);
 		$cms->section('Test Plugin')->collection(TestArticlesCollection::class);

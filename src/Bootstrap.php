@@ -25,7 +25,6 @@ use Cosray\Contract\Block;
 use Cosray\Contract\NodeListener;
 use Cosray\Exception\RuntimeException;
 use Cosray\Field\Control\Registry as Controls;
-use Cosray\Field\Index as FieldIndex;
 use Cosray\Field\Schema\Registry as FieldSchemas;
 use Cosray\Field\Services as FieldServices;
 use Cosray\Icons\Iconify;
@@ -72,7 +71,6 @@ class Bootstrap implements CorePlugin
 	protected readonly Types $types;
 	protected readonly FieldSchemas $fieldSchemas;
 	protected readonly FieldServices $fieldServices;
-	protected readonly FieldIndex $fields;
 	protected readonly BlockRegistry $blocks;
 	protected readonly Controls $controls;
 	protected readonly CollectionSchemas $collectionSchemas;
@@ -162,7 +160,6 @@ class Bootstrap implements CorePlugin
 			$this->blocks,
 			$this->controls,
 		);
-		$this->fields = FieldIndex::withDefaults();
 		$this->pluginAssets = new PluginAssets();
 		$this->panelExtras = new PanelExtras();
 		$this->collectionSchemas = new CollectionSchemas(CollectionSchemaRegistry::withDefaults());
@@ -205,7 +202,6 @@ class Bootstrap implements CorePlugin
 		$this->container->add(NodeSchemas::class, $this->types->registry());
 		$this->container->add(FieldSchemas::class, $this->fieldSchemas);
 		$this->container->add(FieldServices::class, $this->fieldServices);
-		$this->container->add(FieldIndex::class, $this->fields);
 		$this->container->add(BlockRegistry::class, $this->blocks);
 		$this->container->add(Controls::class, $this->controls);
 		$this->container->add(CollectionSchemas::class, $this->collectionSchemas);
@@ -569,11 +565,6 @@ class Bootstrap implements CorePlugin
 	public function fieldServices(): FieldServices
 	{
 		return $this->fieldServices;
-	}
-
-	public function fields(): FieldIndex
-	{
-		return $this->fields;
 	}
 
 	public function collectionSchemas(): CollectionSchemas

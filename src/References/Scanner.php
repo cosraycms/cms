@@ -13,15 +13,6 @@ use Cosray\Field;
  */
 final class Scanner
 {
-	private static ?Field\Index $defaults = null;
-
-	private readonly Field\Index $index;
-
-	public function __construct(?Field\Index $index = null)
-	{
-		$this->index = $index ?? (self::$defaults ??= Field\Index::withDefaults());
-	}
-
 	/**
 	 * @param mixed $content A map of field names to stored field data.
 	 * @return array{assets: list<string>, nodes: list<string>}
@@ -60,9 +51,9 @@ final class Scanner
 				continue;
 			}
 
-			$type = $this->index->resolve($field['type']);
+			$type = $field['type'];
 
-			if ($type === null) {
+			if (!is_subclass_of($type, Field\Field::class)) {
 				continue;
 			}
 

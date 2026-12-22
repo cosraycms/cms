@@ -11,7 +11,6 @@ use Celema\Quma\Connection;
 use Celema\Router\Router;
 use Cosray\Bootstrap;
 use Cosray\Exception\RuntimeException;
-use Cosray\Field\Index as FieldIndex;
 use Cosray\Field\Schema\Registry as FieldSchemas;
 use Cosray\Icons\Provider as IconProvider;
 use Cosray\Locales;
@@ -21,7 +20,6 @@ use Cosray\Panel\Dashboard;
 use Cosray\Plugin\Plugin;
 use Cosray\Plugin\Registrar;
 use Cosray\Tests\Fixtures\Collection\TestArticlesCollection;
-use Cosray\Tests\Fixtures\Field\TestMoney;
 use Cosray\Tests\Fixtures\Node\PlainPage;
 use Cosray\Tests\Fixtures\Plugin\TestBadge;
 use Cosray\Tests\Fixtures\Plugin\TestBadgeHandler;
@@ -44,9 +42,6 @@ final class PluginRegistrationTest extends TestCase
 			$bootstrap->plugin(TestPlugin::class);
 		});
 		$container = $app->container();
-
-		$index = $container->get(FieldIndex::class);
-		$this->assertSame(TestMoney::class, $index->resolve('money'));
 
 		$schemas = $container->get(FieldSchemas::class);
 		$this->assertInstanceOf(TestBadgeHandler::class, $schemas->getHandler(new TestBadge('new')));
@@ -138,8 +133,7 @@ final class PluginRegistrationTest extends TestCase
 	{
 		$app = $this->loadBootstrap(settings: ['plugins' => [TestPlugin::class]]);
 
-		$index = $app->container()->get(FieldIndex::class);
-		$this->assertSame(TestMoney::class, $index->resolve('money'));
+		$this->assertInstanceOf(stdClass::class, $app->container()->get('test-plugin.service'));
 	}
 
 	public function testDuplicatePluginIdThrows(): void

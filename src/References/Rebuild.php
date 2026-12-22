@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cosray\References;
 
 use Celema\Quma\Database;
-use Cosray\Field;
 
 /**
  * Rebuilds both reference indexes from scratch: wipe, then rescan all
@@ -22,9 +21,8 @@ final class Rebuild
 
 	public function __construct(
 		private readonly Database $db,
-		?Field\Index $index = null,
 	) {
-		$this->scanner = new Scanner($index);
+		$this->scanner = new Scanner();
 		$this->sync = new Sync($db);
 	}
 
