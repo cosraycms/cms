@@ -72,4 +72,5 @@ INSERT INTO migrations (migration, applied) VALUES
 	('000000-000054-publications-events[pgsql].php', now()),
 	('000000-000055-revisions.sql', now()),
 	('000000-000056-user-panel-formats.sql', now()),
-	('cms:261127-224809-apply-unpublished-drafts.php', now());
+	('cms:261127-224809-apply-unpublished-drafts.php', now()),
+	('cms:261222-184000-convert-old-revisions.php', now());
