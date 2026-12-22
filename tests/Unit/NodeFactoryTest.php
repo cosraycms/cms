@@ -164,7 +164,7 @@ final class NodeFactoryTest extends TestCase
 			'uid' => 'embedded-1',
 			'content' => [
 				'title' => ['value' => ['en' => 'Embedded title']],
-				'body' => ['value' => 'Embedded body'],
+				'body' => ['value' => ['zxx' => 'Embedded body']],
 			],
 		]);
 		$embedded = Factory::embeddedFor($node, 'baseFields');
@@ -196,7 +196,7 @@ final class NodeFactoryTest extends TestCase
 		$raw = [
 			'content' => [
 				'title' => ['value' => ['en' => 'Flat title']],
-				'body' => ['value' => 'Flat body'],
+				'body' => ['value' => ['zxx' => 'Flat body']],
 			],
 		];
 		$node = $this->factory->create(TestEmbeddedDocument::class, $this->context, $this->cms, $raw);
@@ -339,7 +339,7 @@ final class NodeFactoryTest extends TestCase
 			[
 				'uid' => 'property-title-1',
 				'content' => [
-					'heading' => ['value' => 'Property Title'],
+					'heading' => ['value' => ['zxx' => 'Property Title']],
 				],
 			],
 		);
@@ -354,7 +354,7 @@ final class NodeFactoryTest extends TestCase
 		$node = $this->factory->create(NodeWithClassTitleAttribute::class, $this->context, $this->cms, [
 			'uid' => 'node-title-class-1',
 			'content' => [
-				'heading' => ['value' => 'Node Class Title'],
+				'heading' => ['value' => ['zxx' => 'Node Class Title']],
 			],
 		]);
 
@@ -372,7 +372,7 @@ final class NodeFactoryTest extends TestCase
 			[
 				'uid' => 'node-title-property-1',
 				'content' => [
-					'heading' => ['value' => 'Node Property Title'],
+					'heading' => ['value' => ['zxx' => 'Node Property Title']],
 				],
 			],
 		);
@@ -391,7 +391,7 @@ final class NodeFactoryTest extends TestCase
 			[
 				'uid' => 'node-title-no-interface-1',
 				'content' => [
-					'title' => ['value' => 'Property fallback title'],
+					'title' => ['value' => ['zxx' => 'Property fallback title']],
 				],
 			],
 		);
@@ -420,7 +420,7 @@ final class NodeFactoryTest extends TestCase
 		$node = $this->factory->create(NodeWithClassTitleAttribute::class, $this->context, $this->cms, [
 			'uid' => 'column-title-class-1',
 			'content' => [
-				'heading' => ['value' => 'Class Attribute Title'],
+				'heading' => ['value' => ['zxx' => 'Class Attribute Title']],
 			],
 		]);
 
@@ -439,7 +439,7 @@ final class NodeFactoryTest extends TestCase
 			[
 				'uid' => 'column-title-property-1',
 				'content' => [
-					'heading' => ['value' => 'Property Attribute Title'],
+					'heading' => ['value' => ['zxx' => 'Property Attribute Title']],
 				],
 			],
 		);

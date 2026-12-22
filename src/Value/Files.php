@@ -118,21 +118,6 @@ class Files extends Value implements Iterator
 	{
 		$value = $this->data['value'] ?? [];
 
-		if (
-			!isset($this->data['type'])
-			&& isset($this->data['files'])
-			&& is_array($this->data['files'])
-		) {
-			if (
-				$this->field->translateMode() === TranslateMode::Asymmetric
-				&& !array_is_list($this->data['files'])
-			) {
-				return $this->effectiveFiles($this->data['files']);
-			}
-
-			return $this->data['files'];
-		}
-
 		if (!is_array($value)) {
 			return [];
 		}

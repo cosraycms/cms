@@ -257,12 +257,6 @@ final class ReferencesTest extends IntegrationTestCase
 				'title' => ['de' => 'Seite'],
 			])],
 		)->run();
-		// A legacy row: `node` is a numeric stub, not a uid.
-		$this->db()->execute(
-			"INSERT INTO cms.menu_items (item, menu, position, data)
-			VALUES ('refint-rb-legacy-item', 'refint-menu', 4, :data::jsonb)",
-			['data' => json_encode(['type' => 'node', 'node' => 0, 'title' => ['de' => 'Alt']])],
-		)->run();
 
 		$result = new Rebuild($this->db())->run();
 
@@ -283,8 +277,6 @@ final class ReferencesTest extends IntegrationTestCase
 		// two rebuild sources must not let one overwrite the other.
 		$this->assertSame(['refint-rb-a'], $this->assetRefs('refint-rb-node-item', 'menu'));
 		$this->assertSame(['refint-rb-target'], $this->nodeRefs('refint-rb-node-item', 'menu'));
-		// The legacy stub is not a uid and stays out of the index.
-		$this->assertSame([], $this->nodeRefs('refint-rb-legacy-item', 'menu'));
 		$this->assertGreaterThanOrEqual(2, $result['assets']);
 		$this->assertGreaterThanOrEqual(1, $result['nodes']);
 		$this->assertGreaterThanOrEqual(1, $result['skipped']);

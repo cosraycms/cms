@@ -10,7 +10,6 @@ use Cosray\Node\Diff\Document;
 use Cosray\Node\Diff\Part;
 use Cosray\Node\Diff\Segment;
 use Cosray\Node\Diff\Values;
-use Cosray\Node\Diff\Words;
 use Cosray\Tests\TestCase;
 
 /**
@@ -230,16 +229,6 @@ final class NodeDiffRichtextTest extends TestCase
 			[Part::ADDED, Part::ADDED],
 			array_map(static fn(Part $part): string => $part->kind, $document->parts),
 		);
-	}
-
-	public function testLegacyHtmlComparesAsText(): void
-	{
-		$changes = new Diff()->content(
-			['body' => ['type' => Field\RichText::class, 'value' => ['en' => '<p>Old</p>']]],
-			['body' => ['type' => Field\RichText::class, 'value' => ['en' => '<p>New</p>']]],
-		);
-
-		$this->assertInstanceOf(Words::class, $changes['body']->locales['en']);
 	}
 
 	public function testUnknownAndMalformedNodesDoNotFail(): void

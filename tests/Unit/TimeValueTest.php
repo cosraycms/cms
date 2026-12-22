@@ -128,7 +128,7 @@ final class TimeValueTest extends TestCase
 		];
 
 		foreach ($testTimes as $timeStr) {
-			$field = new Time('time', $owner, new ValueContext('time', ['value' => $timeStr]));
+			$field = new Time('time', $owner, new ValueContext('time', ['value' => ['zxx' => $timeStr]]));
 			$value = $field->value();
 			$this->assertSame($timeStr, $value->format('H:i'));
 		}

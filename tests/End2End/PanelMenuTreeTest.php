@@ -828,19 +828,19 @@ final class PanelMenuTreeTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//option[@value="created desc" and @selected]', $pane);
 	}
 
-	public function testLegacyNodeStubKeepsItsSnapshotInTheTree(): void
+	public function testAVanishedNodesItemKeepsItsSnapshotInTheTree(): void
 	{
-		$this->createItem('legacy-stub', null, 1, [
+		$this->createItem('vanished-node', null, 1, [
 			'type' => 'node',
-			'node' => 0,
-			'title' => ['en' => 'Legacy Snapshot'],
-			'path' => ['en' => '/legacy-path'],
+			'node' => 'no-such-node',
+			'title' => ['en' => 'Vanished Page'],
+			'path' => ['en' => '/vanished-page'],
 		]);
 
 		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/menus/tree-menu'));
 
-		$this->assertStringContainsString('Legacy Snapshot', $html);
-		$this->assertStringContainsString('/legacy-path', $html);
+		$this->assertStringContainsString('Vanished Page', $html);
+		$this->assertStringContainsString('/vanished-page', $html);
 	}
 
 	public function testPreviewRendersTheMenuAsTheFrontendWould(): void

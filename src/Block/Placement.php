@@ -10,17 +10,15 @@ namespace Cosray\Block;
  * positions, row by row and left to right, and rows are kept in it. A block without a position
  * (an import, a programmatic write) is placed below the placed ones,
  * flowing in order the way the browser's sparse row flow places spans.
- * The same flow gave the blocks of a grid saved before positions
- * existed their place, indent included.
  */
 final class Placement
 {
 	/**
 	 * Where the sparse row flow puts each block: at the first spot from
-	 * the cursor where its indent and span fit, the box past the indent.
+	 * the cursor where its span fits.
 	 * Spans wider than the grid are narrowed to it.
 	 *
-	 * @param list<array{colspan: int, rowspan: int, indent?: int}> $spans
+	 * @param list<array{colspan: int, rowspan: int}> $spans
 	 * @return list<array{col: int, row: int}>
 	 */
 	public static function flow(array $spans, int $columns): array
@@ -33,24 +31,23 @@ final class Placement
 		foreach ($spans as $span) {
 			$colspan = max(1, min($columns, $span['colspan']));
 			$rowspan = max(1, $span['rowspan']);
-			$width = min($columns, $colspan + max(0, $span['indent'] ?? 0));
 
 			for ($row = $top, $col = $left;; $row++, $col = 0) {
-				for (; ($col + $width) <= $columns; $col++) {
-					if (self::free($taken, $row, $col, $width, $rowspan)) {
+				for (; ($col + $colspan) <= $columns; $col++) {
+					if (self::free($taken, $row, $col, $colspan, $rowspan)) {
 						break 2;
 					}
 				}
 			}
 
 			for ($r = $row; $r < ($row + $rowspan); $r++) {
-				for ($c = $col; $c < ($col + $width); $c++) {
+				for ($c = $col; $c < ($col + $colspan); $c++) {
 					$taken["{$r}:{$c}"] = true;
 				}
 			}
 
-			[$top, $left] = [$row, $col + $width];
-			$result[] = ['col' => $col + $width - $colspan + 1, 'row' => $row + 1];
+			[$top, $left] = [$row, $col + $colspan];
+			$result[] = ['col' => $col + 1, 'row' => $row + 1];
 		}
 
 		return $result;

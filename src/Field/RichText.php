@@ -70,7 +70,7 @@ class RichText extends Text implements Capability\ToolsAware
 
 	/**
 	 * Saves are writer-strict: the panel submits the structured
-	 * envelope (format, version, per-locale documents); legacy HTML
+	 * envelope (format, version, per-locale documents), and HTML
 	 * strings are rejected. See docs/richtext-format.md.
 	 */
 	#[Override]

@@ -254,8 +254,7 @@ final class Menus
 			}
 		}
 
-		// `node` and `children` items both store the target's uid; legacy rows
-		// carry a numeric stub there, which the index has no use for.
+		// `node` and `children` items both store the target's uid.
 		$node = $data['node'] ?? null;
 		$nodes = is_string($node) && $node !== '' ? [$node] : [];
 

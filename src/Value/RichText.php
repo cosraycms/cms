@@ -38,8 +38,7 @@ class RichText extends Text
 
 	/**
 	 * The rendered HTML, escaped by construction. Values without the
-	 * format envelope (unmigrated legacy HTML) render empty — the
-	 * HTML-to-JSON migration ships with the code that requires it.
+	 * format envelope render empty.
 	 */
 	#[Override]
 	public function raw(): string

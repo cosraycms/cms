@@ -334,9 +334,6 @@ final class RichtextValidatorTest extends TestCase
 
 	public function testEnvelope(): void
 	{
-		$this->assertSame('html', Envelope::format([]));
-		$this->assertSame('html', Envelope::format(['format' => '']));
-		$this->assertSame('cosray-richtext', Envelope::format(['format' => 'cosray-richtext']));
 		$this->assertFalse(Envelope::isStructured(['value' => ['zxx' => '<p>x</p>']]));
 		$this->assertTrue(Envelope::isStructured(['format' => Envelope::FORMAT, 'version' => 1]));
 	}

@@ -39,10 +39,9 @@ SELECT
 	level,
 	hidden,
 	data,
-	-- Node items that store the linked node's uid resolve their target's
-	-- current localized paths at read time; legacy rows carry a numeric
-	-- stub instead and fall back to the snapshot in `data`.
-	CASE WHEN nav.data->>'type' = 'node' AND jsonb_typeof(nav.data->'node') = 'string' THEN (
+	-- Node items resolve their target's current localized paths at read
+	-- time; without any, the snapshot in `data` is used.
+	CASE WHEN nav.data->>'type' = 'node' THEN (
 		SELECT
 			jsonb_object_agg(up.locale, up.path)
 		FROM
@@ -55,7 +54,7 @@ SELECT
 	) END AS node_paths,
 	-- Node items without a stored title inherit the node's materialized
 	-- title map; deleted nodes leave it null so the snapshot wins.
-	CASE WHEN nav.data->>'type' = 'node' AND jsonb_typeof(nav.data->'node') = 'string' THEN (
+	CASE WHEN nav.data->>'type' = 'node' THEN (
 		SELECT
 			n.title
 		FROM

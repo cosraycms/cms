@@ -180,9 +180,9 @@ final class BlockTypesTest extends RichtextOwnerTestCase
 				'value' => ['zxx' => $doc],
 			],
 		]));
-		// Unmigrated legacy HTML does not render.
+		// HTML without the envelope does not render.
 		$this->assertSame('', $this->render(Builtin\RichText::class, [
-			'text' => ['type' => Field\RichText::class, 'value' => ['zxx' => '<p>alt</p>']],
+			'text' => ['type' => Field\RichText::class, 'value' => ['zxx' => '<p>No envelope</p>']],
 		]));
 	}
 

@@ -397,10 +397,9 @@ final class BlocksValueTest extends TestCase
 		$this->assertSame([], $this->createBlocksValue([])->json()['blocks']);
 	}
 
-	public function testUnknownAndLegacyRowsAreSkipped(): void
+	public function testUnknownRowsAreSkipped(): void
 	{
 		$blocks = $this->createBlocksValue([
-			['type' => 'richtext', 'colspan' => 12, 'rowspan' => 1, 'value' => ['zxx' => 'old']],
 			'junk',
 			['uid' => 'b2', 'type' => 'App\\Nope', 'fields' => []],
 		]);

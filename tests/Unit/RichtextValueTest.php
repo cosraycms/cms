@@ -74,7 +74,7 @@ final class RichtextValueTest extends RichtextOwnerTestCase
 	{
 		$value = $this->value([
 			'type' => RichText::class,
-			'value' => ['en' => '<p>unmigrated legacy html</p>', 'de' => null],
+			'value' => ['en' => '<p>No envelope</p>', 'de' => null],
 		]);
 
 		$this->assertNull($value->doc());

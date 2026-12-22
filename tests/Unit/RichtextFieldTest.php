@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
+use Cosray\Block\RichText as RichTextBlock;
 use Cosray\Field\Blocks;
 use Cosray\Field\RichText;
 use Cosray\Field\Services;
@@ -162,15 +163,21 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 					'de' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => []]]],
 				],
 			],
-			'grid' => [
-				'type' => 'Cosray\Field\Blocks',
+			'blocks' => [
+				'type' => Blocks::class,
 				'value' => [
 					'zxx' => [
 						[
-							'type' => 'richtext',
-							'format' => Envelope::FORMAT,
-							'version' => 1,
-							'value' => ['en' => self::doc('Block'), 'de' => null],
+							'uid' => 'b1',
+							'type' => RichTextBlock::class,
+							'fields' => [
+								'text' => [
+									'type' => RichText::class,
+									'format' => Envelope::FORMAT,
+									'version' => 1,
+									'value' => ['en' => self::doc('Block'), 'de' => null],
+								],
+							],
 						],
 					],
 				],
@@ -186,7 +193,7 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 		$this->assertNull($result['body']['value']['de']);
 		$this->assertSame(
 			self::doc('Block'),
-			$result['grid']['value']['zxx'][0]['value']['en'],
+			$result['blocks']['value']['zxx'][0]['fields']['text']['value']['en'],
 		);
 	}
 }

@@ -518,19 +518,18 @@ final class MenusWriterTest extends IntegrationTestCase
 			'title' => ['en' => 'Target'],
 			'path' => ['en' => '/stale-snapshot'],
 		]);
-		$legacy = $menus->add('writer-resolve', [
+		$vanished = $menus->add('writer-resolve', [
 			'type' => 'node',
-			'node' => 0,
-			'title' => ['en' => 'Legacy'],
-			'path' => ['en' => '/legacy-snapshot'],
+			'node' => 'menu-node-vanished',
+			'title' => ['en' => 'Vanished'],
+			'path' => ['en' => '/vanished-snapshot'],
 		]);
 
 		$items = iterator_to_array(new Menu($this->createContext(), 'writer-resolve'));
 
-		// The uid-linked item follows the node; the numeric legacy stub
-		// keeps its snapshot.
+		// Without its node an item keeps its snapshot.
 		$this->assertSame('/target-current', $items[$linked]->path());
-		$this->assertSame('/legacy-snapshot', $items[$legacy]->path());
+		$this->assertSame('/vanished-snapshot', $items[$vanished]->path());
 	}
 
 	public function testNodeItemWithoutTitleInheritsTheNodesTitle(): void

@@ -450,7 +450,7 @@ final class BlocksTest extends TestCase
 				['colspan' => 20, 'rowspan' => 0],
 				['class' => ['zxx' => 'wide']],
 			),
-			['uid' => 'b2', 'type' => 'legacy', 'colspan' => 12],
+			['uid' => 'b2', 'type' => 'App\\Gone'],
 			['uid' => 'b3', 'type' => Builtin\Heading::class, 'fields' => []],
 		]);
 		$rows = $structure['value'][Field::NEUTRAL_LOCALE];
@@ -645,7 +645,7 @@ final class BlocksTest extends TestCase
 					Field::NEUTRAL_LOCALE => [
 						[
 							'uid' => 'b1',
-							'type' => 'richtext',
+							'type' => 'App\\Gone',
 							'layout' => ['colspan' => 12, 'rowspan' => 1, 'col' => 1, 'row' => 1],
 							'fields' => [],
 						],
@@ -859,7 +859,7 @@ final class BlocksTest extends TestCase
 				...$this->split(
 					[
 						$this->textRow('b1', 'Left', ['colspan' => 12, 'rowspan' => 4]),
-						['uid' => 'b2', 'type' => 'legacy'],
+						['uid' => 'b2', 'type' => 'App\\Gone'],
 						'junk',
 						$this->textRow('b3', 'Right', ['colspan' => 3, 'rowspan' => 2]),
 					],
@@ -884,12 +884,12 @@ final class BlocksTest extends TestCase
 			$this->split(
 				[
 					$this->textRow('b1', 'Kept', ['colspan' => 3, 'rowspan' => 1]),
-					['uid' => 'b2', 'type' => 'legacy'],
+					['uid' => 'b2', 'type' => 'App\\Gone'],
 				],
 				['colspan' => 6, 'rowspan' => 1, 'col' => 3, 'row' => 1],
 			),
 			$this->split(
-				[['uid' => 'b3', 'type' => 'legacy']],
+				[['uid' => 'b3', 'type' => 'App\\Gone']],
 				['colspan' => 6, 'rowspan' => 1, 'col' => 1, 'row' => 2],
 				's2',
 			),

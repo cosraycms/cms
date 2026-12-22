@@ -100,7 +100,7 @@ class MenuItem implements Iterator
 
 	/**
 	 * Node items linked by uid follow their node's current path; the
-	 * snapshot in `data` covers legacy rows and vanished nodes.
+	 * snapshot in `data` covers vanished nodes.
 	 */
 	public function path(): string
 	{

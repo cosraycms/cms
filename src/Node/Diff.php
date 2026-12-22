@@ -137,9 +137,7 @@ final class Diff
 	private function locale(?string $type, mixed $before, mixed $after): Values|Words|Document|Items|Rows
 	{
 		$detail = match (true) {
-			self::is($type, Field\RichText::class) => Document::of($before, $after)
-			// Legacy HTML from before the structured format is a string.
-			?? self::words($before, $after),
+			self::is($type, Field\RichText::class) => Document::of($before, $after),
 			self::is($type, Field\Text::class) => self::words($before, $after),
 			self::is($type, Field\File::class), self::is($type, Field\Reference::class) => Items::of($before, $after),
 			self::is($type, Field\Blocks::class), self::is($type, Field\Entries::class) => Rows::of(

@@ -128,7 +128,7 @@ final class DateValueTest extends TestCase
 		];
 
 		foreach ($testDates as $dateStr) {
-			$field = new Date('date', $owner, new ValueContext('date', ['value' => $dateStr]));
+			$field = new Date('date', $owner, new ValueContext('date', ['value' => ['zxx' => $dateStr]]));
 			$value = $field->value();
 			$this->assertSame($dateStr, $value->format('Y-m-d'));
 		}
