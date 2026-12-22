@@ -21,10 +21,7 @@ function doc(text: string): RichtextDoc {
 	};
 }
 
-async function richtext(
-	value: LocaleMap<RichtextDoc | string | null> | null,
-	format = 'cosray-richtext',
-) {
+async function richtext(value: LocaleMap<RichtextDoc | null> | null, format = 'cosray-richtext') {
 	const element = document.createElement('cosray-richtext') as RichtextElement;
 	Object.assign(element, {
 		value,
@@ -212,21 +209,6 @@ describe('richtext fallback previews', () => {
 				en: { type: 'doc', content: [{ type: 'paragraph', attrs: { class: 'default' } }] },
 				de: null,
 			},
-		});
-	});
-
-	it('converts shared legacy HTML without filling missing translations', async () => {
-		const { element, changes } = await richtext(
-			{ zxx: '<p>Shared text</p>', en: '', de: '' },
-			'html',
-		);
-
-		expect(element.querySelector('.cms-richtext-fallback')?.textContent).toContain('Shared text');
-		expect(element.querySelector('[contenteditable="true"]')?.textContent).toBe('');
-		expect(changes).toHaveBeenLastCalledWith({
-			format: 'cosray-richtext',
-			version: 1,
-			value: { zxx: doc('Shared text'), en: null, de: null },
 		});
 	});
 });

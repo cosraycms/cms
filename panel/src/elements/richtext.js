@@ -43,7 +43,7 @@ import {
 } from './richtext/commands.js';
 import { openImageDialog, openLinkDialog, pagesOffered } from './richtext/dialogs.js';
 import createEditor from './richtext/editor.js';
-import { FORMAT, VERSION, docToPm, htmlToDoc, isFilledDoc } from './richtext/format.js';
+import { FORMAT, VERSION, docToPm, isFilledDoc } from './richtext/format.js';
 import { schema } from './richtext/schema.js';
 import { enterToolbar, toolbarKeys } from './richtext/toolbar-keys.js';
 import { vocabulary } from './richtext/vocabulary.js';
@@ -328,7 +328,7 @@ export function place(root, toolbar) {
 }
 
 export class CosrayRichtext extends HTMLElement {
-	/** @type {LocaleMap<RichtextDoc | string | null> | null | undefined} */
+	/** @type {LocaleMap<RichtextDoc | null> | null | undefined} */
 	value = {};
 	format = '';
 	/** @type {RichtextField} */
@@ -388,8 +388,8 @@ export class CosrayRichtext extends HTMLElement {
 		this.#rendered = true;
 		this.#mount();
 
-		// Legacy content converts once, so an untouched field still submits
-		// the structured envelope (saves are writer-strict).
+		// Without stored data, as in a freshly stamped row, the payload has no
+		// envelope yet, and the writer refuses a value without one.
 		if (fresh && this.format !== FORMAT) {
 			this.#notify();
 		}
@@ -411,20 +411,18 @@ export class CosrayRichtext extends HTMLElement {
 	/** @returns {RichtextValue} */
 	#values() {
 		if (this.#map === null) {
-			this.#map = this.#convert();
+			this.#map = this.#complete();
 		}
 
 		return this.#map;
 	}
 
 	/**
-	 * All locales convert at once: legacy HTML parses through the editor
-	 * schema, structured documents pass through. The result is always a
-	 * complete map.
+	 * The value with an entry for every locale.
 	 *
 	 * @returns {RichtextValue}
 	 */
-	#convert() {
+	#complete() {
 		/** @type {RichtextValue} */
 		const map = {};
 		// A control the host renders without stored data, such as a freshly
@@ -433,8 +431,7 @@ export class CosrayRichtext extends HTMLElement {
 		const ids = this.field.translate ? (this.locales?.all ?? []).map((entry) => entry.id) : [ZXX];
 
 		for (const id of new Set([...Object.keys(source), ...ids])) {
-			const raw = source[id] ?? null;
-			map[id] = typeof raw === 'string' ? htmlToDoc(raw) : raw;
+			map[id] = source[id] ?? null;
 		}
 
 		return map;

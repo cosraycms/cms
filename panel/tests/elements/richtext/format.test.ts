@@ -5,8 +5,8 @@ import {
 	FORMAT,
 	VERSION,
 	docToPm,
-	htmlToDoc,
 	isFilledDoc,
+	parseHtml,
 	pmToDoc,
 } from '../../../src/elements/richtext/format.js';
 import { schema, serializer } from '../../../src/elements/richtext/schema.js';
@@ -101,10 +101,12 @@ describe('richtext format', () => {
 		expect(pmToDoc(docToPm(stored))).toEqual(stored);
 	});
 
-	it('parses legacy HTML into the storage vocabulary', () => {
+	it('parses HTML into the storage vocabulary', () => {
 		expect(
-			htmlToDoc(
-				'<h2 style="text-align: center"><strong>Hello</strong> <a data-node="node-a" target="_blank">world</a></h2>',
+			pmToDoc(
+				parseHtml(
+					'<h2 style="text-align: center"><strong>Hello</strong> <a data-node="node-a" target="_blank">world</a></h2>',
+				),
 			),
 		).toEqual({
 			type: 'doc',
@@ -149,16 +151,12 @@ describe('richtext format', () => {
 
 		const copied = document.createElement('div');
 		copied.append(serializer.serializeFragment(docToPm(stored).content));
-		const marks = (html: string) => htmlToDoc(html)?.content?.[0]?.content?.[0]?.marks;
+		const marks = (html: string) => pmToDoc(parseHtml(html)).content?.[0]?.content?.[0]?.marks;
 
 		expect(marks(copied.innerHTML)).toEqual(link);
 		expect(marks('<p><a href="/a" rel="nofollow">Elsewhere</a></p>')).toEqual([
 			{ type: 'link', attrs: { href: '/a' } },
 		]);
-	});
-
-	it('represents empty legacy HTML as no stored document', () => {
-		expect(htmlToDoc('  \n ')).toBeNull();
 	});
 
 	it('distinguishes semantically empty documents from displayable content', () => {

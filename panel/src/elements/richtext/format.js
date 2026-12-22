@@ -74,19 +74,7 @@ export function isFilledDoc(doc) {
 }
 
 /**
- * @param {string} html
- * @returns {RichtextDoc | null}
- */
-export function htmlToDoc(html) {
-	if (html.trim() === '') {
-		return null;
-	}
-
-	return pmToDoc(parseHtml(html));
-}
-
-/**
- * Parses stored or typed HTML into a document of the schema.
+ * Parses typed HTML into a document of the schema.
  *
  * @param {string} html
  * @returns {PmNode}
