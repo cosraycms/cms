@@ -36,16 +36,4 @@ final class DateTimeCodecTest extends TestCase
 		$this->assertSame('2026-07-30T17:00:45Z', Codec::fromInput('2026-07-30T19:00:45', $timezone));
 		$this->assertNull(Codec::fromInput('2026-03-29T02:30', $timezone));
 	}
-
-	public function testConvertsLegacyValuesUsingTheirTimezone(): void
-	{
-		$this->assertSame(
-			'2026-07-30T17:00:00Z',
-			Codec::fromLegacy('2026-07-30 19:00:00', new DateTimeZone('Europe/Berlin')),
-		);
-		$this->assertSame(
-			'2026-07-30T17:00:00Z',
-			Codec::fromLegacy('2026-07-30T19:00', new DateTimeZone('Europe/Berlin')),
-		);
-	}
 }

@@ -31,7 +31,6 @@
 		"celema/sire": "^0.7",
 		"celema/verba": "^0.7",
 		"celema/wire": "^0.9.1",
-		"cosray/legacy-richtext-converter": "^1.0",
 		"psr/log": "^3.0",
 		"league/flysystem": "^3.35",
 		"symfony/mailer": "^8.1",

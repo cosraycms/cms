@@ -68,27 +68,6 @@ final class Codec
 		return self::format($date);
 	}
 
-	public static function fromLegacy(string $value, DateTimeZone $timezone): ?string
-	{
-		$normalized = self::normalize($value);
-
-		if ($normalized !== null) {
-			return $normalized;
-		}
-
-		if (str_contains($value, 'T')) {
-			return self::fromInput($value, $timezone);
-		}
-
-		$date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, $timezone);
-
-		if ($date === false || !self::clean() || $date->format('Y-m-d H:i:s') !== $value) {
-			return null;
-		}
-
-		return self::format($date);
-	}
-
 	public static function timezone(mixed $value): ?DateTimeZone
 	{
 		if (!is_string($value) || $value === '') {
