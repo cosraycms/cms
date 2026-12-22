@@ -6,6 +6,7 @@ namespace Cosray\Tests\End2End;
 
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Node\TestHierarchyParent;
 
@@ -383,7 +384,7 @@ final class PanelMenuTreeTest extends End2EndTestCase
 			'uid' => 'menu-tree-target',
 			'type' => $this->nodeTypeId,
 			'published' => true,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Target']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Target']]],
 		]);
 
 		$accepted = $this->makeRequest('POST', '/panel/menus/tree-menu/item/create', [
@@ -779,7 +780,7 @@ final class PanelMenuTreeTest extends End2EndTestCase
 			'uid' => 'menu-children-root',
 			'type' => $this->nodeTypeId,
 			'published' => true,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Products']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Products']]],
 		]);
 
 		$rejected = $this->makeRequest('POST', '/panel/menus/tree-menu/item/create', [

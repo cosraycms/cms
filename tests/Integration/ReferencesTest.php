@@ -7,6 +7,7 @@ namespace Cosray\Tests\Integration;
 use Celema\Quma\Exception\ForeignKeyViolation;
 use Celema\Quma\Execution;
 use Cosray\Assets\Library;
+use Cosray\Field\Text;
 use Cosray\References\Rebuild;
 use Cosray\References\Sync;
 use Cosray\References\Usage;
@@ -117,7 +118,7 @@ final class ReferencesTest extends IntegrationTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['de' => 'Sudhaus']],
+				'title' => ['type' => Text::class, 'value' => ['de' => 'Sudhaus']],
 			],
 		]);
 		$this->insertMenuItem('refint-menu-item', 'refint-used', ['de' => 'Hauptmenü']);
@@ -149,7 +150,7 @@ final class ReferencesTest extends IntegrationTestCase
 			'uid' => 'refint-backlink-source',
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['de' => 'Quelle']],
+				'title' => ['type' => Text::class, 'value' => ['de' => 'Quelle']],
 			],
 		]);
 
@@ -192,12 +193,10 @@ final class ReferencesTest extends IntegrationTestCase
 		$typeId = $this->createTestType('refint-rb-type');
 		$this->createTestNode(['uid' => 'refint-rb-target', 'type' => $typeId]);
 
-		// Bypass createTestNode's content normalization: it would rewrite
-		// media items into the legacy {file} shape.
 		$this->createTestNode([
 			'uid' => 'refint-rb-node',
 			'type' => $typeId,
-			'content' => json_encode([
+			'content' => [
 				'hero' => [
 					'type' => \Cosray\Field\Image::class,
 					'value' => ['zxx' => [['uid' => 'refint-rb-a'], ['uid' => 'refint-rb-gone']]],
@@ -220,17 +219,17 @@ final class ReferencesTest extends IntegrationTestCase
 						],
 					],
 				],
-			]),
+			],
 		]);
 		$this->createTestNode([
 			'uid' => 'refint-rb-deleted',
 			'type' => $typeId,
-			'content' => json_encode([
+			'content' => [
 				'hero' => [
 					'type' => \Cosray\Field\Image::class,
 					'value' => ['zxx' => [['uid' => 'refint-rb-b']]],
 				],
-			]),
+			],
 		]);
 		$this->db()->execute(
 			'UPDATE cms.nodes SET deleted = now() WHERE uid = :uid',
@@ -298,7 +297,7 @@ final class ReferencesTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'refint-reffield-source',
 			'type' => $typeId,
-			'content' => json_encode([
+			'content' => [
 				'related' => [
 					'type' => \Cosray\Field\Reference::class,
 					'value' => [
@@ -308,7 +307,7 @@ final class ReferencesTest extends IntegrationTestCase
 						],
 					],
 				],
-			]),
+			],
 		]);
 
 		new Rebuild($this->db())->run();

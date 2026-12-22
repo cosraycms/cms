@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Integration;
 
+use Cosray\Field\Text;
 use Cosray\Finder\Order;
 use Cosray\Finder\SortField;
 use Cosray\Node\Wrapper;
@@ -44,7 +45,7 @@ final class FinderOrderTest extends IntegrationTestCase
 			$this->createTestNode([
 				'uid' => $uid,
 				'type' => $type,
-				'content' => ['value' => ['type' => 'text', 'value' => ['zxx' => $value]]],
+				'content' => ['value' => ['type' => Text::class, 'value' => ['zxx' => $value]]],
 			]);
 		}
 		// A different type need not declare this field at all.
@@ -88,7 +89,7 @@ final class FinderOrderTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'invalid-sort',
 			'type' => $this->createTestType('ordered-test-page'),
-			'content' => ['value' => ['type' => 'text', 'value' => ['zxx' => $value]]],
+			'content' => ['value' => ['type' => Text::class, 'value' => ['zxx' => $value]]],
 		]);
 
 		$this->expectException(PDOException::class);

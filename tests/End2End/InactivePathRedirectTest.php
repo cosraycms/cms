@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\End2End;
 
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 
 /**
@@ -67,7 +68,7 @@ final class InactivePathRedirectTest extends End2EndTestCase
 			'uid' => $uid,
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Inactive Path Node']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Inactive Path Node']],
 			],
 		]);
 		$initialPath = '/test/inactive-path-initial-' . uniqid();
@@ -83,7 +84,7 @@ final class InactivePathRedirectTest extends End2EndTestCase
 				'en' => $updatedPath,
 			],
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Inactive Path Node']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Inactive Path Node']],
 			],
 		];
 

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Unit;
 
+use Cosray\Field\Blocks;
 use Cosray\Field\RichText;
 use Cosray\Field\Services;
-use Cosray\Migration\NodeContentNormalizer;
 use Cosray\Richtext\Envelope;
 use Cosray\Richtext\Normalizer;
 use Cosray\Tests\RichtextOwnerTestCase;
-use Cosray\Uid;
 use Cosray\Value\ValueContext;
 
 /**
@@ -89,7 +88,7 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 		$this->assertTrue($result->valid());
 	}
 
-	public function testShapeRejectsLegacyHtmlAndMissingEnvelope(): void
+	public function testShapeRejectsHtmlAndMissingEnvelope(): void
 	{
 		$field = $this->field();
 
@@ -98,7 +97,7 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 				->shape()
 				->validate([
 					'type' => RichText::class,
-					'value' => ['en' => '<p>legacy</p>', 'de' => null],
+					'value' => ['en' => '<p>Text</p>', 'de' => null],
 				])
 				->valid(),
 		);
@@ -110,7 +109,7 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 					'type' => RichText::class,
 					'format' => 'html',
 					'version' => 1,
-					'value' => ['en' => '<p>legacy</p>', 'de' => null],
+					'value' => ['en' => '<p>Text</p>', 'de' => null],
 				])
 				->valid(),
 		);
@@ -188,76 +187,6 @@ final class RichtextFieldTest extends RichtextOwnerTestCase
 		$this->assertSame(
 			self::doc('Block'),
 			$result['grid']['value']['zxx'][0]['value']['en'],
-		);
-	}
-
-	public function testNodeContentNormalizerPassesTheEnvelopeThrough(): void
-	{
-		$normalizer = new NodeContentNormalizer(new Uid('ab', 4));
-		$result = $normalizer->normalize([
-			'body' => [
-				'type' => 'richtext',
-				'format' => Envelope::FORMAT,
-				'version' => 1,
-				'value' => ['en' => self::doc('Hallo'), 'de' => null],
-			],
-			'grid' => [
-				'type' => 'blocks',
-				'value' => [
-					'zxx' => [
-						[
-							'type' => 'richtext',
-							'colspan' => 12,
-							'rowspan' => 1,
-							'format' => Envelope::FORMAT,
-							'version' => 1,
-							'value' => ['en' => self::doc('Block')],
-						],
-					],
-				],
-			],
-		]);
-
-		$this->assertSame(
-			[
-				'type' => RichText::class,
-				'format' => Envelope::FORMAT,
-				'version' => 1,
-				'value' => ['en' => self::doc('Hallo'), 'de' => null],
-			],
-			$result['body'],
-		);
-		$this->assertSame(
-			[
-				'type' => 'richtext',
-				'colspan' => 12,
-				'rowspan' => 1,
-				'format' => Envelope::FORMAT,
-				'version' => 1,
-				'value' => ['en' => self::doc('Block')],
-			],
-			$result['grid']['value']['zxx'][0],
-		);
-	}
-
-	public function testLegacyContentStaysByteIdentical(): void
-	{
-		$normalizer = new NodeContentNormalizer(new Uid('ab', 4));
-		$legacy = [
-			'body' => [
-				'type' => 'richtext',
-				'value' => ['en' => '<p>legacy</p>', 'de' => null],
-			],
-		];
-
-		$this->assertSame(
-			[
-				'body' => [
-					'type' => RichText::class,
-					'value' => ['en' => '<p>legacy</p>', 'de' => null],
-				],
-			],
-			$normalizer->normalize($legacy),
 		);
 	}
 }

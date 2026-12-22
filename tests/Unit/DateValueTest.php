@@ -49,7 +49,7 @@ final class DateValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Date('birthdate', $owner, new ValueContext('birthdate', [
-			'value' => '2025-01-31',
+			'value' => ['zxx' => '2025-01-31'],
 		]));
 
 		$value = $field->value();
@@ -63,7 +63,7 @@ final class DateValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Date('date', $owner, new ValueContext('date', [
-			'value' => '2025-01-31',
+			'value' => ['zxx' => '2025-01-31'],
 		]));
 
 		$value = $field->value();
@@ -80,7 +80,7 @@ final class DateValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Date('date', $owner, new ValueContext('date', [
-			'value' => '2025-01-31',
+			'value' => ['zxx' => '2025-01-31'],
 		]));
 
 		$value = $field->value();
@@ -109,7 +109,7 @@ final class DateValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Date('date', $owner, new ValueContext('date', [
-			'value' => '2025-06-15',
+			'value' => ['zxx' => '2025-06-15'],
 		]));
 
 		$value = $field->value();

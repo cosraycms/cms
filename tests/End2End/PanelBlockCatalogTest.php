@@ -41,7 +41,7 @@ final class PanelBlockCatalogTest extends End2EndTestCase
 		$this->createTestNode([
 			'uid' => 'catalog-editor',
 			'type' => $this->createTestType('test-catalog-document'),
-			'content' => json_encode([
+			'content' => [
 				'story' => [
 					'type' => Blocks::class,
 					'value' => [
@@ -52,7 +52,7 @@ final class PanelBlockCatalogTest extends End2EndTestCase
 						]],
 					],
 				],
-			]),
+			],
 		]);
 		$response = $this->makeRequest('GET', '/panel/node/catalog-editor', ['headers' => [
 			'Accept-Language' => $language,

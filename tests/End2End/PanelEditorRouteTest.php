@@ -8,7 +8,9 @@ use Cosray\Block as Builtin;
 use Cosray\Bootstrap;
 use Cosray\Config;
 use Cosray\Field\Blocks;
+use Cosray\Field\Checkbox;
 use Cosray\Field\Image;
+use Cosray\Field\Text;
 use Cosray\Field\Textarea;
 use Cosray\Panel\Client;
 use Cosray\Tests\End2EndTestCase;
@@ -54,7 +56,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'With entries']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'With entries']],
 				'entries' => [
 					'type' => \Cosray\Field\Entries::class,
 					'value' => [
@@ -112,12 +114,11 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			"SELECT type FROM cms.types WHERE handle = 'test-media-document'",
 		)->first();
 		$typeId = $mediaType ? (int) $mediaType['type'] : $this->createTestType('test-media-document');
-		// Encoded up front: the helper's legacy normalizer would rewrite typed rows.
 		$this->createTestNode([
 			'uid' => 'panel-editor-blocks',
 			'type' => $typeId,
 			'published' => true,
-			'content' => json_encode([
+			'content' => [
 				'contentBlocks' => [
 					'type' => Blocks::class,
 					'value' => [
@@ -141,7 +142,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 						'de' => [],
 					],
 				],
-			]),
+			],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/node/panel-editor-blocks');
@@ -300,7 +301,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'uid' => 'panel-editor-splits',
 			'type' => $typeId,
 			'published' => true,
-			'content' => json_encode([
+			'content' => [
 				'contentBlocks' => [
 					'type' => Blocks::class,
 					'value' => [
@@ -327,7 +328,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 						'de' => [],
 					],
 				],
-			]),
+			],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/node/panel-editor-splits');
@@ -439,12 +440,12 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'uid' => 'panel-editor-linked',
 			'type' => $mediaTypeId,
 			'published' => true,
-			'content' => json_encode([
+			'content' => [
 				'gallery' => [
 					'type' => Image::class,
 					'value' => ['en' => [['uid' => 'imgpayload01', 'meta' => ['link' => ['asset' => 'docpayload01']]]]],
 				],
-			]),
+			],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/node/panel-editor-linked');
@@ -519,14 +520,12 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'uid' => 'panel-editor-asset-size',
 			'type' => $mediaTypeId,
 			'published' => true,
-			// Pre-encoded to bypass createTestNode's legacy content
-			// normalization, which rewrites {uid} items to {file}.
-			'content' => json_encode([
+			'content' => [
 				'gallery' => [
 					'type' => Image::class,
 					'value' => ['zxx' => [['uid' => 'editor-asset-size']]],
 				],
-			]),
+			],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/node/panel-editor-asset-size');
@@ -611,7 +610,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'multiDay' => ['type' => 'checkbox', 'value' => ['zxx' => false]],
+				'multiDay' => ['type' => Checkbox::class, 'value' => ['zxx' => false]],
 			],
 		]);
 
@@ -654,7 +653,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'Lines']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'Lines']],
 			],
 		]);
 
@@ -680,7 +679,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'Lang']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'Lang']],
 			],
 		]);
 
@@ -711,7 +710,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'Described']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'Described']],
 			],
 		]);
 
@@ -741,8 +740,8 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Embedded title']],
-				'body' => ['type' => 'text', 'value' => ['zxx' => 'Embedded body']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Embedded title']],
+				'body' => ['type' => Text::class, 'value' => ['zxx' => 'Embedded body']],
 			],
 		]);
 
@@ -771,7 +770,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $this->pageTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'A Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'A Page']],
 			],
 		]);
 		$response = $this->makeRequest('GET', '/panel/node/' . $uid);
@@ -834,7 +833,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'uid' => $uid,
 			'type' => $this->pageTypeId(),
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'A Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'A Page']],
 			],
 		]);
 		$uri = '/panel/node/' . $uid;
@@ -860,7 +859,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'type' => $this->createTestType('parent-path-route-page'),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Titled Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Titled Page']],
 			],
 		]);
 		$response = $this->makeRequest('GET', '/panel/node/' . $uid);
@@ -1036,7 +1035,7 @@ final class PanelEditorRouteTest extends End2EndTestCase
 			'title' => ['en' => $title],
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => $title],
 				],
 			],

@@ -21,7 +21,7 @@ final class UserFieldsTest extends TestCase
 	{
 		$teacher = new Teacher($this->row([
 			'name' => 'Ada',
-			'content' => ['subject' => ['type' => 'text', 'value' => ['zxx' => 'Maths']]],
+			'content' => ['subject' => ['type' => Text::class, 'value' => ['zxx' => 'Maths']]],
 		]));
 		$form = $this->fields()->form($teacher);
 

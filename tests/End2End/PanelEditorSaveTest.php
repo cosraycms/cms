@@ -277,7 +277,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'With entries']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'With entries']],
 				'entries' => [
 					'type' => \Cosray\Field\Entries::class,
 					'value' => [
@@ -293,7 +293,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 									'content' => [
 										'type' => \Cosray\Field\Image::class,
 										'value' => ['en' => []],
-										'stashed' => 'kept',
+										'meta' => ['stashed' => ['zxx' => 'kept']],
 									],
 								],
 							],
@@ -673,7 +673,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'published' => true,
 			'content' => [
 				'styled' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['zxx' => 'Body'],
 					'meta' => ['stashed' => ['zxx' => 'kept']],
 				],
@@ -707,7 +707,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'published' => true,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => 'Old Title', 'fr' => 'Ancien titre'],
 					'meta' => ['stashed' => ['zxx' => 'kept']],
 				],
@@ -751,7 +751,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'uid' => 'panel-save-editor',
 			'type' => $this->articleTypeId(),
 			'published' => false,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Draft']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Draft']]],
 		]);
 
 		$this->makeRequest('POST', '/panel/node/panel-save-editor', [
@@ -779,7 +779,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Plain']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Plain']],
 			],
 		]);
 
@@ -815,7 +815,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $documentTypeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'Valid Title']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'Valid Title']],
 			],
 		]);
 
@@ -865,7 +865,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['zxx' => 'With entries']],
+				'title' => ['type' => Text::class, 'value' => ['zxx' => 'With entries']],
 				'entries' => [
 					'type' => \Cosray\Field\Entries::class,
 					'value' => [
@@ -945,7 +945,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Encoded']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Encoded']],
 			],
 		]);
 
@@ -974,7 +974,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Kept']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Kept']],
 			],
 		]);
 
@@ -1010,7 +1010,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Kept']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Kept']],
 			],
 		]);
 
@@ -1037,7 +1037,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Kept']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Kept']],
 			],
 		]);
 
@@ -1068,7 +1068,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => false,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Unpublished']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Unpublished']],
 			],
 		]);
 
@@ -1125,7 +1125,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'published' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Doomed']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Doomed']],
 			],
 		]);
 
@@ -1156,7 +1156,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'uid' => 'panel-locked-delete',
 			'type' => $this->articleTypeId(),
 			'locked' => true,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Kept']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Kept']]],
 		]);
 
 		$response = $this->makeRequest('POST', '/panel/node/panel-locked-delete/delete', [
@@ -1175,7 +1175,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 		$this->createTestNode([
 			'uid' => 'delete-direct',
 			'type' => $this->articleTypeId(),
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Delete me']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Delete me']]],
 		]);
 
 		$response = $this->makeRequest('POST', '/panel/node/delete-direct/delete', [
@@ -1189,10 +1189,6 @@ final class PanelEditorSaveTest extends End2EndTestCase
 		$this->assertResponseStatus(404, $this->makeRequest('GET', '/panel/node/delete-direct'));
 	}
 
-	/**
-	 * Typed block rows are stored pre-encoded: the helper's legacy content
-	 * normalizer would rewrite them.
-	 */
 	private function createBlocksNode(string $uid, string $handle, array $content): void
 	{
 		$type = $this->db()->execute(
@@ -1203,7 +1199,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'uid' => $uid,
 			'type' => $type ? (int) $type['type'] : $this->createTestType($handle),
 			'published' => true,
-			'content' => json_encode($content),
+			'content' => $content,
 		]);
 	}
 
@@ -1236,11 +1232,11 @@ final class PanelEditorSaveTest extends End2EndTestCase
 			'uid' => $uid,
 			'type' => $this->linkTypeId ??= $this->createTestType('test-link-document'),
 			'published' => true,
-			'content' => json_encode([
+			'content' => [
 				'title' => ['type' => Text::class, 'value' => ['zxx' => 'Links']],
 				'target' => ['type' => Link::class, 'value' => ['zxx' => ['href' => '/start']]],
 				'download' => ['type' => Link::class, 'value' => ['en' => null, 'de' => null]],
-			]),
+			],
 		]);
 	}
 

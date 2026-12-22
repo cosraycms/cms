@@ -170,9 +170,9 @@ final class PanelBlockSettingsTest extends End2EndTestCase
 		$this->createTestNode([
 			'uid' => $uid,
 			'type' => $this->createTestType('test-settings-document'),
-			'content' => json_encode([
+			'content' => [
 				$field => ['type' => Blocks::class, 'value' => ['zxx' => [$row]]],
-			]),
+			],
 		]);
 		$response = $this->makeRequest('GET', "/panel/node/{$uid}");
 		$this->assertResponseOk($response);

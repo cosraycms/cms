@@ -6,6 +6,7 @@ namespace Cosray\Tests\End2End;
 
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Schema\Children;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestHierarchyCollection;
@@ -404,7 +405,7 @@ final class PanelEditorCreateRouteTest extends End2EndTestCase
 			'type' => $type,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => $title],
 				],
 			],

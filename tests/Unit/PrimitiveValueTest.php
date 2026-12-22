@@ -125,9 +125,11 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$field = new TestText('title', $owner, new ValueContext('title', [
 			'value' => ['en' => 'Hello'],
-			'class' => 'hero',
-			'id' => 'section',
-			'custom' => 'custom-value',
+			'meta' => [
+				'class' => ['zxx' => 'hero'],
+				'id' => ['zxx' => 'section'],
+				'custom' => ['zxx' => 'custom-value'],
+			],
 		]));
 
 		$value = $field->value();
@@ -204,7 +206,7 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$field = new TestCode('snippet', $owner, new ValueContext('snippet', [
 			'value' => ['en' => '<?php echo 1;', 'de' => null],
-			'syntax' => 'php',
+			'meta' => ['syntax' => ['zxx' => 'php']],
 		]));
 		$field->translate();
 		$field->syntaxes(['php', 'javascript']);
@@ -222,7 +224,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new TestCode('snippet', $owner, new ValueContext('snippet', [
-			'value' => 'const answer = 42;',
+			'value' => ['zxx' => 'const answer = 42;'],
 		]));
 		$field->syntaxes(['javascript', 'php']);
 
@@ -277,7 +279,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new TestNumber('count', $owner, new ValueContext('count', [
-			'value' => '42',
+			'value' => ['zxx' => '42'],
 		]));
 
 		$value = $field->value();
@@ -307,7 +309,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new TestNumber('count', $owner, new ValueContext('count', [
-			'value' => 'not-a-number',
+			'value' => ['zxx' => 'not-a-number'],
 		]));
 
 		$value = $field->value();
@@ -403,7 +405,7 @@ final class PrimitiveValueTest extends TestCase
 	{
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
-		$value = new Decimal('price', $owner, new ValueContext('price', ['value' => '12.5']))->value();
+		$value = new Decimal('price', $owner, new ValueContext('price', ['value' => ['zxx' => '12.5']]))->value();
 
 		$this->assertSame('12.5', $value->localize(null, 'en'));
 		$this->assertStringContainsString('12.50', $value->currency('USD', null, 'en'));
@@ -428,9 +430,11 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$valueContext = new ValueContext('attachments', [
-			'files' => [
-				['uid' => 'qonepdf123456'],
-				['uid' => 'qtwopdf123456'],
+			'value' => [
+				'zxx' => [
+					['uid' => 'qonepdf123456'],
+					['uid' => 'qtwopdf123456'],
+				],
 			],
 		]);
 		$field = new \Cosray\Field\File('attachments', $owner, $valueContext);
@@ -455,9 +459,11 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Image('gallery', $owner, new ValueContext('gallery', [
-			'files' => [
-				['uid' => 'oneimg1234567'],
-				['uid' => 'twoimg1234567'],
+			'value' => [
+				'zxx' => [
+					['uid' => 'oneimg1234567'],
+					['uid' => 'twoimg1234567'],
+				],
 			],
 		]));
 		$value = $field->value();
@@ -477,12 +483,12 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\File('attachment', $owner, new ValueContext('attachment', [
-			'files' => [
+			'value' => [
 				'en' => [
-					['uid' => 'qmanualpdf123', 'title' => 'Manual'],
+					['uid' => 'qmanualpdf123', 'meta' => ['title' => ['zxx' => 'Manual']]],
 				],
 				'de' => [
-					['uid' => null, 'title' => null],
+					['uid' => null, 'meta' => ['title' => ['zxx' => null]]],
 				],
 			],
 		]));
@@ -500,12 +506,12 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\File('attachment', $owner, new ValueContext('attachment', [
-			'files' => [
+			'value' => [
 				'en' => [
-					['uid' => null, 'title' => null],
+					['uid' => null, 'meta' => ['title' => ['zxx' => null]]],
 				],
 				'de' => [
-					['uid' => null, 'title' => null],
+					['uid' => null, 'meta' => ['title' => ['zxx' => null]]],
 				],
 			],
 		]));
@@ -523,12 +529,12 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\File('attachments', $owner, new ValueContext('attachments', [
-			'files' => [
+			'value' => [
 				'en' => [
-					['uid' => 'qspecpdf12345', 'title' => 'Spec'],
+					['uid' => 'qspecpdf12345', 'meta' => ['title' => ['zxx' => 'Spec']]],
 				],
 				'de' => [
-					['uid' => null, 'title' => null],
+					['uid' => null, 'meta' => ['title' => ['zxx' => null]]],
 				],
 			],
 		]));
@@ -547,8 +553,10 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [
-				['uid' => 'heroimg123456', 'alt' => ['en' => 'Hero']],
+			'value' => [
+				'zxx' => [
+					['uid' => 'heroimg123456', 'meta' => ['alt' => ['en' => 'Hero']]],
+				],
 			],
 		]));
 		$field->limit(1);
@@ -572,7 +580,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = Context::console($this->db(), $config, $this->container(), $this->factory(), $locales);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg');
 		$field = new \Cosray\Field\Image('hero', $this->createOwner($context), new ValueContext('hero', [
-			'files' => [['uid' => 'heroimg123456']],
+			'value' => ['zxx' => [['uid' => 'heroimg123456']]],
 		]));
 		$field->limit(1);
 
@@ -585,11 +593,12 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [
-				[
-					'uid' => 'heroimg123456',
-					'alt' => ['en' => 'Hero'],
-					'title' => ['en' => 'Hero Title'],
+			'value' => [
+				'zxx' => [
+					[
+						'uid' => 'heroimg123456',
+						'meta' => ['alt' => ['en' => 'Hero'], 'title' => ['en' => 'Hero Title']],
+					],
 				],
 			],
 		]));
@@ -613,7 +622,7 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg', mime: 'image/jpeg');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [['uid' => 'heroimg123456']],
+			'value' => ['zxx' => [['uid' => 'heroimg123456']]],
 		]));
 		$field->limit(1);
 
@@ -634,7 +643,7 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'herosvg123456', 'logo.svg', mime: 'image/svg+xml');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [['uid' => 'herosvg123456']],
+			'value' => ['zxx' => [['uid' => 'herosvg123456']]],
 		]));
 		$field->limit(1);
 
@@ -650,7 +659,7 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg', mime: 'image/jpeg');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [['uid' => 'heroimg123456']],
+			'value' => ['zxx' => [['uid' => 'heroimg123456']]],
 		]));
 		$field->limit(1);
 
@@ -666,12 +675,12 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'heroimg123456', 'hero.jpg');
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [
+			'value' => [
 				'en' => [
-					['uid' => 'heroimg123456', 'alt' => 'Hero'],
+					['uid' => 'heroimg123456', 'meta' => ['alt' => ['zxx' => 'Hero']]],
 				],
 				'de' => [
-					['uid' => null, 'alt' => null],
+					['uid' => null, 'meta' => ['alt' => ['zxx' => null]]],
 				],
 			],
 		]));
@@ -695,12 +704,14 @@ final class PrimitiveValueTest extends TestCase
 		$owner = $this->createOwner($context);
 		$this->seedAsset($context, 'qmanualpdf123', 'manual.pdf');
 		$field = new \Cosray\Field\File('document', $owner, new ValueContext('document', [
-			'files' => [
-				[
-					'uid' => 'qmanualpdf123',
-					'title' => [
-						'en' => 'Manual',
-						'de' => null,
+			'value' => [
+				'zxx' => [
+					[
+						'uid' => 'qmanualpdf123',
+						'meta' => ['title' => [
+							'en' => 'Manual',
+							'de' => null,
+						]],
 					],
 				],
 			],
@@ -719,16 +730,20 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [
-				[
-					'uid' => 'heroimg123456',
-					'alt' => [
-						'en' => 'Hero',
-						'de' => null,
-					],
-					'title' => [
-						'en' => 'Hero Image',
-						'de' => null,
+			'value' => [
+				'zxx' => [
+					[
+						'uid' => 'heroimg123456',
+						'meta' => [
+							'alt' => [
+								'en' => 'Hero',
+								'de' => null,
+							],
+							'title' => [
+								'en' => 'Hero Image',
+								'de' => null,
+							],
+						],
 					],
 				],
 			],
@@ -795,22 +810,15 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Image('hero', $owner, new ValueContext('hero', [
-			'files' => [
+			'value' => [
 				'en' => [
 					[
 						'uid' => 'heroimg123456',
-						'alt' => 'Hero',
-						'title' => 'Hero Image',
-						'link' => '/hero',
+						'meta' => ['alt' => ['zxx' => 'Hero'], 'title' => ['zxx' => 'Hero Image'], 'link' => '/hero'],
 					],
 				],
 				'de' => [
-					[
-						'uid' => null,
-						'alt' => null,
-						'title' => null,
-						'link' => null,
-					],
+					['uid' => null, 'meta' => ['alt' => ['zxx' => null], 'title' => ['zxx' => null], 'link' => null]],
 				],
 			],
 		]));
@@ -828,7 +836,7 @@ final class PrimitiveValueTest extends TestCase
 	{
 		$this->seedAsset($context, 'videoasset001', 'clip.mp4', mime: 'video/mp4');
 		$field = new \Cosray\Field\Video('clip', $this->createOwner($context), new ValueContext('clip', [
-			'files' => [['uid' => 'videoasset001', 'meta' => $meta]],
+			'value' => ['zxx' => [['uid' => 'videoasset001', 'meta' => $meta]]],
 		]));
 		$field->limit(1);
 		$value = $field->value();
@@ -885,7 +893,7 @@ final class PrimitiveValueTest extends TestCase
 	{
 		$context = $this->createContext();
 		$field = new \Cosray\Field\Video('clip', $this->createOwner($context), new ValueContext('clip', [
-			'files' => [['uid' => 'nosuchasset00']],
+			'value' => ['zxx' => [['uid' => 'nosuchasset00']]],
 		]));
 		$field->limit(1);
 
@@ -897,12 +905,12 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext('de');
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Image('gallery', $owner, new ValueContext('gallery', [
-			'files' => [
+			'value' => [
 				'en' => [
-					['uid' => 'heroimg123456', 'alt' => 'Hero'],
+					['uid' => 'heroimg123456', 'meta' => ['alt' => ['zxx' => 'Hero']]],
 				],
 				'de' => [
-					['uid' => null, 'alt' => null],
+					['uid' => null, 'meta' => ['alt' => ['zxx' => null]]],
 				],
 			],
 		]));
@@ -920,9 +928,11 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Image('gallery', $owner, new ValueContext('gallery', [
-			'files' => [
-				['uid' => 'oneimg1234567', 'alt' => ['en' => 'One']],
-				['uid' => 'twoimg1234567', 'alt' => ['en' => 'Two']],
+			'value' => [
+				'zxx' => [
+					['uid' => 'oneimg1234567', 'meta' => ['alt' => ['en' => 'One']]],
+					['uid' => 'twoimg1234567', 'meta' => ['alt' => ['en' => 'Two']]],
+				],
 			],
 		]));
 
@@ -1114,7 +1124,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Option('status', $owner, new ValueContext('status', [
-			'value' => 'draft',
+			'value' => ['zxx' => 'draft'],
 		]));
 
 		$value = $field->value();
@@ -1207,7 +1217,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Radio('choice', $owner, new ValueContext('choice', [
-			'value' => 'yes',
+			'value' => ['zxx' => 'yes'],
 		]));
 
 		$value = $field->value();
@@ -1221,7 +1231,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Radio('choice', $owner, new ValueContext('choice', [
-			'value' => '<strong>Yes</strong>',
+			'value' => ['zxx' => '<strong>Yes</strong>'],
 		]));
 
 		$value = $field->value();
@@ -1237,7 +1247,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Radio('choice', $owner, new ValueContext('choice', [
-			'value' => '',
+			'value' => ['zxx' => ''],
 		]));
 
 		$value = $field->value();
@@ -1294,7 +1304,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Date('date', $owner, new ValueContext('date', [
-			'value' => '2025-01-31',
+			'value' => ['zxx' => '2025-01-31'],
 		]));
 
 		$value = $field->value();
@@ -1308,7 +1318,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Time('time', $owner, new ValueContext('time', [
-			'value' => '13:45',
+			'value' => ['zxx' => '13:45'],
 		]));
 
 		$value = $field->value();
@@ -1535,10 +1545,8 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new \Cosray\Field\Youtube('video', $owner, new ValueContext('video', [
-			'value' => 'abc123',
-			'id' => 'abc123',
-			'aspectRatioX' => 16,
-			'aspectRatioY' => 9,
+			'value' => ['zxx' => 'abc123'],
+			'meta' => ['id' => ['zxx' => 'abc123'], 'aspectRatioX' => ['zxx' => 16], 'aspectRatioY' => ['zxx' => 9]],
 		]));
 
 		$value = $field->value();
@@ -1611,7 +1619,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$field = new TestCode('snippet', $this->createOwner($context), new ValueContext('snippet', [
 			'value' => ['en' => 'echo 1;'],
-			'syntax' => 'php',
+			'meta' => ['syntax' => ['zxx' => 'php']],
 		]));
 		$field->translate();
 		$field->syntaxes(['php', 'javascript']);
@@ -1633,7 +1641,7 @@ final class PrimitiveValueTest extends TestCase
 			mime: 'image/jpeg',
 		);
 		$field = new \Cosray\Field\Image('hero', $this->createOwner($context), new ValueContext('hero', [
-			'files' => [['uid' => 'heroimg123456']],
+			'value' => ['zxx' => [['uid' => 'heroimg123456']]],
 		]));
 		$field->limit(1);
 
@@ -1658,7 +1666,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$this->seedAsset($context, 'herosvg123456', 'logo.svg', mime: 'image/svg+xml');
 		$field = new \Cosray\Field\Image('logo', $this->createOwner($context), new ValueContext('logo', [
-			'files' => [['uid' => 'herosvg123456']],
+			'value' => ['zxx' => [['uid' => 'herosvg123456']]],
 		]));
 		$field->limit(1);
 
@@ -1675,7 +1683,7 @@ final class PrimitiveValueTest extends TestCase
 		$context = $this->createContext();
 		$this->seedAsset($context, 'qmanualpdf123', 'manual.pdf', mime: 'application/pdf');
 		$field = new \Cosray\Field\File('downloads', $this->createOwner($context), new ValueContext('downloads', [
-			'files' => [['uid' => 'qgonefile1234'], ['uid' => 'qmanualpdf123']],
+			'value' => ['zxx' => [['uid' => 'qgonefile1234'], ['uid' => 'qmanualpdf123']]],
 		]));
 
 		$json = $field->value()->json();

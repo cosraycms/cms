@@ -55,9 +55,7 @@ final class ReferenceSyncTest extends End2EndTestCase
 			'uid' => 'e2e-refsync-node',
 			'type' => $typeId,
 			'published' => true,
-			// Pre-encoded to bypass createTestNode's legacy content
-			// normalization, which rewrites {uid} items to {file}.
-			'content' => json_encode([
+			'content' => [
 				'gallery' => [
 					'type' => Image::class,
 					'value' => ['zxx' => [['uid' => 'e2e-refsync-img']]],
@@ -95,7 +93,7 @@ final class ReferenceSyncTest extends End2EndTestCase
 						]],
 					],
 				],
-			]),
+			],
 		]);
 
 		$response = $this->makeRequest('POST', '/panel/node/e2e-refsync-node', [

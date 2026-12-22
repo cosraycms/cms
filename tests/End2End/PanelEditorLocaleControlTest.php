@@ -7,6 +7,7 @@ namespace Cosray\Tests\End2End;
 use Celema\Core\Plugin as CorePlugin;
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Locales;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestArticlesCollection;
@@ -42,7 +43,7 @@ final class PanelEditorLocaleControlTest extends End2EndTestCase
 			'published' => true,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => 'Panel editor locales'],
 				],
 			],
@@ -74,7 +75,7 @@ final class PanelEditorLocaleControlTest extends End2EndTestCase
 			'uid' => 'panel-editor-start',
 			'type' => $this->createTestType('test-article'),
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Panel editor start']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Panel editor start']],
 			],
 		]);
 		$start = fn(string $query): string => $this->getHtmlResponse(

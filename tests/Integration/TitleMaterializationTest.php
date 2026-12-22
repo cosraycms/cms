@@ -9,6 +9,7 @@ use Celema\Core\Request;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Field\Services;
+use Cosray\Field\Text;
 use Cosray\Locales;
 use Cosray\Node\Classes;
 use Cosray\Node\Types;
@@ -41,7 +42,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-mat-field',
 			'type' => $type,
-			'content' => ['heading' => ['type' => 'text', 'value' => ['en' => ' Doc ', 'de' => 'Dok']]],
+			'content' => ['heading' => ['type' => Text::class, 'value' => ['en' => ' Doc ', 'de' => 'Dok']]],
 		]);
 
 		$this->rebuild();
@@ -57,7 +58,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-mat-dyn',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Hello', 'de' => 'Hallo']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Hello', 'de' => 'Hallo']]],
 		]);
 
 		$this->rebuild();
@@ -72,7 +73,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 			'uid' => 'title-mat-embedded',
 			'type' => $type,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Embedded', 'de' => 'Eingebettet']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Embedded', 'de' => 'Eingebettet']],
 			],
 		]);
 
@@ -92,7 +93,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-mat-solo',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Solo']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Solo']]],
 		]);
 
 		$this->rebuild();
@@ -106,7 +107,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-mat-quiet',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Quiet']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Quiet']]],
 		]);
 
 		$before = $this->changedOf('title-mat-quiet');
@@ -124,7 +125,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-label-stored',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Live']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Live']]],
 		]);
 		$this->storeTitle('title-label-stored', ['en' => 'Stored']);
 
@@ -142,7 +143,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-label-empty',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Live']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Live']]],
 		]);
 
 		// Nothing materialized the title yet, so the map is still empty.
@@ -158,7 +159,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-label-locales',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Live']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Live']]],
 		]);
 		$this->storeTitle('title-label-locales', ['en' => 'Hello', 'de' => 'Hallo']);
 
@@ -172,7 +173,7 @@ final class TitleMaterializationTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'title-label-fallback',
 			'type' => $type,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Live']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Live']]],
 		]);
 		$this->storeTitle('title-label-fallback', ['en' => 'Hello']);
 

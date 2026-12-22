@@ -24,17 +24,25 @@ BEGIN
         1,  -- System user
         jsonb_build_object(
             'title', jsonb_build_object(
-                'type', 'text',
+                'type', 'Cosray\Field\Text',
                 'value', jsonb_build_object(
                     'de', 'Testhomepage',
                     'en', 'Test Homepage'
                 )
             ),
             'content', jsonb_build_object(
-                'type', 'richtext',
+                'type', 'Cosray\Field\RichText',
+                'format', 'cosray-richtext',
+                'version', 1,
                 'value', jsonb_build_object(
-                    'de', '<p>Willkommen auf der Testseite</p>',
-                    'en', '<p>Welcome to the test page</p>'
+                    'de', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Willkommen auf der Testseite'))
+                    ))),
+                    'en', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Welcome to the test page'))
+                    )))
                 )
             )
         )
@@ -62,17 +70,25 @@ BEGIN
         1,
         jsonb_build_object(
             'title', jsonb_build_object(
-                'type', 'text',
+                'type', 'Cosray\Field\Text',
                 'value', jsonb_build_object(
                     'de', 'Testartikel 1',
                     'en', 'Test Article 1'
                 )
             ),
             'body', jsonb_build_object(
-                'type', 'richtext',
+                'type', 'Cosray\Field\RichText',
+                'format', 'cosray-richtext',
+                'version', 1,
                 'value', jsonb_build_object(
-                    'de', '<p>Inhalt des ersten Testartikels</p>',
-                    'en', '<p>Content of the first test article</p>'
+                    'de', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Inhalt des ersten Testartikels'))
+                    ))),
+                    'en', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Content of the first test article'))
+                    )))
                 )
             )
         )
@@ -89,17 +105,25 @@ BEGIN
         1,
         jsonb_build_object(
             'title', jsonb_build_object(
-                'type', 'text',
+                'type', 'Cosray\Field\Text',
                 'value', jsonb_build_object(
                     'de', 'Testartikel 2 (Entwurf)',
                     'en', 'Test Article 2 (Draft)'
                 )
             ),
             'body', jsonb_build_object(
-                'type', 'richtext',
+                'type', 'Cosray\Field\RichText',
+                'format', 'cosray-richtext',
+                'version', 1,
                 'value', jsonb_build_object(
-                    'de', '<p>Dies ist ein unveröffentlichter Artikel</p>',
-                    'en', '<p>This is an unpublished article</p>'
+                    'de', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Dies ist ein unveröffentlichter Artikel'))
+                    ))),
+                    'en', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'This is an unpublished article'))
+                    )))
                 )
             )
         )
@@ -116,10 +140,18 @@ BEGIN
         1,
         jsonb_build_object(
             'content', jsonb_build_object(
-                'type', 'richtext',
+                'type', 'Cosray\Field\RichText',
+                'format', 'cosray-richtext',
+                'version', 1,
                 'value', jsonb_build_object(
-                    'de', '<div class="test-block">Testblock Inhalt</div>',
-                    'en', '<div class="test-block">Test block content</div>'
+                    'de', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Testblock Inhalt'))
+                    ))),
+                    'en', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object(
+                        'type', 'paragraph',
+                        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Test block content'))
+                    )))
                 )
             )
         )

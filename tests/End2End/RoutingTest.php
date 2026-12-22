@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\End2End;
 
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 
 /**
@@ -43,7 +44,7 @@ final class RoutingTest extends End2EndTestCase
 			'uid' => 'routing-test-page',
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Test Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Test Page']],
 			],
 		]);
 		$this->createTestPath($nodeId, '/about/team');
@@ -64,7 +65,7 @@ final class RoutingTest extends End2EndTestCase
 			'uid' => 'parent-page',
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Parent']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Parent']],
 			],
 		]);
 		$this->createTestPath($parentId, '/parent');
@@ -74,7 +75,7 @@ final class RoutingTest extends End2EndTestCase
 			'type' => $typeId,
 			'parent' => $parentId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Child']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Child']],
 			],
 		]);
 		$this->createTestPath($childId, '/parent/child');
@@ -200,7 +201,7 @@ final class RoutingTest extends End2EndTestCase
 			'type' => $typeId,
 			'hidden' => true,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Hidden Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Hidden Page']],
 			],
 		]);
 		$this->createTestPath($nodeId, '/hidden-page');
@@ -218,7 +219,7 @@ final class RoutingTest extends End2EndTestCase
 			'type' => $typeId,
 			'published' => false,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Unpublished Page']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Unpublished Page']],
 			],
 		]);
 		$this->createTestPath($nodeId, '/unpublished-page');

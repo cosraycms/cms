@@ -268,7 +268,7 @@ final class PanelEditorBlocksPreviewTest extends End2EndTestCase
 			'uid' => $uid,
 			'type' => $type ? (int) $type['type'] : $this->createTestType($handle),
 			'published' => true,
-			'content' => json_encode($content),
+			'content' => $content,
 		]);
 	}
 

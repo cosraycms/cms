@@ -6,6 +6,7 @@ namespace Cosray\Tests\End2End;
 
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestHierarchyCollection;
 use Cosray\Tests\Fixtures\Node\TestHierarchyChild;
@@ -245,7 +246,7 @@ final class PanelCollectionHierarchyTest extends End2EndTestCase
 			'parent' => $rootId,
 			'published' => false,
 			'title' => ['en' => 'Panel Stage Unpublished'],
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Panel Stage Unpublished']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Panel Stage Unpublished']]],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/collection/test-hierarchy', [
@@ -316,7 +317,7 @@ final class PanelCollectionHierarchyTest extends End2EndTestCase
 			'uid' => 'panel-type-outsider',
 			'type' => $article ? (int) $article['type'] : $this->createTestType('test-article'),
 			'title' => ['en' => 'Panel Type Outsider'],
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Panel Type Outsider']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Panel Type Outsider']]],
 		]);
 
 		$response = $this->makeRequest('GET', '/panel/collection/test-hierarchy', [
@@ -494,7 +495,7 @@ final class PanelCollectionHierarchyTest extends End2EndTestCase
 			'title' => ['en' => $title],
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => $title],
 				],
 			],

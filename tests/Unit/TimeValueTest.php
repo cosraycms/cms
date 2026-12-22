@@ -49,7 +49,7 @@ final class TimeValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Time('starttime', $owner, new ValueContext('starttime', [
-			'value' => '13:45',
+			'value' => ['zxx' => '13:45'],
 		]));
 
 		$value = $field->value();
@@ -63,7 +63,7 @@ final class TimeValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Time('time', $owner, new ValueContext('time', [
-			'value' => '09:30',
+			'value' => ['zxx' => '09:30'],
 		]));
 
 		$value = $field->value();
@@ -79,7 +79,7 @@ final class TimeValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Time('time', $owner, new ValueContext('time', [
-			'value' => '14:30',
+			'value' => ['zxx' => '14:30'],
 		]));
 
 		$value = $field->value();
@@ -107,7 +107,7 @@ final class TimeValueTest extends TestCase
 		$context = $this->createContext();
 		$owner = $this->createOwner($context);
 		$field = new Time('time', $owner, new ValueContext('time', [
-			'value' => '08:00',
+			'value' => ['zxx' => '08:00'],
 		]));
 
 		$value = $field->value();

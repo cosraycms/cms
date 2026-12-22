@@ -10,6 +10,7 @@ use Cosray\Collection\Schemas;
 use Cosray\Context;
 use Cosray\Contract\Entries;
 use Cosray\Field\Services;
+use Cosray\Field\Text;
 use Cosray\Finder\Nodes;
 use Cosray\Node\Classes;
 use Cosray\Node\Types;
@@ -33,8 +34,8 @@ final class CollectionListingTest extends IntegrationTestCase
 				'uid' => $uid,
 				'type' => $type,
 				'content' => [
-					'lastName' => ['type' => 'text', 'value' => ['zxx' => $last]],
-					'firstName' => ['type' => 'text', 'value' => ['zxx' => $first]],
+					'lastName' => ['type' => Text::class, 'value' => ['zxx' => $last]],
+					'firstName' => ['type' => Text::class, 'value' => ['zxx' => $first]],
 				],
 			]);
 		}

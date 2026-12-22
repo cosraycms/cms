@@ -106,7 +106,7 @@ foreach ([
 	$node->execute([
 		'uid' => "browser{$name}",
 		'type' => $type,
-		'content' => json_encode(['title' => ['type' => 'text', 'value' => ['zxx' => ucfirst($name)]]]),
+		'content' => json_encode(['title' => ['type' => 'Cosray\\Field\\Text', 'value' => ['zxx' => ucfirst($name)]]]),
 		'title' => json_encode(['en' => ucfirst($name)]),
 	]);
 	$db->prepare("INSERT INTO cms.url_paths (node, path, locale, creator, editor) VALUES (:node, :path, 'en', 1, 1)")
@@ -125,8 +125,8 @@ $node->execute([
 	'uid' => 'browserarticle',
 	'type' => $type,
 	'content' => json_encode([
-		'title' => ['type' => 'text', 'value' => ['zxx' => 'Article']],
-		'date' => ['type' => 'date', 'value' => ['zxx' => '2026-05-10']],
+		'title' => ['type' => 'Cosray\\Field\\Text', 'value' => ['zxx' => 'Article']],
+		'date' => ['type' => 'Cosray\\Field\\Date', 'value' => ['zxx' => '2026-05-10']],
 	]),
 	'title' => json_encode(['en' => 'Article']),
 ]);
@@ -138,7 +138,7 @@ $type = (int) $db->query("INSERT INTO cms.types (handle) VALUES ('notice') RETUR
 $node->execute([
 	'uid' => 'browsernotice',
 	'type' => $type,
-	'content' => json_encode(['title' => ['type' => 'text', 'value' => ['zxx' => 'Notice']]]),
+	'content' => json_encode(['title' => ['type' => 'Cosray\\Field\\Text', 'value' => ['zxx' => 'Notice']]]),
 	'title' => json_encode(['en' => 'Notice']),
 ]);
 

@@ -7,8 +7,10 @@ namespace Cosray\Tests\Integration;
 use Celema\Core\Request;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Field\Checkbox;
 use Cosray\Field\FieldHydrator;
 use Cosray\Field\Services;
+use Cosray\Field\Text;
 use Cosray\Locales;
 use Cosray\Node\Factory;
 use Cosray\Tests\Fixtures\Node\TestConditionalDocument;
@@ -72,8 +74,8 @@ final class FieldWhenTest extends IntegrationTestCase
 	public function testInactiveFieldPresentsAsEmptyAndKeepsItsRawValue(): void
 	{
 		$node = $this->document([
-			'multiDay' => ['type' => 'checkbox', 'value' => ['zxx' => false]],
-			'endDate' => ['type' => 'text', 'value' => ['zxx' => 'kept-dormant']],
+			'multiDay' => ['type' => Checkbox::class, 'value' => ['zxx' => false]],
+			'endDate' => ['type' => Text::class, 'value' => ['zxx' => 'kept-dormant']],
 		]);
 
 		$endDate = $this->hydrator->getField($node, 'endDate');
@@ -86,8 +88,8 @@ final class FieldWhenTest extends IntegrationTestCase
 	public function testActiveFieldPresentsItsValue(): void
 	{
 		$node = $this->document([
-			'multiDay' => ['type' => 'checkbox', 'value' => ['zxx' => true]],
-			'endDate' => ['type' => 'text', 'value' => ['zxx' => 'visible']],
+			'multiDay' => ['type' => Checkbox::class, 'value' => ['zxx' => true]],
+			'endDate' => ['type' => Text::class, 'value' => ['zxx' => 'visible']],
 		]);
 
 		$this->assertSame('visible', (string) $this->hydrator->getField($node, 'endDate'));
@@ -96,15 +98,15 @@ final class FieldWhenTest extends IntegrationTestCase
 	public function testEqualityConditionAgainstSiblingValue(): void
 	{
 		$node = $this->document([
-			'title' => ['type' => 'text', 'value' => ['zxx' => 'hero']],
-			'layoutHint' => ['type' => 'text', 'value' => ['zxx' => 'wide']],
+			'title' => ['type' => Text::class, 'value' => ['zxx' => 'hero']],
+			'layoutHint' => ['type' => Text::class, 'value' => ['zxx' => 'wide']],
 		]);
 
 		$this->assertSame('wide', (string) $this->hydrator->getField($node, 'layoutHint'));
 
 		$node = $this->document([
-			'title' => ['type' => 'text', 'value' => ['zxx' => 'plain']],
-			'layoutHint' => ['type' => 'text', 'value' => ['zxx' => 'wide']],
+			'title' => ['type' => Text::class, 'value' => ['zxx' => 'plain']],
+			'layoutHint' => ['type' => Text::class, 'value' => ['zxx' => 'wide']],
 		]);
 
 		$this->assertSame('', (string) $this->hydrator->getField($node, 'layoutHint'));
@@ -124,8 +126,8 @@ final class FieldWhenTest extends IntegrationTestCase
 	public function testWhenInsideAnEmbedReadsFlatSiblingContent(): void
 	{
 		$node = $this->embeddedDocument([
-			'extended' => ['type' => 'checkbox', 'value' => ['zxx' => false]],
-			'details' => ['type' => 'text', 'value' => ['zxx' => 'kept-dormant']],
+			'extended' => ['type' => Checkbox::class, 'value' => ['zxx' => false]],
+			'details' => ['type' => Text::class, 'value' => ['zxx' => 'kept-dormant']],
 		]);
 		$details = $this->hydrator->getField($node, 'details');
 
@@ -133,8 +135,8 @@ final class FieldWhenTest extends IntegrationTestCase
 		$this->assertSame('kept-dormant', $details->stored()['value']['zxx']);
 
 		$node = $this->embeddedDocument([
-			'extended' => ['type' => 'checkbox', 'value' => ['zxx' => true]],
-			'details' => ['type' => 'text', 'value' => ['zxx' => 'visible']],
+			'extended' => ['type' => Checkbox::class, 'value' => ['zxx' => true]],
+			'details' => ['type' => Text::class, 'value' => ['zxx' => 'visible']],
 		]);
 
 		$this->assertSame('visible', (string) $this->hydrator->getField($node, 'details'));
@@ -143,15 +145,15 @@ final class FieldWhenTest extends IntegrationTestCase
 	public function testWhenInsideAnEmbedReadsDirectNodeContent(): void
 	{
 		$node = $this->embeddedDocument([
-			'mode' => ['type' => 'text', 'value' => ['zxx' => 'full']],
-			'extra' => ['type' => 'text', 'value' => ['zxx' => 'shown']],
+			'mode' => ['type' => Text::class, 'value' => ['zxx' => 'full']],
+			'extra' => ['type' => Text::class, 'value' => ['zxx' => 'shown']],
 		]);
 
 		$this->assertSame('shown', (string) $this->hydrator->getField($node, 'extra'));
 
 		$node = $this->embeddedDocument([
-			'mode' => ['type' => 'text', 'value' => ['zxx' => 'compact']],
-			'extra' => ['type' => 'text', 'value' => ['zxx' => 'ignored']],
+			'mode' => ['type' => Text::class, 'value' => ['zxx' => 'compact']],
+			'extra' => ['type' => Text::class, 'value' => ['zxx' => 'ignored']],
 		]);
 
 		$this->assertFalse($this->hydrator->getField($node, 'extra')->isset());

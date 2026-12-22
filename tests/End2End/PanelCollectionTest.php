@@ -7,6 +7,9 @@ namespace Cosray\Tests\End2End;
 use Celema\Core\App;
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\DateTime;
+use Cosray\Field\Number;
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestArticlesCollection;
 use Cosray\Tests\Fixtures\Collection\TestMixedCollection;
@@ -81,7 +84,7 @@ final class PanelCollectionTest extends End2EndTestCase
 			'type' => $this->articleTypeId(),
 			'hidden' => true,
 			'title' => ['en' => 'Status A'],
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Status A']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Status A']]],
 		]);
 		$response = $this->makeRequest('GET', '/panel/collection/test-status-columns');
 
@@ -152,7 +155,7 @@ final class PanelCollectionTest extends End2EndTestCase
 			'type' => (int) $pageType['type'],
 			'changed' => '2026-02-01 00:00:00+00',
 			'title' => ['en' => 'Beta page'],
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Beta page']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Beta page']]],
 		]);
 
 		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/collection/all-content'));
@@ -182,10 +185,10 @@ final class PanelCollectionTest extends End2EndTestCase
 				'uid' => $uid,
 				'type' => $type,
 				'content' => [
-					'lastName' => ['type' => 'text', 'value' => ['zxx' => $last]],
-					'firstName' => ['type' => 'text', 'value' => ['zxx' => $first]],
-					'amount' => ['type' => 'number', 'value' => ['zxx' => $amount]],
-					'start' => ['type' => 'datetime', 'value' => ['zxx' => $start]],
+					'lastName' => ['type' => Text::class, 'value' => ['zxx' => $last]],
+					'firstName' => ['type' => Text::class, 'value' => ['zxx' => $first]],
+					'amount' => ['type' => Number::class, 'value' => ['zxx' => $amount]],
+					'start' => ['type' => DateTime::class, 'value' => ['zxx' => $start]],
 				],
 			]);
 		}
@@ -409,7 +412,7 @@ final class PanelCollectionTest extends End2EndTestCase
 			'published' => true,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => $title],
 				],
 			],

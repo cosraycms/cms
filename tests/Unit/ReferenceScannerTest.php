@@ -7,9 +7,13 @@ namespace Cosray\Tests\Unit;
 use Cosray\Block as Builtin;
 use Cosray\Field\Blocks;
 use Cosray\Field\Entries;
+use Cosray\Field\File;
 use Cosray\Field\Image;
 use Cosray\Field\Reference;
 use Cosray\Field\RichText;
+use Cosray\Field\Text;
+use Cosray\Field\Textarea;
+use Cosray\Field\Video;
 use Cosray\References\Scanner;
 use Cosray\Tests\Fixtures\Block\TextBlock;
 use Cosray\Tests\Fixtures\Field\TestPlace;
@@ -26,7 +30,7 @@ final class ReferenceScannerTest extends TestCase
 	{
 		$found = new Scanner()->scan([
 			'clip' => [
-				'type' => 'video',
+				'type' => Video::class,
 				'value' => ['zxx' => [['uid' => 'videoasset001', 'meta' => ['poster' => 'posterimage01']]]],
 			],
 		]);
@@ -75,13 +79,13 @@ final class ReferenceScannerTest extends TestCase
 	public function testCollectsEveryCarrierKind(): void
 	{
 		$refs = new Scanner()->scan([
-			'title' => ['type' => 'text', 'value' => ['de' => 'Titel']],
+			'title' => ['type' => Text::class, 'value' => ['de' => 'Titel']],
 			'hero' => [
 				'type' => Image::class,
 				'value' => ['zxx' => [['uid' => 'img-hero'], ['uid' => 'img-dup']]],
 			],
 			'download' => [
-				'type' => 'file',
+				'type' => File::class,
 				'value' => ['zxx' => [['uid' => 'file-doc', 'meta' => ['zxx' => []]]]],
 			],
 			'body' => [
@@ -115,7 +119,7 @@ final class ReferenceScannerTest extends TestCase
 					],
 					'de' => [
 						$this->block(Builtin\Video::class, [
-							'video' => ['type' => 'video', 'value' => ['zxx' => [['uid' => 'vid-block']]]],
+							'video' => ['type' => Video::class, 'value' => ['zxx' => [['uid' => 'vid-block']]]],
 						]),
 						$this->block(Builtin\RichText::class, [
 							'text' => [
@@ -133,7 +137,7 @@ final class ReferenceScannerTest extends TestCase
 							],
 						]),
 						$this->block(TextBlock::class, [
-							'text' => ['type' => 'textarea', 'value' => ['zxx' => 'plain']],
+							'text' => ['type' => Textarea::class, 'value' => ['zxx' => 'plain']],
 						]),
 					],
 				],
@@ -240,7 +244,7 @@ final class ReferenceScannerTest extends TestCase
 								'image' => ['type' => Image::class, 'value' => ['zxx' => [['uid' => 'img-in-split']]]],
 							]),
 							$this->block(Builtin\Video::class, [
-								'video' => ['type' => 'video', 'value' => ['zxx' => [['uid' => 'vid-in-split']]]],
+								'video' => ['type' => Video::class, 'value' => ['zxx' => [['uid' => 'vid-in-split']]]],
 							]),
 						],
 					]],

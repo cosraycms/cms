@@ -6,6 +6,7 @@ namespace Cosray\Tests\End2End;
 
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Node\Positions;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestArrangedChildrenCollection;
@@ -219,7 +220,7 @@ final class PanelCollectionOrderTest extends End2EndTestCase
 			'type' => $type,
 			'parent' => $parent,
 			'title' => ['en' => $title],
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => $title]]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => $title]]],
 		]);
 	}
 

@@ -6,6 +6,7 @@ namespace Cosray\Tests\End2End;
 
 use Cosray\Bootstrap;
 use Cosray\Config;
+use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestHierarchyCollection;
 use Cosray\Tests\Fixtures\Collection\TestRoutableHierarchyCollection;
@@ -547,7 +548,7 @@ final class PanelCollectionBulkTest extends End2EndTestCase
 			'handle' => 'bulk-dup-source-handle',
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => 'Dup Source', 'de' => 'Dup Quelle'],
 				],
 			],
@@ -829,7 +830,7 @@ final class PanelCollectionBulkTest extends End2EndTestCase
 			'locked' => $locked,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => $title],
 				],
 			],

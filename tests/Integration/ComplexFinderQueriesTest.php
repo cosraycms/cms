@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cosray\Tests\Integration;
 
+use Cosray\Field\Option;
+use Cosray\Field\Text;
 use Cosray\Tests\IntegrationTestCase;
 
 /**
@@ -129,19 +131,19 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'status-draft',
 			'type' => $typeId,
-			'content' => ['status' => ['type' => 'option', 'value' => 'draft']],
+			'content' => ['status' => ['type' => Option::class, 'value' => ['zxx' => 'draft']]],
 		]);
 
 		$this->createTestNode([
 			'uid' => 'status-published',
 			'type' => $typeId,
-			'content' => ['status' => ['type' => 'option', 'value' => 'published']],
+			'content' => ['status' => ['type' => Option::class, 'value' => ['zxx' => 'published']]],
 		]);
 
 		$this->createTestNode([
 			'uid' => 'status-archived',
 			'type' => $typeId,
-			'content' => ['status' => ['type' => 'option', 'value' => 'archived']],
+			'content' => ['status' => ['type' => Option::class, 'value' => ['zxx' => 'archived']]],
 		]);
 
 		// Query for draft status
@@ -165,7 +167,7 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 			'type' => $typeId,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => 'English Only', 'de' => null],
 				],
 			],
@@ -176,7 +178,7 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 			'type' => $typeId,
 			'content' => [
 				'title' => [
-					'type' => 'text',
+					'type' => Text::class,
 					'value' => ['en' => null, 'de' => 'Nur Deutsch'],
 				],
 			],
@@ -287,8 +289,8 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 			'type' => $typeId,
 			'content' => [
 				'categories' => [
-					'type' => 'option',
-					'value' => ['news', 'featured', 'technology'],
+					'type' => Option::class,
+					'value' => ['zxx' => ['news', 'featured', 'technology']],
 				],
 			],
 		]);
@@ -299,8 +301,8 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 			'type' => $typeId,
 			'content' => [
 				'categories' => [
-					'type' => 'option',
-					'value' => ['news'],
+					'type' => Option::class,
+					'value' => ['zxx' => ['news']],
 				],
 			],
 		]);

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Cosray\Tests\Integration;
 
 use Cosray\Field\Code;
+use Cosray\Field\Text;
+use Cosray\Field\Textarea;
 use Cosray\Tests\IntegrationTestCase;
 
 final class NodeTest extends IntegrationTestCase
@@ -14,12 +16,12 @@ final class NodeTest extends IntegrationTestCase
 		$typeId = $this->createTestType('integration-test-page');
 		$content = [
 			'title' => [
-				'type' => 'text',
+				'type' => Text::class,
 				'value' => ['de' => 'Testseite', 'en' => 'Test Page'],
 			],
 			'body' => [
-				'type' => 'richtext',
-				'value' => ['de' => '<p>Deutscher Inhalt</p>', 'en' => '<p>English content</p>'],
+				'type' => Textarea::class,
+				'value' => ['de' => 'Deutscher Inhalt', 'en' => 'English content'],
 			],
 		];
 
@@ -100,7 +102,7 @@ final class NodeTest extends IntegrationTestCase
 	{
 		$typeId = $this->createTestType('update-test-page');
 		$initialContent = [
-			'title' => ['type' => 'text', 'value' => ['en' => 'Initial Title']],
+			'title' => ['type' => Text::class, 'value' => ['en' => 'Initial Title']],
 		];
 
 		$nodeId = $this->createTestNode([
@@ -110,8 +112,8 @@ final class NodeTest extends IntegrationTestCase
 		]);
 
 		$updatedContent = [
-			'title' => ['type' => 'text', 'value' => ['en' => 'Updated Title']],
-			'subtitle' => ['type' => 'text', 'value' => ['en' => 'New Subtitle']],
+			'title' => ['type' => Text::class, 'value' => ['en' => 'Updated Title']],
+			'subtitle' => ['type' => Text::class, 'value' => ['en' => 'New Subtitle']],
 		];
 
 		$this->db()->execute(
@@ -222,7 +224,7 @@ final class NodeTest extends IntegrationTestCase
 			'uid' => 'jsonb-node-1',
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'First Title']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'First Title']],
 			],
 		]);
 
@@ -230,7 +232,7 @@ final class NodeTest extends IntegrationTestCase
 			'uid' => 'jsonb-node-2',
 			'type' => $typeId,
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Second Title']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Second Title']],
 			],
 		]);
 

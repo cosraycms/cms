@@ -7,7 +7,9 @@ namespace Cosray\Tests\Integration;
 use Celema\Core\Exception\HttpError;
 use Cosray\Cms;
 use Cosray\Context;
+use Cosray\Field\Option;
 use Cosray\Field\Services;
+use Cosray\Field\Text;
 use Cosray\Node\Classes;
 use Cosray\Node\Factory;
 use Cosray\Node\Types;
@@ -269,17 +271,17 @@ final class FinderTest extends IntegrationTestCase
 		$this->createTestNode([
 			'uid' => 'ordered-c',
 			'type' => $typeId,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'C Title']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'C Title']]],
 		]);
 		$this->createTestNode([
 			'uid' => 'ordered-a',
 			'type' => $typeId,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'A Title']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'A Title']]],
 		]);
 		$this->createTestNode([
 			'uid' => 'ordered-b',
 			'type' => $typeId,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'B Title']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'B Title']]],
 		]);
 
 		$finder = $this->createCms();
@@ -401,7 +403,7 @@ final class FinderTest extends IntegrationTestCase
 			'type' => $typeId,
 			'title' => ['en' => 'Alpha story'],
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Alpha story']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Alpha story']],
 			],
 		]);
 		$this->createTestNode([
@@ -409,7 +411,7 @@ final class FinderTest extends IntegrationTestCase
 			'type' => $typeId,
 			'title' => ['en' => 'Beta story'],
 			'content' => [
-				'title' => ['type' => 'text', 'value' => ['en' => 'Beta story']],
+				'title' => ['type' => Text::class, 'value' => ['en' => 'Beta story']],
 			],
 		]);
 
@@ -430,7 +432,7 @@ final class FinderTest extends IntegrationTestCase
 	{
 		$labelled = $this->createTestType('test-labelled-options');
 		$other = $this->createTestType('ordered-test-page');
-		$option = static fn(string $value): array => ['type' => 'option', 'value' => ['zxx' => $value]];
+		$option = static fn(string $value): array => ['type' => Option::class, 'value' => ['zxx' => $value]];
 
 		foreach ([
 			'room-single' => [$labelled, ['room' => $option('single'), 'size' => $option('s')]],
@@ -736,12 +738,12 @@ final class FinderTest extends IntegrationTestCase
 			'uid' => 'finder-working-node',
 			'type' => $typeId,
 			'published' => true,
-			'content' => ['title' => ['type' => 'text', 'value' => ['en' => 'Live']]],
+			'content' => ['title' => ['type' => Text::class, 'value' => ['en' => 'Live']]],
 		]);
 		$this->createTestPath($nodeId, '/finder-live');
 		$this->createTestDraft(
 			$nodeId,
-			['title' => ['type' => 'text', 'value' => ['en' => 'Working']]],
+			['title' => ['type' => Text::class, 'value' => ['en' => 'Working']]],
 			['handle' => 'drafted', 'paths' => ['en' => '/finder-drafted']],
 		);
 		$cms = $this->createCms();
