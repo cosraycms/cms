@@ -290,6 +290,41 @@ final class ReferenceScannerTest extends TestCase
 		$this->assertSame(['assets' => [], 'nodes' => []], new Scanner()->scan('html'));
 	}
 
+	public function testAMenuItemReferencesItsNodeWhateverItsType(): void
+	{
+		foreach (['node', 'children', 'teaser'] as $type) {
+			$this->assertSame(
+				['assets' => ['item-file', 'item-icon'], 'nodes' => ['item-node']],
+				new Scanner()->menuItem([
+					'type' => $type,
+					'node' => 'item-node',
+					'image' => 'item-icon',
+					'asset' => 'item-file',
+				]),
+			);
+		}
+	}
+
+	public function testAMenuItemsValuesThatAreNoUidsAreNoReferences(): void
+	{
+		$none = ['assets' => [], 'nodes' => []];
+
+		$this->assertSame($none, new Scanner()->menuItem([
+			'type' => 'teaser',
+			'node' => 0,
+			'image' => 7,
+			'asset' => [],
+		]));
+		$this->assertSame($none, new Scanner()->menuItem([
+			'type' => 'node',
+			'node' => '',
+			'image' => '',
+			'asset' => null,
+		]));
+		$this->assertSame($none, new Scanner()->menuItem(['type' => 'label']));
+		$this->assertSame($none, new Scanner()->menuItem(null));
+	}
+
 	private function block(string $type, array $fields): array
 	{
 		return [

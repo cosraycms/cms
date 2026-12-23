@@ -6,6 +6,7 @@ namespace Cosray;
 
 use Celema\Quma\Database;
 use Cosray\Exception\RuntimeException;
+use Cosray\References\Scanner;
 use Cosray\References\Sync;
 
 /**
@@ -22,12 +23,14 @@ use Cosray\References\Sync;
  */
 final class Menus
 {
+	private readonly Scanner $scanner;
 	private readonly Sync $sync;
 
 	public function __construct(
 		private readonly Database $db,
 		private readonly Uid $uid = new Uid(Uid::ALPHABET_LOWERCASE_WORD_SAFE, 13),
 	) {
+		$this->scanner = new Scanner();
 		$this->sync = new Sync($db);
 	}
 
@@ -235,30 +238,14 @@ final class Menus
 	}
 
 	/**
-	 * Keeps the derived reference indexes in step with the item: its `image`
-	 * icon and `asset` link target on the asset side, its linked node on the
-	 * node side. Mirrors what the rebuild derives from stored menu rows, so
-	 * "where is this used?" answers for menus too.
+	 * Keeps the derived reference indexes in step with the item, so "where
+	 * is this used?" answers for menus too.
 	 *
 	 * @param array<string, mixed> $data
 	 */
 	private function syncReferences(string $item, array $data): void
 	{
-		$assets = [];
-
-		foreach (['image', 'asset'] as $key) {
-			$uid = $data[$key] ?? null;
-
-			if (is_string($uid) && $uid !== '') {
-				$assets[] = $uid;
-			}
-		}
-
-		// `node` and `children` items both store the target's uid.
-		$node = $data['node'] ?? null;
-		$nodes = is_string($node) && $node !== '' ? [$node] : [];
-
-		$this->sync->replace('menu', $item, ['assets' => $assets, 'nodes' => $nodes]);
+		$this->sync->replace('menu', $item, $this->scanner->menuItem($data));
 	}
 
 	/**

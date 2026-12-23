@@ -12,8 +12,7 @@ use Generator;
 /**
  * Rebuilds both reference indexes from the stored content: all live
  * nodes, their working copies, every user's fields, and every menu
- * item's references (image icons, asset links, and the node a `node` or
- * `children` item points at).
+ * item's references (image icon, asset link and linked node).
  * Everything in the indexes is derived, so a rebuild is always safe; it
  * is the recovery path after restores, imports, or content migrations.
  *
@@ -192,24 +191,17 @@ final class Rebuild
 	 */
 	private function menuItem(array $row): array
 	{
-		return ['menu' => [
-			'assets' => $this->uids($row['image'], $row['asset']),
-			'nodes' => $this->uids($row['node']),
-		]];
-	}
-
-	/** @return list<string> */
-	private function uids(?string ...$uids): array
-	{
-		return array_values(array_unique(array_filter(
-			$uids,
-			static fn(?string $uid): bool => $uid !== null && $uid !== '',
-		)));
+		return ['menu' => $this->scanner->menuItem($this->decode($row['data']))];
 	}
 
 	/** @return Refs */
 	private function scan(?string $content): array
 	{
-		return $this->scanner->scan($content === null ? null : json_decode($content, true));
+		return $this->scanner->scan($this->decode($content));
+	}
+
+	private function decode(?string $json): mixed
+	{
+		return $json === null ? null : json_decode($json, true);
 	}
 }

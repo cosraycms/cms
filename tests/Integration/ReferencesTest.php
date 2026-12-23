@@ -8,6 +8,7 @@ use Celema\Quma\Exception\ForeignKeyViolation;
 use Celema\Quma\Execution;
 use Cosray\Assets\Library;
 use Cosray\Field\Text;
+use Cosray\Menus;
 use Cosray\References\Rebuild;
 use Cosray\References\Sync;
 use Cosray\References\Usage;
@@ -354,6 +355,26 @@ final class ReferencesTest extends IntegrationTestCase
 
 		$this->assertSame([], new Usage($this->db())->forAsset('refint-stale'));
 		$this->assertSame([], new Usage($this->db())->forNode('refint-stale-target'));
+	}
+
+	public function testRebuildKeepsWhatSavingAMenuItemIndexed(): void
+	{
+		$typeId = $this->createTestType('refint-item-type');
+		$this->createTestNode(['uid' => 'refint-item-target', 'type' => $typeId]);
+		// A leftover number must not turn into a backlink to this node.
+		$this->createTestNode(['uid' => '0', 'type' => $typeId]);
+		$menus = new Menus($this->db());
+		$menus->create('refint-items', ['zxx' => 'Items']);
+		$custom = $menus->add('refint-items', ['type' => 'teaser', 'node' => 'refint-item-target']);
+		$number = $menus->add('refint-items', ['type' => 'teaser', 'node' => 0]);
+
+		$this->assertSame(['refint-item-target'], $this->nodeRefs($custom, 'menu'));
+		$this->assertSame([], $this->nodeRefs($number, 'menu'));
+
+		new Rebuild($this->db())->run();
+
+		$this->assertSame(['refint-item-target'], $this->nodeRefs($custom, 'menu'));
+		$this->assertSame([], $this->nodeRefs($number, 'menu'));
 	}
 
 	public function testRebuildTracksReferenceFieldTargets(): void

@@ -1,12 +1,8 @@
 -- Rebuild source: menu items, a batch after the given key or a single one.
--- `image` icons and `asset` link targets name an asset; `node` items and
--- the dynamic `children` items store the target's uid under `node`.
 SELECT
 	item AS key,
 	item AS uid,
-	data ->> 'image' AS image,
-	data ->> 'asset' AS asset,
-	CASE WHEN data ->> 'type' IN ('node', 'children') THEN data ->> 'node' END AS node
+	data
 FROM
 	/*:cms.prefix:*/menu_items
 WHERE

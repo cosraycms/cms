@@ -9,7 +9,8 @@ use Cosray\Field;
 /**
  * Collects every asset and node uid referenced by stored content. Each
  * field type names its own through `Field::references()`; the rows of
- * Blocks and Entries fields are recursed into.
+ * Blocks and Entries fields are recursed into. Menu items are no fields
+ * and have a method of their own.
  */
 final class Scanner
 {
@@ -37,6 +38,23 @@ final class Scanner
 	public function field(mixed $field): array
 	{
 		return $this->scan([$field]);
+	}
+
+	/**
+	 * The references of a menu item's stored data: its `image` icon, its
+	 * `asset` link target and its linked `node`. They count whatever the
+	 * item's type, as a site may bring types of its own.
+	 *
+	 * @return array{assets: list<string>, nodes: list<string>}
+	 */
+	public function menuItem(mixed $data): array
+	{
+		$data = is_array($data) ? $data : [];
+
+		return [
+			'assets' => $this->uids($data['image'] ?? null, $data['asset'] ?? null),
+			'nodes' => $this->uids($data['node'] ?? null),
+		];
 	}
 
 	/**
@@ -103,6 +121,20 @@ final class Scanner
 				$this->list($row['blocks'], $assets, $nodes);
 			}
 		}
+	}
+
+	/** @return list<string> */
+	private function uids(mixed ...$values): array
+	{
+		$uids = [];
+
+		foreach ($values as $value) {
+			if (is_string($value) && $value !== '') {
+				$uids[] = $value;
+			}
+		}
+
+		return $this->unique($uids);
 	}
 
 	/**

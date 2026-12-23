@@ -74,7 +74,7 @@ class MenuItem implements Iterator
 		return (bool) ($this->item['hidden'] ?? false);
 	}
 
-	/** The linked node uid of `node` and `children` items, null otherwise. */
+	/** The linked node's uid, as `node` and `children` items have one. */
 	public function node(): ?string
 	{
 		$uid = $this->data['node'] ?? null;
