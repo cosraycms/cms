@@ -1,0 +1,21 @@
+-- Rebuild source: live nodes with their working copy, a batch after the
+-- given key or a single one. Soft-deleted nodes hold no references.
+SELECT
+	n.node AS key,
+	n.uid,
+	n.content,
+	r.content AS draft
+FROM
+	/*:cms.prefix:*/nodes n
+	LEFT JOIN /*:cms.prefix:*/drafts d ON d.node = n.node
+	LEFT JOIN /*:cms.prefix:*/revisions r ON r.revision = d.revision
+WHERE
+	n.deleted IS NULL
+<?php if (isset($key)) : ?>
+	AND n.node = :key
+<?php else : ?>
+	AND n.node > :after
+<?php endif ?>
+ORDER BY
+	n.node
+LIMIT 100;

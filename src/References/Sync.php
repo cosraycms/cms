@@ -18,25 +18,29 @@ final class Sync
 		private readonly Database $db,
 	) {}
 
-	/** @param array{assets: list<string>, nodes: list<string>} $refs */
-	public function replace(string $ownerType, string $ownerUid, array $refs): void
+	/**
+	 * Replaces the owner's references in one step, so that no other session
+	 * sees the owner without them.
+	 *
+	 * @param array{assets: list<string>, nodes: list<string>} $refs
+	 * @return array{assets: int, nodes: int} how many were stored; dangling ones are not
+	 */
+	public function replace(string $ownerType, string $ownerUid, array $refs): array
 	{
-		$this->remove($ownerType, $ownerUid);
-		$owner = ['ownerType' => $ownerType, 'ownerUid' => $ownerUid];
+		return $this->db->transaction(function () use ($ownerType, $ownerUid, $refs): array {
+			$this->remove($ownerType, $ownerUid);
+			$owner = ['ownerType' => $ownerType, 'ownerUid' => $ownerUid];
+			$references = $this->db->references;
 
-		if ($refs['assets'] !== []) {
-			$this->db->references->insertAssets([
-				...$owner,
-				'uids' => $refs['assets'],
-			])->run();
-		}
-
-		if ($refs['nodes'] !== []) {
-			$this->db->references->insertNodes([
-				...$owner,
-				'uids' => $refs['nodes'],
-			])->run();
-		}
+			return [
+				'assets' => $refs['assets'] === []
+					? 0
+					: $references->insertAssets([...$owner, 'uids' => $refs['assets']])->len(),
+				'nodes' => $refs['nodes'] === []
+					? 0
+					: $references->insertNodes([...$owner, 'uids' => $refs['nodes']])->len(),
+			];
+		});
 	}
 
 	public function remove(string $ownerType, string $ownerUid): void

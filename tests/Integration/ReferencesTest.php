@@ -282,6 +282,80 @@ final class ReferencesTest extends IntegrationTestCase
 		$this->assertGreaterThanOrEqual(1, $result['skipped']);
 	}
 
+	public function testAnAssetInUseCannotBeDeletedDuringARebuild(): void
+	{
+		$this->insertAsset('refint-kept');
+		$this->insertAsset('refint-kept-stale');
+		$typeId = $this->createTestType('refint-kept-type');
+		$content = [
+			'hero' => [
+				'type' => \Cosray\Field\Image::class,
+				'value' => ['zxx' => [['uid' => 'refint-kept']]],
+			],
+		];
+		$this->createTestNode(['uid' => 'refint-kept-node', 'type' => $typeId, 'content' => $content]);
+		// One reference too many, so that the rebuild has to replace the node's.
+		new Sync($this->db())->replace('node', 'refint-kept-node', [
+			'assets' => ['refint-kept', 'refint-kept-stale'],
+			'nodes' => [],
+		]);
+
+		$library = new Library($this->db(), $this->config());
+		$owners = [];
+		$conn = $this->conn()->onExecute(static function (Execution $execution) use ($library, &$owners): void {
+			// Other sessions never see an owner between these, as they share a transaction.
+			if (in_array(basename((string) $execution->script), ['deleteOwner.sql', 'insertAssets.sql'], true)) {
+				return;
+			}
+
+			$owners[] = array_column($library->delete('refint-kept') ?? [], 'ownerUid');
+		});
+
+		new Rebuild(new SharedDatabase($conn))->run();
+
+		$this->assertNotSame([], $owners);
+		$this->assertSame([['refint-kept-node']], array_values(array_unique($owners, SORT_REGULAR)));
+		$this->assertNotNull($this->db()->assets->byUid(['uid' => 'refint-kept'])->first());
+		$this->assertSame(['refint-kept'], $this->assetRefs('refint-kept-node'));
+	}
+
+	public function testRebuildDropsReferencesOfOwnersThatNoLongerHoldThem(): void
+	{
+		$this->insertAsset('refint-stale');
+		$typeId = $this->createTestType('refint-stale-type');
+		$this->createTestNode(['uid' => 'refint-stale-target', 'type' => $typeId]);
+		$this->createTestNode(['uid' => 'refint-stale-node', 'type' => $typeId]);
+		$this->createTestNode(['uid' => 'refint-stale-deleted', 'type' => $typeId]);
+		$this->db()->execute(
+			'UPDATE cms.nodes SET deleted = now() WHERE uid = :uid',
+			['uid' => 'refint-stale-deleted'],
+		)->run();
+		$this->insertMenuItem('refint-stale-item', '', ['de' => 'Ohne Bild']);
+
+		$owners = [
+			// Still there, but their content references nothing.
+			['node', 'refint-stale-node'],
+			['draft', 'refint-stale-node'],
+			['menu', 'refint-stale-item'],
+			// Gone.
+			['node', 'refint-stale-deleted'],
+			['draft', 'refint-stale-deleted'],
+			['node', 'refint-stale-ghost'],
+			['user', 'refint-stale-ghost'],
+			['menu', 'refint-stale-ghost'],
+		];
+		$sync = new Sync($this->db());
+
+		foreach ($owners as [$type, $uid]) {
+			$sync->replace($type, $uid, ['assets' => ['refint-stale'], 'nodes' => ['refint-stale-target']]);
+		}
+
+		new Rebuild($this->db())->run();
+
+		$this->assertSame([], new Usage($this->db())->forAsset('refint-stale'));
+		$this->assertSame([], new Usage($this->db())->forNode('refint-stale-target'));
+	}
+
 	public function testRebuildTracksReferenceFieldTargets(): void
 	{
 		$typeId = $this->createTestType('refint-reffield-type');

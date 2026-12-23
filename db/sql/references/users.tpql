@@ -1,0 +1,17 @@
+-- Rebuild source: live users, a batch after the given key or a single one.
+SELECT
+	usr AS key,
+	uid,
+	data -> 'content' AS content
+FROM
+	/*:cms.prefix:*/users
+WHERE
+	deleted IS NULL
+<?php if (isset($key)) : ?>
+	AND usr = :key
+<?php else : ?>
+	AND usr > :after
+<?php endif ?>
+ORDER BY
+	usr
+LIMIT 100;
