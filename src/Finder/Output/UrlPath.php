@@ -7,6 +7,7 @@ namespace Cosray\Finder\Output;
 use Cosray\Context;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
+use Cosray\Finder\Literal;
 use Override;
 
 final readonly class UrlPath extends Expression implements Output
@@ -125,8 +126,8 @@ final readonly class UrlPath extends Expression implements Output
 	private function literal(#[\SensitiveParameter] Token $token): string
 	{
 		return match ($token->type) {
-			TokenType::String => $this->context->db->quote($token->lexeme),
-			TokenType::Number, TokenType::Boolean => $this->context->db->quote($token->lexeme),
+			TokenType::String => Literal::quote($this->context->db, $token->lexeme),
+			TokenType::Number, TokenType::Boolean => Literal::quote($this->context->db, $token->lexeme),
 			TokenType::List => $token->lexeme,
 			default => throw new ParserOutputException(
 				$token,
@@ -157,6 +158,6 @@ final readonly class UrlPath extends Expression implements Output
 			throw new ParserOutputException($this->left, 'Invalid locale in path selector.');
 		}
 
-		return ' AND p.locale = ' . $this->context->db->quote($selector);
+		return ' AND p.locale = ' . Literal::quote($this->context->db, $selector);
 	}
 }

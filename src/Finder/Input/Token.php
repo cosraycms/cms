@@ -6,6 +6,7 @@ namespace Cosray\Finder\Input;
 
 use Celema\Quma\Database;
 use Cosray\Exception\ParserException;
+use Cosray\Finder\Literal;
 
 readonly class Token
 {
@@ -69,7 +70,7 @@ readonly class Token
 			}
 
 			if ($type === TokenType::String || $type === TokenType::Number) {
-				$result[] = $db->quote($item->lexeme);
+				$result[] = Literal::quote($db, $item->lexeme);
 			} else {
 				throw new ParserException('Invalid query: token type not supported in list');
 			}

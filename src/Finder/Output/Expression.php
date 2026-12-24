@@ -10,6 +10,7 @@ use Cosray\Exception\ParserException;
 use Cosray\Finder\CompilesField;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
+use Cosray\Finder\Literal;
 
 abstract readonly class Expression implements Output
 {
@@ -57,7 +58,7 @@ abstract readonly class Expression implements Output
 			TokenType::Keyword => $this->translateKeyword($token->lexeme),
 			TokenType::Null => 'NULL',
 			TokenType::Number => $token->lexeme,
-			TokenType::String => $db->quote($token->lexeme),
+			TokenType::String => Literal::quote($db, $token->lexeme),
 			TokenType::List => $token->lexeme,
 			default => throw new ParserOutputException($token, 'Invalid operand.'),
 		};

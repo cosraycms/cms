@@ -6,6 +6,7 @@ namespace Cosray\Finder\Output;
 
 use Cosray\Context;
 use Cosray\Finder\Input\Token;
+use Cosray\Finder\Literal;
 use Override;
 
 final readonly class Exists extends Expression implements Output
@@ -25,7 +26,8 @@ final readonly class Exists extends Expression implements Output
 
 		// PDO reads a bare `?` as a positional parameter; `??` is its escape.
 		return 'n.content @?? '
-			. $this->context->db->quote(
+			. Literal::quote(
+				$this->context->db,
 				'$.' . $this->fieldPath($this->token->lexeme),
 			);
 	}

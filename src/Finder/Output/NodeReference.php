@@ -8,6 +8,7 @@ use Cosray\Context;
 use Cosray\Field\Field;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
+use Cosray\Finder\Literal;
 use Override;
 
 /**
@@ -91,13 +92,15 @@ final readonly class NodeReference extends Expression implements Output
 		$table = $this->context->config->db->table('node_references', $this->context->db->getPdoDriver());
 		$uids = $this->uids($valueToken);
 		$targets = count($uids) === 1
-			? '= ' . $this->context->db->quote($uids[0])
-			: 'IN (' . implode(', ', array_map($this->context->db->quote(...), $uids)) . ')';
+			? '= ' . Literal::quote($this->context->db, $uids[0])
+			: 'IN ('
+			. implode(', ', array_map(fn(string $uid): string => Literal::quote($this->context->db, $uid), $uids))
+			. ')';
 
 		return sprintf(
 			'EXISTS (SELECT 1 FROM %s r WHERE r.owner_type = %s AND r.owner_uid = n.uid AND r.target_uid %s)',
 			$table,
-			$this->context->db->quote(self::OWNER_TYPE),
+			Literal::quote($this->context->db, self::OWNER_TYPE),
 			$targets,
 		);
 	}
@@ -106,7 +109,7 @@ final readonly class NodeReference extends Expression implements Output
 	{
 		$conditions = array_map(
 			fn(string $uid): string => 'n.content @> '
-			. $this->context->db->quote($this->containment($field, $uid)),
+			. Literal::quote($this->context->db, $this->containment($field, $uid)),
 			$this->uids($valueToken),
 		);
 

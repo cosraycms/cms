@@ -628,7 +628,10 @@ final class Nodes implements Iterator
 	{
 		return (
 			't.handle IN ('
-				. implode(', ', array_map(fn(string $handle): string => $this->context->db->quote($handle), $handles))
+				. implode(', ', array_map(fn(string $handle): string => Literal::quote(
+					$this->context->db,
+					$handle,
+				), $handles))
 				. ')'
 		);
 	}
@@ -673,12 +676,16 @@ final class Nodes implements Iterator
 			foreach ($option->getOptions() as $entry) {
 				if (is_array($entry) && is_scalar($entry['value'] ?? null) && is_string($entry['label'] ?? null)) {
 					$labels[] =
-						'WHEN ' . $db->quote((string) $entry['value']) . ' THEN ' . $db->quote(__($entry['label']));
+						'WHEN '
+						. Literal::quote($db, (string) $entry['value'])
+						. ' THEN '
+						. Literal::quote($db, __($entry['label']));
 				}
 			}
 
 			if ($labels !== []) {
-				$cases[] = 'WHEN ' . $db->quote($handle) . " THEN CASE {$value} " . implode(' ', $labels) . ' END';
+				$cases[] =
+					'WHEN ' . Literal::quote($db, $handle) . " THEN CASE {$value} " . implode(' ', $labels) . ' END';
 			}
 		}
 
@@ -693,11 +700,9 @@ final class Nodes implements Iterator
 		foreach ($this->context->nodeClasses()->all() as $handle => $class) {
 			$labels[] =
 				'WHEN '
-				. $this->context->db->quote($handle)
+				. Literal::quote($this->context->db, $handle)
 				. ' THEN '
-				. $this->context->db->quote(
-					__((string) $this->types->get($class, 'label')),
-				);
+				. Literal::quote($this->context->db, __((string) $this->types->get($class, 'label')));
 		}
 
 		return $labels === [] ? "''" : 'CASE t.handle ' . implode(' ', $labels) . ' END';
@@ -721,7 +726,7 @@ final class Nodes implements Iterator
 		$result = [];
 
 		foreach ($this->handles($types) as $type) {
-			$result[] = 't.handle = ' . $this->context->db->quote($type);
+			$result[] = 't.handle = ' . Literal::quote($this->context->db, $type);
 		}
 
 		return match (count($result)) {
@@ -749,7 +754,7 @@ final class Nodes implements Iterator
 
 		foreach ($context->nodeClasses()->all() as $handle => $class) {
 			if ($flag($class)) {
-				$handles[] = $context->db->quote($handle);
+				$handles[] = Literal::quote($context->db, $handle);
 			}
 		}
 

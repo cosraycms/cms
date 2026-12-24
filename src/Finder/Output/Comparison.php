@@ -7,6 +7,7 @@ namespace Cosray\Finder\Output;
 use Cosray\Context;
 use Cosray\Finder\Input\Token;
 use Cosray\Finder\Input\TokenType;
+use Cosray\Finder\Literal;
 use Override;
 
 final readonly class Comparison extends Expression implements Output
@@ -72,7 +73,7 @@ final readonly class Comparison extends Expression implements Output
 			'%s %s %s',
 			$left,
 			$operator,
-			$this->context->db->quote($path),
+			Literal::quote($this->context->db, $path),
 		);
 
 		return $negate ? "NOT ({$expression})" : $expression;

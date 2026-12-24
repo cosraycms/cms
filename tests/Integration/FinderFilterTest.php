@@ -77,6 +77,10 @@ final class FinderFilterTest extends IntegrationTestCase
 			'\\\\"',
 			"line\nbreak",
 			'what ? is :this',
+			// Quma's static placeholders: a known one, an unknown one, and a broken one.
+			'/*:cms.prefix:*/nodes',
+			'a /*:nope:*/ b',
+			'/*: open',
 			'Ü 日本 😀',
 		];
 
@@ -91,6 +95,22 @@ final class FinderFilterTest extends IntegrationTestCase
 		foreach ($values as $i => $value) {
 			$this->assertMatches(["filter-exact-{$i}"], ['title' => $value]);
 		}
+	}
+
+	public function testNoValueIsTakenForAPlaceholder(): void
+	{
+		$value = "/*:nope:*/ and '/*:cms.prefix:*/'";
+
+		foreach (['title', 'uid', 'path', 'path.en', 'references', 'references.related'] as $field) {
+			$this->assertMatches([], [$field => $value]);
+			$this->assertMatches([], [$field => ['in' => [$value, '/*:']]]);
+		}
+
+		$this->assertMatches([], ['title' => ['like' => "%{$value}"]]);
+		$this->assertMatches([], ['path' => ['ilike' => "%{$value}"]]);
+
+		$nodes = $this->createCms()->nodes()->types('test-widget');
+		$this->assertSame(0, $nodes->match(['uid' => $value])->count());
 	}
 
 	public function testExistsReadsALocaleWithADash(): void
