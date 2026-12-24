@@ -93,6 +93,20 @@ final class FinderFilterTest extends IntegrationTestCase
 		}
 	}
 
+	public function testExistsReadsALocaleWithADash(): void
+	{
+		$type = (int) $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-widget'")->one()['type'];
+		$this->createTestNode([
+			'uid' => 'filter-dash',
+			'type' => $type,
+			'content' => ['title' => ['type' => Text::class, 'value' => ['fr-CA' => 'Bleuet']]],
+		]);
+
+		$this->assertMatches(['filter-dash'], ['title.fr-CA' => ['exists' => true]]);
+		$this->assertMatches(['filter-a', 'filter-b', 'filter-c'], ['title.fr-CA' => ['exists' => false]]);
+		$this->assertMatches([], ['title.fr' => ['exists' => true]]);
+	}
+
 	public function testAStringDoesNotMatchAnotherOneThatOnlyLooksLikeIt(): void
 	{
 		foreach (["Apple'", "'Apple", '\\Apple', '\\x41pple', '\\u0041pple', 'Apple\\', 'x\\\\" || 1 == 1'] as $value) {

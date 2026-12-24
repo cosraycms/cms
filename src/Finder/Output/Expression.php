@@ -88,4 +88,13 @@ abstract readonly class Expression implements Output
 			default => throw new ParserException("Unknown keyword '{$keyword}'"),
 		};
 	}
+
+	/**
+	 * A string literal inside a jsonpath, which reads escapes as JSON does.
+	 * The path as a whole is quoted for SQL afterwards.
+	 */
+	protected function jsonString(#[\SensitiveParameter] string $string): string
+	{
+		return json_encode($string, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+	}
 }

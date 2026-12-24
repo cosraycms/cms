@@ -41,28 +41,33 @@ final readonly class Exists extends Expression implements Output
 		}
 
 		if (count($parts) === 1) {
-			return $parts[0] . '.value.*';
+			return $this->keys($parts[0], 'value', '*');
 		}
 
-		if (count($parts) === 2 && $parts[1] === '?') {
-			return $parts[0] . '.value.' . $this->context->localeId();
+		if (count($parts) === 2) {
+			return $this->keys(
+				$parts[0],
+				'value',
+				$parts[1] === '?' ? $this->context->localeId() : $parts[1],
+			);
 		}
 
-		if (count($parts) > 2 && in_array('?', $parts, true)) {
+		if (in_array('?', $parts, true)) {
 			throw new ParserOutputException(
 				$this->token,
 				'The questionmark is allowed after the first dot only.',
 			);
 		}
 
-		if (count($parts) === 2 && $parts[1] === '*') {
-			return $parts[0] . '.value.*';
-		}
+		return $this->keys(...$parts);
+	}
 
-		if (count($parts) === 2) {
-			return $parts[0] . '.value.' . $parts[1];
-		}
-
-		return implode('.', $parts);
+	/** Quoted, as a bare key must not hold a dash, which locale ids do. */
+	private function keys(string ...$keys): string
+	{
+		return implode('.', array_map(
+			fn(string $key): string => $key === '*' ? $key : $this->jsonString($key),
+			$keys,
+		));
 	}
 }
