@@ -21,7 +21,13 @@ readonly class Token
 		public string $lexeme,
 		private ?int $length = null,
 		public array $items = [],
-	) {}
+	) {
+		// PostgreSQL text holds none, and PDO cuts a quoted value off there,
+		// which would compare with a different value than the one given.
+		if ($type === TokenType::String && str_contains($lexeme, "\0")) {
+			throw new ParserException('A string must not contain a null byte.');
+		}
+	}
 
 	/** @param array<Token> $list */
 	public static function fromList(

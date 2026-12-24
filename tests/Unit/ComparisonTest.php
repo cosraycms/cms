@@ -33,23 +33,28 @@ final class ComparisonTest extends TestCase
 		$compiler = new QueryCompiler($this->context, []);
 
 		$this->assertSame(
-			$this->jsonPath("\$ == \" \\\"\\\" '' \""),
+			$this->jsonPath('$ == " \"\" \' "'),
 			$compiler->compile('field = " \"\" \' "'),
 		);
-
 		$this->assertSame(
-			$this->jsonPath("\$ == \"\\\"\\\"\\\"\""),
+			$this->jsonPath('$ == "\"\"\""'),
 			$compiler->compile("field = '\"\"\"'"),
 		);
-
+		// Only the quote around a query string is escaped in it, so any other
+		// backslash belongs to the value.
 		$this->assertSame(
-			$this->jsonPath("\$ == \"test'' \\\" \\\" \""),
-			$compiler->compile("field = 'test\\' \" \\\" '"),
+			$this->jsonPath('$ == "test\' \" \\\\\" C:\\\\temp"'),
+			$compiler->compile("field = 'test\\' \" \\\" C:\\temp'"),
 		);
+	}
+
+	public function testRegexQuoting(): void
+	{
+		$compiler = new QueryCompiler($this->context, []);
 
 		$this->assertSame(
-			$this->jsonPath('$ == "test\'\' \\\\"\\\\" \\"\\" \\"\\\\" \\\\"\\""'),
-			$compiler->compile('field = \'test\\\' \\\"\\\" "" "\\\" \\\""\''),
+			$this->jsonPath('$ ? (@ like_regex "^\\\\d+ \"it\'s\"$")', operator: '@??'),
+			$compiler->compile('field ~ /^\\d+ "it\'s"$/'),
 		);
 	}
 

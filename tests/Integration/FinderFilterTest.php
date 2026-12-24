@@ -63,6 +63,43 @@ final class FinderFilterTest extends IntegrationTestCase
 		$this->assertMatches([], ['title' => ['in' => ["x'); DROP TABLE cms.nodes; --"]]]);
 	}
 
+	public function testStringsMatchExactlyWhatTheySay(): void
+	{
+		$type = (int) $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-widget'")->one()['type'];
+		$values = [
+			"it's",
+			"dogs'",
+			"'quoted'",
+			'say "hi"',
+			'C:\\temp',
+			'ends with \\',
+			'\\"',
+			'\\\\"',
+			"line\nbreak",
+			'what ? is :this',
+			'Ü 日本 😀',
+		];
+
+		foreach ($values as $i => $value) {
+			$this->createTestNode([
+				'uid' => "filter-exact-{$i}",
+				'type' => $type,
+				'content' => ['title' => ['type' => Text::class, 'value' => ['zxx' => $value]]],
+			]);
+		}
+
+		foreach ($values as $i => $value) {
+			$this->assertMatches(["filter-exact-{$i}"], ['title' => $value]);
+		}
+	}
+
+	public function testAStringDoesNotMatchAnotherOneThatOnlyLooksLikeIt(): void
+	{
+		foreach (["Apple'", "'Apple", '\\Apple', '\\x41pple', '\\u0041pple', 'Apple\\', 'x\\\\" || 1 == 1'] as $value) {
+			$this->assertMatches([], ['title' => $value]);
+		}
+	}
+
 	public function testInvalidFiltersAreRejected(): void
 	{
 		$invalid = [
@@ -80,6 +117,10 @@ final class FinderFilterTest extends IntegrationTestCase
 			['uid' => ['exists' => true]],
 			['creator' => 'someone'],
 			['title' => ['eq' => ['a' => 1]]],
+			// PostgreSQL would only see what comes before the null byte.
+			['title' => "Apple\0"],
+			['uid' => "filter-a\0"],
+			['uid' => ['in' => ["filter-a\0"]]],
 			$this->nested(9),
 		];
 

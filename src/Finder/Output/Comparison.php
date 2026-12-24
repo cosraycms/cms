@@ -89,10 +89,7 @@ final readonly class Comparison extends Expression implements Output
 
 		$case = $ignoreCase ? ' flag "i"' : '';
 
-		// TODO: quote double quotes, check also in tests
-		$pattern = '"' . trim($this->context->db->quote($this->right->lexeme), "'") . '"';
-
-		return sprintf('(@ like_regex %s%s)', $pattern, $case);
+		return sprintf('(@ like_regex %s%s)', $this->jsonString($this->right->lexeme), $case);
 	}
 
 	private function getJsonFieldExpression(): string
@@ -148,7 +145,7 @@ final readonly class Comparison extends Expression implements Output
 	private function getRight(): string
 	{
 		return match ($this->right->type) {
-			TokenType::String => $this->quote($this->right->lexeme),
+			TokenType::String => $this->jsonString($this->right->lexeme),
 			TokenType::Number, TokenType::Boolean, TokenType::List, TokenType::Null => $this->right->lexeme,
 			default => throw new ParserOutputException(
 				$this->right,
@@ -167,17 +164,12 @@ final readonly class Comparison extends Expression implements Output
 		);
 	}
 
-	private function quote(string $string): string
+	/**
+	 * A string literal inside a jsonpath, which reads escapes as JSON does.
+	 * The path as a whole is quoted for SQL afterwards.
+	 */
+	private function jsonString(#[\SensitiveParameter] string $string): string
 	{
-		return sprintf(
-			'"%s"',
-			// Escape all unescaped double quotes
-			// TODO: can prepended backslashes be exploited
-			preg_replace(
-				'/(?<!\\\\)(")/',
-				'\\"',
-				trim($this->context->db->quote($string), "'"),
-			),
-		);
+		return json_encode($string, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 	}
 }

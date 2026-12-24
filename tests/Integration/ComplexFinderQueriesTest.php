@@ -39,6 +39,38 @@ final class ComplexFinderQueriesTest extends IntegrationTestCase
 		);
 	}
 
+	public function testRegexPatternsReachTheDatabaseAsWritten(): void
+	{
+		$type = (int) $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-widget'")->one()['type'];
+
+		foreach (['a b', 'a.b', 'axb', "it's", 'say "b"'] as $i => $title) {
+			$this->createTestNode([
+				'uid' => "regex-probe-{$i}",
+				'type' => $type,
+				'content' => ['title' => ['type' => Text::class, 'value' => ['zxx' => $title]]],
+			]);
+		}
+
+		$cases = [
+			['/^a\sb$/', ['a b']],
+			['/^a\.b$/', ['a.b']],
+			['/^it\'s$/', ["it's"]],
+			['/"b"$/', ['say "b"']],
+			// A quote must not end the pattern, here to add a flag to it.
+			['/^A" flag "i/', []],
+		];
+
+		foreach ($cases as [$pattern, $expected]) {
+			$nodes = $this->createCms()->nodes()->types('test-widget')->filter("title ~ {$pattern}")->order('uid');
+			$found = array_map(
+				static fn(object $node): string => $node->title->raw(),
+				iterator_to_array($nodes, false),
+			);
+
+			$this->assertSame($expected, $found, $pattern);
+		}
+	}
+
 	public function testPaginationWithOffsetAndLimit(): void
 	{
 		$typeId = $this->createTestType('pagination-test');
