@@ -9,8 +9,10 @@ use Cosray\Config;
 use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
 use Cosray\Tests\Fixtures\Collection\TestHierarchyCollection;
+use Cosray\Tests\Fixtures\Collection\TestNarrowHierarchyCollection;
 use Cosray\Tests\Fixtures\Node\TestHierarchyChild;
 use Cosray\Tests\Fixtures\Node\TestHierarchyParent;
+use Cosray\Tests\Fixtures\Node\TestSortableParent;
 
 final class PanelCollectionHierarchyTest extends End2EndTestCase
 {
@@ -31,7 +33,9 @@ final class PanelCollectionHierarchyTest extends End2EndTestCase
 		$plugin = parent::createBootstrap($config);
 		$plugin->node(TestHierarchyParent::class);
 		$plugin->node(TestHierarchyChild::class);
+		$plugin->node(TestSortableParent::class);
 		$plugin->collection(TestHierarchyCollection::class);
+		$plugin->collection(TestNarrowHierarchyCollection::class);
 
 		return $plugin;
 	}
@@ -375,6 +379,41 @@ final class PanelCollectionHierarchyTest extends End2EndTestCase
 			'aria-label="Expand children of Panel Tree Outsider Parent"',
 			$html,
 		);
+	}
+
+	public function testAListingOffersOnlyTheChildTypesItLists(): void
+	{
+		$this->createHierarchyNode('narrow-parent', $this->parentTypeId, 'Narrow Parent');
+		$this->createHierarchyNode(
+			'narrow-leaf',
+			$this->createTestType('test-sortable-parent'),
+			'Narrow Leaf',
+		);
+		$create = static fn(
+			string $uid,
+			string $type,
+		): string => "//tr[@data-uid='{$uid}']//a[starts-with(@href, '/panel/node/create/{$type}?')]";
+		$children =
+			static fn(string $uid): string => "//tr[@data-uid='{$uid}']//a[contains(@href, 'parent={$uid}') and normalize-space()='Children']";
+
+		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/collection/test-hierarchy'));
+		$this->assertHtmlNodeExists($create('narrow-parent', 'test-hierarchy-parent'), $html);
+		$this->assertHtmlNodeExists($create('narrow-parent', 'test-hierarchy-child'), $html);
+
+		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/collection/test-narrow-hierarchy'));
+		$this->assertHtmlNodeExists($create('narrow-parent', 'test-hierarchy-parent'), $html);
+		$this->assertHtmlNodeMissing($create('narrow-parent', 'test-hierarchy-child'), $html);
+		$this->assertHtmlNodeExists($children('narrow-parent'), $html);
+		// Its only child type is not listed: nothing to create here, and no empty list to open.
+		$this->assertHtmlNodeExists("//tr[@data-uid='narrow-leaf']", $html);
+		$this->assertHtmlNodeMissing($create('narrow-leaf', 'test-hierarchy-child'), $html);
+		$this->assertHtmlNodeMissing($children('narrow-leaf'), $html);
+
+		$html = $this->getHtmlResponse($this->makeRequest('GET', '/panel/collection/test-narrow-hierarchy', [
+			'query' => ['parent' => 'narrow-parent'],
+		]));
+		$this->assertStringContainsString('/panel/node/create/test-hierarchy-parent?', $html);
+		$this->assertStringNotContainsString('/panel/node/create/test-hierarchy-child?', $html);
 	}
 
 	public function testHierarchyTreeRendersOpenedGrandchildren(): void

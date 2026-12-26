@@ -368,7 +368,12 @@ final class Listing
 		return $uids[$below ? $index + 1 : $index - 1] ?? null;
 	}
 
-	/** @return list<array{slug: string, name: string}> */
+	/**
+	 * The child types the node's `#[Children]` allows and `#[Types]` lists,
+	 * so what an editor creates below a row shows up there.
+	 *
+	 * @return list<array{slug: string, name: string}>
+	 */
 	public function childBlueprints(Wrapper $node): array
 	{
 		$children = $node->meta->type->children;
@@ -388,8 +393,14 @@ final class Listing
 				throw new RuntimeException("Unknown child node class '{$class}' in #[Children(...)]");
 			}
 
+			$handle = (string) $this->types->get($class, 'handle');
+
+			if ($this->schema->types !== [] && array_intersect([$class, $handle], $this->schema->types) === []) {
+				continue;
+			}
+
 			$result[] = [
-				'slug' => (string) $this->types->get($class, 'handle'),
+				'slug' => $handle,
 				'name' => (string) $this->types->get($class, 'label'),
 			];
 		}
