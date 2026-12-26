@@ -20,6 +20,7 @@ final class Writer
 	private readonly Factory $factory;
 	private readonly Serializer $serializer;
 	private readonly Store $store;
+	private readonly Parents $parents;
 
 	public function __construct(
 		private readonly Context $context,
@@ -29,6 +30,7 @@ final class Writer
 		$this->factory = $cms->nodeFactory();
 		$this->serializer = new Serializer($types, $this->factory->uid());
 		$this->store = Store::of($context, $cms, $types);
+		$this->parents = new Parents($cms, $types);
 	}
 
 	/**
@@ -61,11 +63,13 @@ final class Writer
 		?DateTimeInterface $created = null,
 		?DateTimeInterface $changed = null,
 	): array {
-		$this->assertUsablePaths($prepared->data());
+		$data = $prepared->data();
+		$this->assertUsablePaths($data);
+		$this->parents->assertAllows($data['parent'] ?? null, $prepared->node::class);
 
 		return $this->store->create(
 			$prepared->node,
-			$prepared->data(),
+			$data,
 			$this->context->locales(),
 			$actor ?? Actor::system(),
 			$creator,

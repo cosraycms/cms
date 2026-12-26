@@ -19,6 +19,8 @@ use Cosray\Node\Writer;
 use Cosray\Tests\Fixtures\Node\HttpVerbsPage;
 use Cosray\Tests\Fixtures\Node\PlainBlock;
 use Cosray\Tests\Fixtures\Node\PlainPage;
+use Cosray\Tests\Fixtures\Node\TestHierarchyChild;
+use Cosray\Tests\Fixtures\Node\TestHierarchyParent;
 use Cosray\Tests\IntegrationTestCase;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -105,6 +107,26 @@ final class NodeWriterTest extends IntegrationTestCase
 		$this->assertTrue($stored['published']);
 		$this->assertSame('Console content', $content['content']['value']['zxx']);
 		$this->assertSame('console', $content['content']['meta']['source']['zxx']);
+	}
+
+	public function testAParentTakesOnlyTheChildrenItsTypeAllows(): void
+	{
+		$writer = $this->writer();
+		$this->context->nodeClasses()->add('test-hierarchy-parent', TestHierarchyParent::class);
+		$writer->create($writer->prepare(TestHierarchyParent::class)->uid('writer-family'));
+		$writer->create($writer->prepare(TestHierarchyChild::class)->uid('writer-child')->parent('writer-family'));
+		$this->assertNotNull($this->storedNode('writer-child')['parent']);
+
+		try {
+			$writer->create($writer->prepare(PlainBlock::class)->uid('writer-stranger')->parent('writer-family'));
+			$this->fail('The parent took a type it does not allow');
+		} catch (HttpBadRequest $e) {
+			$this->assertStringContainsString('plain-block', $e->getMessage());
+		}
+
+		$this->assertNull(
+			$this->db()->execute("SELECT 1 FROM cms.nodes WHERE uid = 'writer-stranger'")->first(),
+		);
 	}
 
 	#[DataProvider('actors')]

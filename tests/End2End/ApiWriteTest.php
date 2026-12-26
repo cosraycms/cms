@@ -9,6 +9,8 @@ use Cosray\Bootstrap;
 use Cosray\Config;
 use Cosray\Field\Text;
 use Cosray\Tests\End2EndTestCase;
+use Cosray\Tests\Fixtures\Node\TestHierarchyChild;
+use Cosray\Tests\Fixtures\Node\TestHierarchyParent;
 use Cosray\Tests\Fixtures\Node\TestLocalesDocument;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -33,6 +35,8 @@ final class ApiWriteTest extends End2EndTestCase
 	{
 		$bootstrap = parent::createBootstrap($config);
 		$bootstrap->node(TestLocalesDocument::class);
+		$bootstrap->node(TestHierarchyParent::class);
+		$bootstrap->node(TestHierarchyChild::class);
 
 		return $bootstrap;
 	}
@@ -435,6 +439,63 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->problem($this->send('PATCH', '/api/nodes/outgrown', [
 			'content' => ['removed' => ['value' => ['en' => 'Again']]],
 		]), 422);
+	}
+
+	public function testAParentTakesOnlyTheChildrenItsTypeAllows(): void
+	{
+		$this->authenticateAs('editor');
+		$title = ['title' => ['value' => ['en' => 'Some title']]];
+		$document = ['type' => 'test-document', 'content' => ['title' => ['value' => ['zxx' => 'A document']]]];
+		$this->json($this->send('PUT', '/api/nodes/family', [
+			'type' => 'test-hierarchy-parent',
+			'content' => $title,
+		]), 201);
+
+		$child = $this->json($this->send('PUT', '/api/nodes/child', [
+			'type' => 'test-hierarchy-child',
+			'parent' => 'family',
+			'content' => $title,
+		]), 201);
+		$this->assertSame('family', $child['parent']);
+
+		foreach ([['POST', '/api/nodes'], ['PUT', '/api/nodes/stranger']] as [$method, $uri]) {
+			$refused = $this->problem($this->send($method, $uri, [...$document, 'parent' => 'family']), 422);
+			$this->assertSame(['parent'], $refused['errors'][0]['path']);
+			$this->assertStringContainsString('test-hierarchy-parent', $refused['detail']);
+			$this->assertStringContainsString('test-document', $refused['detail']);
+		}
+
+		// A stored node moves by the same rule.
+		$this->json($this->send('PUT', '/api/nodes/stranger', $document), 201);
+		$this->problem($this->send('PATCH', '/api/nodes/stranger', ['parent' => 'family']), 422);
+		$this->problem($this->send('PUT', '/api/nodes/stranger', [...$document, 'parent' => 'family']), 422);
+		$this->problem($this->send('PATCH', '/api/nodes/family', ['parent' => 'child']), 422);
+		$this->assertNull($this->json($this->makeRequest('GET', '/api/nodes/stranger'))['parent']);
+
+		$this->assertNull($this->json($this->send('PATCH', '/api/nodes/child', ['parent' => null]))['parent']);
+		$this->assertSame(
+			'family',
+			$this->json($this->send('PATCH', '/api/nodes/child', ['parent' => 'family']))['parent'],
+		);
+	}
+
+	public function testANodeKeepsAPlaceItsParentNoLongerAllows(): void
+	{
+		$this->authenticateAs('editor');
+		$this->page('old-child', ['en' => 'Child'], $this->page('old-parent', ['en' => 'Parent']));
+
+		$patched = $this->json($this->send('PATCH', '/api/nodes/old-child', [
+			'parent' => 'old-parent',
+			'content' => ['title' => ['value' => ['en' => 'Patched']]],
+		]));
+		$this->assertSame(['Patched', 'old-parent'], [$patched['title'], $patched['parent']]);
+
+		// A node read in the source view can be written back as it is.
+		$source = $this->json($this->makeRequest('GET', '/api/nodes/old-child?view=source'));
+		$this->assertSame('old-parent', $this->json($this->send('PUT', '/api/nodes/old-child', $source))['parent']);
+
+		$this->json($this->send('PATCH', '/api/nodes/old-child', ['parent' => null]));
+		$this->problem($this->send('PATCH', '/api/nodes/old-child', ['parent' => 'old-parent']), 422);
 	}
 
 	/** @param array<string, string> $title */

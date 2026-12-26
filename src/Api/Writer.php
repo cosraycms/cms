@@ -12,6 +12,7 @@ use Cosray\Actor;
 use Cosray\Cms;
 use Cosray\Context;
 use Cosray\Node\Factory;
+use Cosray\Node\Parents;
 use Cosray\Node\Store;
 use Cosray\Node\Types;
 use Cosray\Node\Wrapper;
@@ -31,6 +32,7 @@ final class Writer
 	private const string UID = '/^(?!.*[.][.])[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/D';
 
 	private readonly Store $store;
+	private readonly Parents $parents;
 
 	public function __construct(
 		private readonly Context $context,
@@ -38,6 +40,7 @@ final class Writer
 		private readonly Types $types,
 	) {
 		$this->store = Store::of($context, $cms, $types);
+		$this->parents = new Parents($cms, $types);
 	}
 
 	/**
@@ -73,12 +76,14 @@ final class Writer
 		$node = $this->cms->nodeFactory()->blueprint($class, $this->context, $this->cms);
 		$this->assertPublication($node, $body);
 		$this->assertLocales($body['paths'] ?? null, ['paths'], '`paths`');
+		$parent = self::nullableString($body, 'parent', null);
+		$this->parents->assertAllows($parent, $class);
 		$data = [
 			'published' => self::bool($body, 'published', false),
 			'hidden' => self::bool($body, 'hidden', false),
 			'locked' => false,
 			'handle' => self::nullableString($body, 'handle', null),
-			'parent' => self::nullableString($body, 'parent', null),
+			'parent' => $parent,
 			'paths' => self::paths($body, []),
 			'content' => $this->content($node, $this->withDefaults($node, $this->given($body))),
 		];
@@ -244,11 +249,16 @@ final class Writer
 
 		$publication = !$this->assertPublication($node, $body);
 		$this->assertLocales($body['paths'] ?? null, ['paths'], '`paths`');
+		$parent = self::nullableString($body, 'parent', $current($node, 'parent'));
+
+		if ($parent !== $current($node, 'parent')) {
+			$this->parents->assertAllows($parent, $node::class);
+		}
 
 		return [
 			'uid' => (string) $current($node, 'uid'),
 			'handle' => self::nullableString($body, 'handle', $current($node, 'handle')),
-			'parent' => self::nullableString($body, 'parent', $current($node, 'parent')),
+			'parent' => $parent,
 			'published' => $publication && self::bool($body, 'published', (bool) $current($node, 'published')),
 			'hidden' => $publication && self::bool($body, 'hidden', (bool) $current($node, 'hidden')),
 			'locked' => (bool) $current($node, 'locked'),

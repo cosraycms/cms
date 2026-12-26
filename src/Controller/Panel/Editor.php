@@ -23,6 +23,7 @@ use Cosray\Node\Essence;
 use Cosray\Node\Factory as NodeFactory;
 use Cosray\Node\History;
 use Cosray\Node\History\Entry;
+use Cosray\Node\Parents;
 use Cosray\Node\RoutePathGenerator;
 use Cosray\Node\Serializer;
 use Cosray\Node\Store;
@@ -1569,13 +1570,8 @@ final class Editor extends Panel
 		$class = $classes->get($type);
 		$parent = $this->stringParam('parent', $this->request->params());
 
-		if ($parent !== '') {
-			$parentNode = $cms->node->byUid($parent, published: null);
-			$children = $parentNode?->meta->type->get('children', []);
-
-			if (!$parentNode || !is_array($children) || !in_array($class, $children, true)) {
-				throw new HttpNotFound($this->request);
-			}
+		if ($parent !== '' && !new Parents($cms, $this->types())->allows($parent, $class)) {
+			throw new HttpNotFound($this->request);
 		}
 
 		$factory = $cms->nodeFactory();

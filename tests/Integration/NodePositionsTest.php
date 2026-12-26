@@ -18,7 +18,8 @@ use Cosray\Node\ReservedPaths;
 use Cosray\Node\Store;
 use Cosray\Node\Wrapper;
 use Cosray\Node\Writer;
-use Cosray\Tests\Fixtures\Node\PlainBlock;
+use Cosray\Tests\Fixtures\Node\TestHierarchyChild;
+use Cosray\Tests\Fixtures\Node\TestSortableParent;
 use Cosray\Tests\IntegrationTestCase;
 
 final class NodePositionsTest extends IntegrationTestCase
@@ -113,6 +114,7 @@ final class NodePositionsTest extends IntegrationTestCase
 		$locales = new Locales();
 		$locales->add('en', title: 'English');
 		$context = Context::console($this->db(), $this->config(), $this->container(), $this->factory(), $locales);
+		$context->nodeClasses()->add('test-sortable-parent', TestSortableParent::class);
 		$services = Services::withDefaults();
 		$cms = new Cms($context, $services);
 		$factory = $cms->nodeFactory();
@@ -126,20 +128,20 @@ final class NodePositionsTest extends IntegrationTestCase
 			cms: $cms,
 			context: $context,
 		);
-		$writer->create($writer->prepare(PlainBlock::class)->uid('move-from'));
-		$writer->create($writer->prepare(PlainBlock::class)->uid('move-to'));
-		$writer->create($writer->prepare(PlainBlock::class)->uid('move-child')->parent('move-from'));
-		$writer->create($writer->prepare(PlainBlock::class)->uid('move-stays')->parent('move-to'));
+		$writer->create($writer->prepare(TestSortableParent::class)->uid('move-from'));
+		$writer->create($writer->prepare(TestSortableParent::class)->uid('move-to'));
+		$writer->create($writer->prepare(TestHierarchyChild::class)->uid('move-child')->parent('move-from'));
+		$writer->create($writer->prepare(TestHierarchyChild::class)->uid('move-stays')->parent('move-to'));
 		$this->positions->orderChildren('move-from', ['move-child']);
 		$this->positions->orderChildren('move-to', ['move-stays']);
 
 		foreach (['move-stays' => 'move-to', 'move-child' => 'move-to'] as $uid => $parent) {
 			$row = $this->db()->execute('SELECT * FROM cms.nodes WHERE uid = :uid', ['uid' => $uid])->one();
-			$node = $factory->create(PlainBlock::class, $context, $cms, [
+			$node = $factory->create(TestHierarchyChild::class, $context, $cms, [
 				...$row,
 				'content' => json_decode($row['content'], true),
 			]);
-			$data = $writer->prepare(PlainBlock::class)->uid($uid)->parent($parent)->data();
+			$data = $writer->prepare(TestHierarchyChild::class)->uid($uid)->parent($parent)->data();
 			$store->save($node, $data, $context->locales(), Actor::system());
 		}
 

@@ -656,6 +656,23 @@ final class PanelCollectionBulkTest extends End2EndTestCase
 		);
 	}
 
+	public function testBulkDuplicateCopiesANodeItsParentNoLongerAllows(): void
+	{
+		$parentId = $this->createNode(uid: 'bulk-dup-leaf', title: 'Leaf', type: $this->childTypeId);
+		$this->createNode(uid: 'bulk-dup-legacy', title: 'Legacy', type: $this->childTypeId, parent: $parentId);
+
+		$response = $this->makeRequest('POST', '/panel/collection/test-hierarchy/bulk/duplicate', [
+			'body' => ['nodes' => ['bulk-dup-legacy']],
+		]);
+
+		$this->assertResponseStatus(303, $response);
+		$children = $this->db()->execute(
+			'SELECT count(*) AS count FROM cms.nodes WHERE parent = :parent',
+			['parent' => $parentId],
+		)->one();
+		$this->assertSame(2, (int) $children['count']);
+	}
+
 	public function testBulkDuplicateWithoutChildrenCopiesOnlyTheNode(): void
 	{
 		$rootId = $this->createNode(uid: 'bulk-dup-flat-root', title: 'Flat Root');

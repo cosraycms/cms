@@ -7,12 +7,14 @@ namespace Cosray\Tests\Fixtures\Node;
 use Cosray\Contract\Title;
 use Cosray\Field\Text;
 use Cosray\Field\Textarea;
+use Cosray\Schema\Children;
 use Cosray\Schema\Fulltext;
 use Cosray\Schema\FulltextWeight;
 use Cosray\Schema\Route;
 use Cosray\Schema\Translate;
 
 #[Route('/fulltext/{uid}')]
+#[Children(FulltextPage::class)]
 final class FulltextPage implements Title
 {
 	#[Translate]
