@@ -498,6 +498,27 @@ final class ApiWriteTest extends End2EndTestCase
 		$this->problem($this->send('PATCH', '/api/nodes/old-child', ['parent' => 'old-parent']), 422);
 	}
 
+	public function testANodeCannotMoveBelowItsOwnDescendant(): void
+	{
+		$this->authenticateAs('editor');
+
+		foreach (['upper' => null, 'lower' => 'upper'] as $uid => $parent) {
+			$this->json($this->send('PUT', "/api/nodes/{$uid}", [
+				'type' => 'test-hierarchy-parent',
+				'parent' => $parent,
+				'content' => ['title' => ['value' => ['en' => $uid]]],
+			]), 201);
+		}
+
+		foreach (['upper', 'lower'] as $parent) {
+			$refused = $this->problem($this->send('PATCH', '/api/nodes/upper', ['parent' => $parent]), 422);
+			$this->assertSame(['parent'], $refused['errors'][0]['path']);
+			$this->assertStringContainsString('upper', $refused['detail']);
+		}
+
+		$this->assertNull($this->json($this->makeRequest('GET', '/api/nodes/upper'))['parent']);
+	}
+
 	/** @param array<string, string> $title */
 	private function page(string $uid, array $title, ?int $parent = null): int
 	{

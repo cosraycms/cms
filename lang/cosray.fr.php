@@ -537,6 +537,7 @@ return [
 		'node:locked-descendant' => 'Une entrée située sous celle-ci est verrouillée.',
 		'node:new-entry' => 'Nouvelle entrée :',
 		'node:offline-with-draft' => 'L’entrée a un brouillon : publiez-le ou supprimez-le avant de la mettre hors ligne.',
+		'node:parent-below-itself' => 'L’entrée :uid ne peut pas être déplacée sous elle-même ni sous une entrée située sous celle-ci.',
 		'node:parent-not-string' => 'Le parent doit être un uid sous forme de chaîne',
 		'node:record-publication' => 'Un enregistrement n’est pas publié.',
 		'node:reserved-path' => 'Le chemin d’URL :path est réservé par le système ; choisissez-en un autre',

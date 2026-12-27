@@ -537,6 +537,7 @@ return [
 		'node:locked-descendant' => 'An entry below this one is locked.',
 		'node:new-entry' => 'New entry:',
 		'node:offline-with-draft' => 'The entry has a draft: publish or discard it before taking the entry offline.',
+		'node:parent-below-itself' => 'The entry :uid cannot move below itself or an entry below it.',
 		'node:parent-not-string' => 'Parent must be a uid string',
 		'node:record-publication' => 'A record is not published.',
 		'node:reserved-path' => 'The URL path :path is reserved by the system; choose another one',

@@ -9,6 +9,7 @@ use Celema\Core\Exception\HttpConflict;
 use Celema\Core\Exception\HttpError;
 use Celema\Quma\Database;
 use Celema\Quma\Exception\UniqueViolation;
+use Celema\Sire\Issue;
 use Cosray\Actor;
 use Cosray\Block\Registry as Blocks;
 use Cosray\Cms;
@@ -1036,6 +1037,11 @@ class Store
 			$pathsChanged = $this->pathManager->persist($this->db, $data, $editor, $nodeId, $locales);
 		}
 
+		// Last, so that this write waits for no other node while it holds the tree.
+		if ($left !== false && $parentId !== null) {
+			$this->assertNotBelowItself($nodeId, $data['uid']);
+		}
+
 		return [
 			'node' => $nodeId,
 			'revision' => $revision,
@@ -1266,6 +1272,28 @@ class Store
 		}
 
 		return (int) $parent['node'];
+	}
+
+	/**
+	 * Refuses a move that put the node below itself or one of its descendants.
+	 * Moves take turns from here until they are committed: two of them could
+	 * close a circle together, neither seeing the other's.
+	 */
+	private function assertNotBelowItself(int $nodeId, string $uid): void
+	{
+		$this->db->nodes->lockTree()->run();
+
+		if (!(bool) $this->db->nodes->belowItself(['node' => $nodeId])->one()['circle']) {
+			return;
+		}
+
+		$message = __('node:parent-below-itself', ['uid' => $uid]);
+
+		throw new HttpBadRequest(
+			payload: ['message' => $message, 'errors' => [new Issue(['parent'], 'descendant', $message)]],
+			// A migration or command shows the exception's own message.
+			message: $message,
+		);
 	}
 
 	/** @param array<mixed> $data */

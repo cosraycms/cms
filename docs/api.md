@@ -202,7 +202,7 @@ Writes send JSON in the source view: `content` maps fields to their stored value
 
 `POST /api/nodes` creates a node of the named `type` and answers `201` with a `Location`; it may choose the `uid`, which answers `409` when taken. A uid is up to 64 letters, digits, dashes, underscores and dots, starting and ending with a letter or digit and without two dots in a row. Fields it leaves out start with their defaults, paths it leaves out are generated from the type's route. Creating needs the type's `create` permission.
 
-A new or changed `parent` must be of a type that allows the node's type among its `children`, as `GET /api/types` lists them; another answers `422`, an unknown one `400`. A node already below a parent that does not allow it can be written as long as its `parent` stays the same.
+A new or changed `parent` must be of a type that allows the node's type among its `children`, as `GET /api/types` lists them; another answers `422`, an unknown one `400`. A node already below a parent that does not allow it can be written as long as its `parent` stays the same. A node cannot move below itself or one of its descendants either, which also answers `422`.
 
 `PUT /api/nodes/{uid}` creates the node when the uid is free, which saves a client that keys its own records by uid the round trips of reading, failing and creating. Otherwise it replaces the content: fields the body leaves out return to their defaults, while members it leaves out keep their values. Changing the type or the uid answers `409` or `400`.
 

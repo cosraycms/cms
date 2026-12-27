@@ -537,6 +537,7 @@ return [
 		'node:locked-descendant' => 'Uma entrada abaixo desta está bloqueada.',
 		'node:new-entry' => 'Nova entrada:',
 		'node:offline-with-draft' => 'A entrada tem um rascunho: publica-o ou descarta-o antes de a colocar offline.',
+		'node:parent-below-itself' => 'A entrada :uid não pode ser movida para baixo de si mesma nem de uma entrada abaixo dela.',
 		'node:parent-not-string' => 'A entrada superior tem de ser indicada por um uid em forma de texto',
 		'node:record-publication' => 'Um registo não é publicado.',
 		'node:reserved-path' => 'O caminho de URL :path está reservado pelo sistema; escolha outro',
