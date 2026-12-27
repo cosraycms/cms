@@ -1,6 +1,6 @@
-// The picture of the details dialog as the place to edit it: a pointer or the
-// arrow keys set the focal point or draw the crop on the image itself, and
-// small previews show what different shapes keep of it.
+// A picture as the place to edit it, in the details dialog and the media
+// screen: a pointer or the arrow keys set the focal point or draw the crop on
+// the image itself, and small previews show what different shapes keep of it.
 
 /** @import { AssetInfo, FileItem } from '../../types/data' */
 /** @import { Point, Rect } from '../../lib/image-geometry.js' */

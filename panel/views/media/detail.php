@@ -38,6 +38,7 @@ $closeUrl = $screen->url(['file' => null]);
 	$image = $asset->kind === 'image';
 	$meta = $asset->meta;
 	$focal = is_array($meta['focal'] ?? null) ? $meta['focal'] : null;
+	$source = $image && $asset->resizable() ? $asset->sizePath('preview') : $asset->path();
 	$saveUrl = $screen->url(below: rawurlencode($asset->uid));
 	$deleteUrl = $screen->url(below: rawurlencode($asset->uid) . '/delete');
 	$texts = [
@@ -72,19 +73,20 @@ $closeUrl = $screen->url(['file' => null]);
 
 		<div class="cms-media-detail-body">
 			<?php if ($image): ?>
-				<?php // A click sets the focal point; keyboard activation has no position and leaves it. ?>
-				<button
-					type="button"
-					class="cms-media-detail-preview"
-					title="<?= escape(__('image:set-focus-hint')) ?>"
-					data-media-focal>
-					<img src="<?= escape($asset->resizable() ? $asset->sizePath('preview') : $asset->path()) ?>" alt="<?= escape($asset->filename) ?>" />
-					<span
-						class="cms-media-detail-focal"
-						style="left: <?= $focal ? $focal['x'] * 100 : 50 ?>%; top: <?= $focal ? $focal['y'] * 100 : 50 ?>%"
-						<?= $focal ? '' : 'hidden' ?>
-						data-media-focal-marker></span>
-				</button>
+				<?php // The media behavior puts the stage in the picture's place, which sets the focal point. ?>
+				<div
+					class="cms-media-detail-stage cms-image-stage"
+					data-media-stage
+					data-source="<?= escape($source) ?>"
+					data-url="<?= escape($asset->path()) ?>"
+					data-width="<?= escape((string) $asset->width) ?>"
+					data-height="<?= escape((string) $asset->height) ?>">
+					<div class="cms-image-details-preview">
+						<img src="<?= escape($source) ?>" alt="<?= escape($asset->filename) ?>" />
+					</div>
+					<input type="hidden" name="meta[focal][x]" value="<?= escape((string) ($focal['x'] ?? '')) ?>" data-media-focal-x />
+					<input type="hidden" name="meta[focal][y]" value="<?= escape((string) ($focal['y'] ?? '')) ?>" data-media-focal-y />
+				</div>
 			<?php else: ?>
 				<div class="cms-media-detail-preview">
 					<span class="cms-media-detail-preview-icon"><?= Icon::render('file-earmark-richtext') ?></span>
@@ -113,26 +115,6 @@ $closeUrl = $screen->url(['file' => null]);
 					) ?></a></dd>
 				</div>
 			</dl>
-
-			<?php if ($image): ?>
-				<div class="cms-media-detail-focal-controls">
-					<span
-						data-media-focal-text
-						data-label="<?= escape(__('image:focus')) ?>"
-						data-empty="<?= escape(__('image:no-focus')) ?>"><?= escape(
-						$focal
-							? __('image:focus') . ': ' . round($focal['x'] * 100) . '% / ' . round($focal['y'] * 100) . '%'
-							: __('image:no-focus'),
-					) ?></span>
-					<button
-						type="button"
-						class="cms-button cms-button-secondary cms-button-small"
-						<?= $focal ? '' : 'hidden' ?>
-						data-media-focal-clear><?= escape(__('image:focus-remove')) ?></button>
-					<input type="hidden" name="meta[focal][x]" value="<?= escape((string) ($focal['x'] ?? '')) ?>" data-media-focal-x />
-					<input type="hidden" name="meta[focal][y]" value="<?= escape((string) ($focal['y'] ?? '')) ?>" data-media-focal-y />
-				</div>
-			<?php endif ?>
 
 			<div class="cms-media-detail-fields">
 				<?php foreach ($texts as $key => $label): ?>

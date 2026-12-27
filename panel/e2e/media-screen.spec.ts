@@ -60,6 +60,35 @@ test('replacing a file keeps its uid and shows the new picture', async ({ page }
 	await expect(detail.getByText('600 × 1200 px')).toBeVisible();
 });
 
+test('the focal point is set by pointer and keys and shows its cuts', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/panel/media');
+	await page.locator('[data-media-upload-input]').setInputFiles(file('screen-6.jpg'));
+	const detail = page.locator('#media-detail');
+	await expect(detail.locator('.cms-media-detail-head h2')).toHaveText('screen-6.jpg');
+	const frame = detail.locator('.cms-image-details-frame');
+	const status = detail.locator('.cms-image-details-focus-text');
+	const point = detail.getByRole('slider', { name: 'Focal point' });
+	await expect(status).toHaveText('Click the image to set the focal point');
+	await expect(detail.locator('.cms-image-details-shot')).toHaveCount(3);
+
+	const box = (await frame.boundingBox())!;
+	await frame.click({ position: { x: box.width * 0.25, y: box.height * 0.75 } });
+	await expect(status).toHaveText(/^Focal point: 25 % \/ 7[45] %$/);
+	await expect(point).toBeFocused();
+
+	await page.keyboard.press('Shift+ArrowRight');
+	await expect(status).toHaveText(/^Focal point: 35 % /);
+
+	await detail.getByRole('button', { name: 'Save' }).click();
+	await expect(detail.getByRole('status')).toHaveText('Saved');
+	await expect(status).toHaveText(/^Focal point: 35 % /);
+
+	await detail.getByRole('button', { name: 'Reset' }).click();
+	await detail.getByRole('button', { name: 'Save' }).click();
+	await expect(status).toHaveText('Click the image to set the focal point');
+});
+
 test('deleting a file asks in a panel dialog first', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/panel/media');

@@ -217,7 +217,7 @@ export function imageDialog({
 			}
 
 			const body = create('div', 'cms-modal-body cms-image-details-body');
-			const stage = create('div', 'cms-image-details-stage');
+			const stage = create('div', 'cms-image-details-stage cms-image-stage');
 			const fields = create('div', 'cms-image-details-fields');
 			const list = create('dl', 'cms-image-details-facts');
 			/** @type {ReturnType<typeof linkRow> | null} */

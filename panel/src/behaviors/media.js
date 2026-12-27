@@ -43,6 +43,47 @@ async function mountCaptions() {
 }
 
 /**
+ * Makes an image's picture the place to set its focal point, which goes into
+ * the hidden inputs the form submits. Loads only where there is an image.
+ */
+async function mountStages() {
+	const places = /** @type {HTMLElement[]} */ (
+		Array.from(document.querySelectorAll('[data-media-stage]:not([data-mounted])'))
+	);
+
+	if (places.length === 0) return;
+
+	for (const place of places) place.dataset.mounted = '';
+
+	const { imageStage } = await import('../elements/media/image-stage.js');
+
+	for (const place of places) {
+		const { source = '', url = '', width, height } = place.dataset;
+		const x = place.querySelector('[data-media-focal-x]');
+		const y = place.querySelector('[data-media-focal-y]');
+
+		if (!(x instanceof HTMLInputElement) || !(y instanceof HTMLInputElement)) continue;
+
+		const { nodes } = imageStage({
+			item: {
+				meta: x.value && y.value ? { focal: { x: Number(x.value), y: Number(y.value) } } : {},
+			},
+			info: { filename: '', kind: 'image', url, width: Number(width), height: Number(height) },
+			source,
+			readonly: false,
+			cropping: false,
+			mode: 'focus',
+			modeChanged: () => {},
+			change: ({ focal }) => {
+				x.value = focal ? String(focal.x) : '';
+				y.value = focal ? String(focal.y) : '';
+			},
+		});
+		place.firstElementChild?.replaceWith(...nodes);
+	}
+}
+
+/**
  * @param {string} value A document's JSON, or a plain text from before captions had marks.
  * @returns {import('../types/data').RichtextDoc | string}
  */
@@ -298,47 +339,6 @@ function drag(event) {
 	zone.classList.toggle('is-dragging', depth > 0);
 }
 
-/**
- * @param {HTMLElement} form
- * @param {{ x: number, y: number } | null} point
- */
-function setFocal(form, point) {
-	const x = form.querySelector('[data-media-focal-x]');
-	const y = form.querySelector('[data-media-focal-y]');
-	const marker = form.querySelector('[data-media-focal-marker]');
-	const text = form.querySelector('[data-media-focal-text]');
-	const clear = form.querySelector('[data-media-focal-clear]');
-
-	if (x instanceof HTMLInputElement && y instanceof HTMLInputElement) {
-		x.value = point ? String(point.x) : '';
-		y.value = point ? String(point.y) : '';
-	}
-
-	if (marker instanceof HTMLElement) {
-		marker.hidden = point === null;
-
-		if (point) {
-			marker.style.left = `${point.x * 100}%`;
-			marker.style.top = `${point.y * 100}%`;
-		}
-	}
-
-	if (text instanceof HTMLElement) {
-		text.textContent = point
-			? `${text.dataset.label}: ${Math.round(point.x * 100)}% / ${Math.round(point.y * 100)}%`
-			: (text.dataset.empty ?? '');
-	}
-
-	if (clear instanceof HTMLElement) {
-		clear.hidden = point === null;
-	}
-}
-
-/** @param {number} n */
-function round(n) {
-	return Math.round(Math.min(1, Math.max(0, n)) * 1000) / 1000;
-}
-
 /** @param {MouseEvent} event */
 function click(event) {
 	const target = event.target instanceof Element ? event.target : null;
@@ -383,25 +383,6 @@ function click(event) {
 			input.click();
 		}
 
-		return;
-	}
-
-	const preview = target.closest('[data-media-focal]');
-	const form = target.closest('form');
-
-	// Keyboard activation reports no pointer position; it must not snap the
-	// focal point into the corner.
-	if (preview instanceof HTMLElement && form && event.detail !== 0) {
-		const box = preview.getBoundingClientRect();
-		setFocal(form, {
-			x: round((event.clientX - box.left) / box.width),
-			y: round((event.clientY - box.top) / box.height),
-		});
-		return;
-	}
-
-	if (target.closest('[data-media-focal-clear]') && form) {
-		setFocal(form, null);
 		return;
 	}
 }
@@ -491,7 +472,9 @@ export function install() {
 
 	document.addEventListener('htmx:after:swap', mark, options);
 	document.addEventListener('htmx:after:swap', () => void mountCaptions(), options);
+	document.addEventListener('htmx:after:swap', () => void mountStages(), options);
 	void mountCaptions();
+	void mountStages();
 	document.addEventListener('htmx:config:request', keepFile, options);
 
 	return () => events.abort();

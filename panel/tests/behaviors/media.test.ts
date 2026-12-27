@@ -14,7 +14,7 @@ const ajax =
 const upload = vi.fn<CosrayBridge['upload']>();
 const toastError = vi.fn<(message: string) => void>();
 
-function screen(detail = ''): HTMLElement {
+function screen(detail = '', focal?: { x: number; y: number }): HTMLElement {
 	document.body.innerHTML = `
 		<div data-media>
 			<button type="button" data-media-upload><span data-media-upload-label>Upload</span></button>
@@ -33,12 +33,11 @@ function screen(detail = ''): HTMLElement {
 			</section>
 			<div id="media-detail" data-media-detail="${detail}">
 				<form>
-					<button type="button" data-media-focal></button>
-					<span data-media-focal-text data-label="Focus" data-empty="No focus">No focus</span>
-					<button type="button" hidden data-media-focal-clear></button>
-					<span hidden data-media-focal-marker></span>
-					<input type="hidden" data-media-focal-x />
-					<input type="hidden" data-media-focal-y />
+					<div data-media-stage data-source="/preview.jpg" data-url="/a.jpg" data-width="200" data-height="100">
+						<div class="placeholder"></div>
+						<input type="hidden" data-media-focal-x value="${focal?.x ?? ''}" />
+						<input type="hidden" data-media-focal-y value="${focal?.y ?? ''}" />
+					</div>
 				</form>
 			</div>
 		</div>`;
@@ -139,35 +138,51 @@ describe('screen requests', () => {
 });
 
 describe('focal point', () => {
-	it('takes a click position and clears again', () => {
-		screen('a');
-		const preview = document.querySelector<HTMLElement>('[data-media-focal]')!;
-		preview.getBoundingClientRect = () => new DOMRect(10, 20, 200, 100);
+	const x = () => document.querySelector<HTMLInputElement>('[data-media-focal-x]')!.value;
+	const y = () => document.querySelector<HTMLInputElement>('[data-media-focal-y]')!.value;
+	const marker = () => document.querySelector<HTMLElement>('.cms-image-details-marker')!;
+	const reset = () => document.querySelector<HTMLButtonElement>('.cms-image-details-reset')!;
 
-		preview.dispatchEvent(
-			new MouseEvent('click', { bubbles: true, detail: 1, clientX: 60, clientY: 95 }),
+	async function stage(focal?: { x: number; y: number }) {
+		screen('a', focal);
+		document.dispatchEvent(new Event('htmx:after:swap'));
+		await vi.waitFor(() => expect(marker()).not.toBeNull());
+	}
+
+	it('takes the place of a click and clears again', async () => {
+		await stage();
+		expect(document.querySelector('.placeholder')).toBeNull();
+		const frame = document.querySelector<HTMLElement>('.cms-image-details-frame')!;
+		frame.getBoundingClientRect = () => new DOMRect(10, 20, 200, 100);
+
+		frame.dispatchEvent(
+			new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 60, clientY: 95 }),
 		);
 
-		expect(document.querySelector<HTMLInputElement>('[data-media-focal-x]')!.value).toBe('0.25');
-		expect(document.querySelector<HTMLInputElement>('[data-media-focal-y]')!.value).toBe('0.75');
-		expect(document.querySelector<HTMLElement>('[data-media-focal-marker]')!.style.left).toBe(
-			'25%',
-		);
-		expect(document.querySelector('[data-media-focal-text]')!.textContent).toBe('Focus: 25% / 75%');
+		expect([x(), y()]).toEqual(['0.25', '0.75']);
 
-		document.querySelector<HTMLElement>('[data-media-focal-clear]')!.click();
+		reset().click();
 
-		expect(document.querySelector<HTMLInputElement>('[data-media-focal-x]')!.value).toBe('');
-		expect(document.querySelector<HTMLElement>('[data-media-focal-marker]')!.hidden).toBe(true);
-		expect(document.querySelector('[data-media-focal-text]')!.textContent).toBe('No focus');
+		expect([x(), y()]).toEqual(['', '']);
 	});
 
-	it('ignores keyboard activation, which has no position', () => {
-		screen('a');
+	it('starts from the stored point and moves by keys', async () => {
+		await stage({ x: 0.3, y: 0.4 });
+		expect(marker().style.left).toBe('30%');
 
-		document.querySelector<HTMLElement>('[data-media-focal]')!.click();
+		marker().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
 
-		expect(document.querySelector<HTMLInputElement>('[data-media-focal-x]')!.value).toBe('');
+		expect([x(), y()]).toEqual(['0.31', '0.4']);
+	});
+
+	it('keeps the stage when another region swaps', async () => {
+		await stage({ x: 0.3, y: 0.4 });
+		const before = marker();
+
+		document.dispatchEvent(new Event('htmx:after:swap'));
+		await new Promise((resolve) => setTimeout(resolve));
+
+		expect(marker()).toBe(before);
 	});
 });
 

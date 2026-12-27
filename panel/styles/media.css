@@ -415,17 +415,6 @@
 		background-color: var(--cms-color-surface-sunken);
 		border-radius: var(--cms-radius-md);
 		overflow: hidden;
-
-		/* An image's preview is the button that sets its focal point. */
-		&:is(button) {
-			cursor: crosshair;
-		}
-
-		& img {
-			max-width: 100%;
-			max-height: 16rem;
-			object-fit: contain;
-		}
 	}
 
 	& .cms-media-detail-preview-icon {
@@ -433,17 +422,27 @@
 		color: var(--cms-color-text-subtle);
 	}
 
-	& .cms-media-detail-focal {
-		position: absolute;
-		width: 0.85rem;
-		height: 0.85rem;
-		/* Sits on arbitrary media: a white ring inside a dark one, both themes. */
-		border: 2px solid var(--cms-color-white);
-		border-radius: 50%;
-		background-color: var(--cms-color-neutral-900);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--cms-color-black) 40%, transparent);
-		transform: translate(-50%, -50%);
-		pointer-events: none;
+	/* The image stage in the inspector's width: the previews below the status. */
+	& .cms-media-detail-stage {
+		display: flex;
+		flex-direction: column;
+		gap: var(--cms-space-3);
+
+		& .cms-image-details-preview {
+			flex: 0 0 auto;
+			height: 16rem;
+
+			/* Until the script puts the stage in its place. */
+			& > img {
+				max-width: 100%;
+				max-height: 100%;
+			}
+		}
+
+		& .cms-image-details-focus-bar {
+			flex-direction: column;
+			gap: var(--cms-space-3);
+		}
 	}
 
 	& .cms-media-detail-meta {
@@ -460,20 +459,6 @@
 
 		& dt {
 			color: var(--cms-color-text-subtle);
-		}
-	}
-
-	& .cms-media-detail-focal-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--cms-space-2);
-		font-size: var(--cms-font-size-sm);
-		color: var(--cms-color-text-muted);
-
-		& [hidden] {
-			display: none;
 		}
 	}
 
