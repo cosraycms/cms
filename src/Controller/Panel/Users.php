@@ -20,7 +20,6 @@ use Cosray\Panel\FormPatch;
 use Cosray\Panel\System;
 use Cosray\Security\Policy;
 use Cosray\Session;
-use Cosray\Uid;
 use Cosray\User;
 use Cosray\User\Fields;
 use Cosray\User\PasswordPolicy;
@@ -390,17 +389,7 @@ final class Users extends Panel
 			throw new HttpNotFound($this->request);
 		}
 
-		return new ($this->types->class($type))([
-			'usr' => 0,
-			'uid' => new Uid(Uid::ALPHABET_LOWERCASE_WORD_SAFE, 13)->generate(),
-			'type' => $type,
-			'email' => '',
-			'password' => '',
-			'active' => true,
-			'created' => '',
-			'changed' => '',
-			'deleted' => null,
-		]);
+		return $this->types->blank($type);
 	}
 
 	/** Changing one's own password must not end the session doing it. */

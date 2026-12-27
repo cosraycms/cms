@@ -17,10 +17,9 @@ abstract class Handler
 	protected function capabilityErrorMessage(Field $field, string $capabilityClass): string
 	{
 		$fieldType = $field::class;
-		$nodeType = $field->owner::class;
 
 		return (
-			"The field \"{$field->name}\" (type: {$fieldType}) of node {$nodeType} "
+			"The field \"{$field->name}\" (type: {$fieldType}) "
 				. "cannot be used with the capability {$capabilityClass}"
 		);
 	}

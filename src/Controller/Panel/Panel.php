@@ -19,8 +19,6 @@ use Cosray\Collection\Ref;
 use Cosray\Collection\Schemas;
 use Cosray\Config;
 use Cosray\Context;
-use Cosray\Contract\Columns;
-use Cosray\Contract\Entries;
 use Cosray\Exception\RuntimeException;
 use Cosray\Icons\Provider as IconProvider;
 use Cosray\Locale;
@@ -486,9 +484,7 @@ abstract class Panel
 	}
 
 	/**
-	 * The panel listing of a registered collection. A collection class is
-	 * only instantiated when it implements Entries or Columns; it is then
-	 * created for the request and shares the listing's CMS instance.
+	 * The panel listing of a registered collection, created for the request.
 	 */
 	protected function listing(Ref $ref): Listing
 	{
@@ -497,13 +493,14 @@ abstract class Panel
 		assert($context instanceof Context, 'The request context must be available');
 		$cms = $creator->resolve(Cms::class, predefinedTypes: [Context::class => $context]);
 		assert($cms instanceof Cms, 'The CMS must be available');
-		$collection = is_a($ref->class, Entries::class, true) || is_a($ref->class, Columns::class, true)
-			? $context->create($ref->class, [Cms::class => $cms])
-			: null;
-		$schemas = $this->container->instance(Schemas::class);
-		$types = $this->container->instance(Types::class);
 
-		return new Listing($schemas->of($ref->class), $cms, $types, $collection);
+		return Listing::of(
+			$ref->class,
+			$context,
+			$cms,
+			$this->container->instance(Schemas::class),
+			$this->container->instance(Types::class),
+		);
 	}
 
 	/**

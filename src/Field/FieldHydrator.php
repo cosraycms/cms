@@ -164,10 +164,14 @@ class FieldHydrator
 	}
 
 	/**
+	 * One field of an owner whose stored content is `$content`.
+	 *
+	 * @internal
+	 *
 	 * @param class-string<Field> $fieldType
 	 * @param array<string, mixed> $content
 	 */
-	protected function initField(
+	public function initField(
 		ReflectionProperty $property,
 		string $fieldType,
 		array $content,

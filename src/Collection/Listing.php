@@ -7,6 +7,7 @@ namespace Cosray\Collection;
 use Cosray\Cms;
 use Cosray\CollectionListMeta;
 use Cosray\Column;
+use Cosray\Context;
 use Cosray\Contract\Columns;
 use Cosray\Contract\Entries;
 use Cosray\Exception\RuntimeException;
@@ -77,6 +78,21 @@ final class Listing
 			'title',
 			...array_merge(...array_map(static fn(Column $column): array => $column->searched(), $this->columns)),
 		]));
+	}
+
+	/**
+	 * The listing of a collection class, which is only instantiated when it
+	 * implements Entries or Columns; it then shares the listing's CMS instance.
+	 *
+	 * @param class-string $class
+	 */
+	public static function of(string $class, Context $context, Cms $cms, Schemas $schemas, Types $types): self
+	{
+		$collection = is_a($class, Entries::class, true) || is_a($class, Columns::class, true)
+			? $context->create($class, [Cms::class => $cms])
+			: null;
+
+		return new self($schemas->of($class), $cms, $types, $collection);
 	}
 
 	/**

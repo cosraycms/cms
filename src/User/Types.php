@@ -9,6 +9,7 @@ use Cosray\Schema\Handle;
 use Cosray\Schema\Label;
 use Cosray\Schema\Roles;
 use Cosray\Security\Policy;
+use Cosray\Uid;
 use Cosray\User;
 use ReflectionClass;
 
@@ -54,6 +55,22 @@ final class Types
 	public function class(string $handle): string
 	{
 		return $this->classes[$handle] ?? User::class;
+	}
+
+	/** An account of the type that is not stored yet. */
+	public function blank(string $handle): User
+	{
+		return new ($this->class($handle))([
+			'usr' => 0,
+			'uid' => new Uid(Uid::ALPHABET_LOWERCASE_WORD_SAFE, 13)->generate(),
+			'type' => $handle,
+			'email' => '',
+			'password' => '',
+			'active' => true,
+			'created' => '',
+			'changed' => '',
+			'deleted' => null,
+		]);
 	}
 
 	public function label(string $handle): string

@@ -20,6 +20,7 @@ use Celema\Verba\Tool\PhpScanner;
 use Celema\Verba\Verba;
 use Cosray\App;
 use Cosray\Commands\ActivateUser;
+use Cosray\Commands\CheckSchema;
 use Cosray\Commands\CleanMedia;
 use Cosray\Commands\CreateToken;
 use Cosray\Commands\CreateUser;
@@ -135,6 +136,7 @@ final class Commands
 			PruneJobs::class,
 			SendTestMail::class,
 			ShowSystemInfo::class,
+			CheckSchema::class,
 			MaintenanceOn::class,
 			MaintenanceOff::class,
 			MaintenanceStatus::class,

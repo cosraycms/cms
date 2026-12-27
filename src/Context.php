@@ -288,7 +288,7 @@ final class Context
 	private static function absentRequest(): Request
 	{
 		return new ReflectionClass(Request::class)->newLazyProxy(static function (): never {
-			throw new Exception\RuntimeException(
+			throw new Exception\RequestUnavailable(
 				'There is no HTTP request here: commands, jobs and the node writer run without one.',
 			);
 		});

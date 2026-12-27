@@ -265,7 +265,7 @@ Content, users, permissions and media are read per request. Changes to code, tem
 
 ## Console commands
 
-[Cosray\Console\Commands](../src/Console/Commands.php) registers the migration commands, index rebuilds, panel asset publishing, the user and token commands, the [job queue](queue.md) commands, `mail:test` for the [mail](mail.md) setup, the [maintenance mode](maintenance.md) commands, and `system:info`, which reports what the [system info](#system-info) page does, for the console's own PHP, and exits with 1 on a problem; `--json` prints it as JSON. `php run help` lists the commands actually registered by the application; app-specific commands resolve lazily.
+[Cosray\Console\Commands](../src/Console/Commands.php) registers the migration commands, index rebuilds, panel asset publishing, the user and token commands, the [job queue](queue.md) commands, `mail:test` for the [mail](mail.md) setup, the [maintenance mode](maintenance.md) commands, and `system:info`, which reports what the [system info](#system-info) page does, for the console's own PHP, and exits with 1 on a problem; `--json` prints it as JSON. [`schema:check`](#checking-the-schema) looks for mistakes in the site's classes. `php run help` lists the commands actually registered by the application; app-specific commands resolve lazily.
 
 A project `run` script can load a `config/console.php` returning the runner:
 
@@ -308,6 +308,19 @@ The server watches files by default and updates open pages when a file matching 
 It renders nothing unless the dev server is watching, so it can stay in production layouts. The script URL uses the host the page was requested under, so live reload also works on other devices or in virtual machines when the server listens there, for example with `--host=0.0.0.0`. The [`celema/server` README](https://codefloe.com/celema/server) covers watch patterns, ports, and how pages opt out of morphing.
 
 Commands can inject `Cms`, `Context`, `Config`, `Database`, `Locales`, and `Cosray\Node\Writer`. They run with the default content locale and a Verba translator but without an HTTP request or session; a node they build gets a `Request` stand-in that throws once it is used. Use `Context::withLocale()` for locale-specific work.
+
+### Checking the schema
+
+Many mistakes in a node class show only once an editor opens a node of that type: an attribute on a field it does not fit, a block type that does not exist, a [common block](blocks.md) the field does not allow. `php run schema:check` builds a blank entry of every registered node and user type and the listing of every collection, as the panel does. It names each mistake with its class and field, those in row and block types included, and exits with 1 if there is one:
+
+```text
+problem      App\Node\Article::$content: Blocks field 'content' allows unknown block type 'App\Block\Quote'
+not checked  App\Node\Article::$author: Needs the database, which is not reachable.
+
+Checked 12 node types, 4 collections and 1 user type with 86 fields: 1 problem, 1 not checked.
+```
+
+The check needs no database, so it can run in CI or before a deploy. What a class itself reads from the database, such as a field that offers the users as options, is not checked while the database is not reachable, nor is a type that reads the HTTP request when it is built; neither fails the check. Mistakes on the class itself, such as an unknown name in `#[FieldOrder]`, stop every command and page once the app registers the type. A rule name in `#[Validate]` is only looked up when a value is validated, so the check does not find a wrong one. [SchemaCheck](../src/SchemaCheck.php) returns the report as plain data.
 
 ### Creating content
 
