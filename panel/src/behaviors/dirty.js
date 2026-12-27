@@ -125,6 +125,14 @@ function settle() {
 	}
 }
 
+/**
+ * Lets the page go without another question, for a request that was asked
+ * already and now reloads it.
+ */
+export function release() {
+	dirtyForm = null;
+}
+
 /** @returns {() => void} */
 export function install() {
 	document.addEventListener('input', mark);

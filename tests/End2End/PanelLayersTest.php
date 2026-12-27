@@ -157,6 +157,21 @@ final class PanelLayersTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//*[@id="area-nav" and @hx-swap-oob="true"]', $html);
 	}
 
+	/** The panel reloads when a page names other assets than the document it is swapped into. */
+	public function testASwappedPageNamesTheAssetsOfItsDocument(): void
+	{
+		$found = [];
+		$this->assertSame(
+			1,
+			preg_match('~COSRAY_ASSETS_PATH = "([^"]+)"~', $this->layerHtml(), $found),
+		);
+
+		foreach (['main#main', 'div#frame'] as $target) {
+			$html = $this->layerHtml(['HX-Request' => 'true', 'HX-Boosted' => 'true', 'HX-Target' => $target]);
+			$this->assertHtmlNodeCount(1, "//meta[@name='panel-assets' and @content='{$found[1]}']", $html);
+		}
+	}
+
 	/**
 	 * htmx restores history by swapping the element marked `hx-history-elt`,
 	 * which is the shell. The scripts sit outside it and stay untouched, and
