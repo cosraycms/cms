@@ -142,6 +142,21 @@ $node->execute([
 	'title' => json_encode(['en' => 'Notice']),
 ]);
 
+// Online and without drafts, with texts in English alone.
+$type = (int) $db->query("INSERT INTO cms.types (handle) VALUES ('venue') RETURNING type")->fetchColumn();
+
+foreach (['direct', 'spoken', 'german'] as $name) {
+	$node->execute([
+		'uid' => "browser{$name}",
+		'type' => $type,
+		'content' => json_encode([
+			'name' => ['type' => 'Cosray\\Field\\Text', 'value' => ['en' => 'Town hall']],
+			'directions' => ['type' => 'Cosray\\Field\\Textarea', 'value' => ['en' => 'Next to the market']],
+		]),
+		'title' => json_encode(['en' => 'Town hall']),
+	]);
+}
+
 $db->exec(
 	"WITH revision AS (
 		INSERT INTO cms.revisions (node, editor, content, settings)

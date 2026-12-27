@@ -163,6 +163,55 @@ test('an editor opened without the library uploads and offers no browsing', asyn
 	await expect(uploading.getByRole('button', { name: 'Choose from media' })).toHaveCount(0);
 });
 
+test('an editor opened in the order of its host starts and falls back in that order', async ({
+	page,
+}) => {
+	await host(
+		page,
+		await handoff(page, { edit: 'browserspoken', locales: ['de', 'en'], locale: 'de' }),
+	);
+	const frame = page.frameLocator('iframe');
+	const languages = frame.getByRole('radiogroup', { name: 'Content language' }).first();
+	const directions = frame.getByLabel('Directions');
+
+	await expect(languages.getByRole('radio')).toHaveText(['Deutsch', 'English']);
+	await expect(languages.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
+	await expect(directions).toHaveValue('');
+	await expect(directions).toHaveAttribute('placeholder', 'Next to the market');
+	await expect(frame.getByText('Fallback from English').first()).toBeVisible();
+
+	// The first language is the one a required text is needed in.
+	await directions.fill('Neben dem Markt');
+	await frame.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(frame.locator('.cms-field[data-field="name"] .cms-field-error')).toBeVisible();
+
+	await frame.getByLabel('Name').fill('Rathaus');
+	await frame.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.locator('#messages')).toContainText('{"type":"cms-ok","uid":"browserspoken"}');
+
+	await languages.getByRole('radio', { name: 'English' }).click();
+	await expect(frame.getByLabel('Name')).toHaveValue('Town hall');
+	await expect(directions).toHaveValue('Next to the market');
+});
+
+test('an editor opened in one language shows no other and leaves it as it is', async ({ page }) => {
+	await host(page, await handoff(page, { edit: 'browsergerman', locales: ['de'] }));
+	const frame = page.frameLocator('iframe');
+
+	await expect(frame.getByLabel('Name')).toHaveValue('');
+	await expect(frame.getByRole('radiogroup', { name: 'Content language' })).toHaveCount(0);
+	await expect(frame.getByText('Town hall')).toHaveCount(0);
+
+	await frame.getByLabel('Name').fill('Rathaus');
+	await frame.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.locator('#messages')).toContainText('{"type":"cms-ok","uid":"browsergerman"}');
+
+	const stored = await page.request.get('/api/nodes/browsergerman?view=source', {
+		headers: { Authorization: `Bearer ${TOKEN}` },
+	});
+	expect((await stored.json()).content.name.value).toEqual({ en: 'Town hall', de: 'Rathaus' });
+});
+
 test('a frame whose session is unknown tells its host', async ({ page }) => {
 	await host(page, `http://127.0.0.1:2140/panel/~${'0'.repeat(64)}/node/browserarticle`);
 
