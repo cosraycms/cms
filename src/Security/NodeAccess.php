@@ -79,8 +79,17 @@ final class NodeAccess
 	 */
 	public function serves(?User $user, object $node): bool
 	{
-		$class = Wrapper::unwrap($node)::class;
+		return $this->servesType($user, Wrapper::unwrap($node)::class);
+	}
 
+	/**
+	 * serves() for all nodes of a type, which a query can leave out before
+	 * it reads them.
+	 *
+	 * @param class-string $class
+	 */
+	public function servesType(?User $user, string $class): bool
+	{
 		return !$this->declaresRead($class) || $this->allows($user, self::READ, $class);
 	}
 

@@ -45,10 +45,6 @@ final readonly class Sitemap
 		}
 
 		foreach ($this->cms->nodes()->types(...$types)->order('uid') as $node) {
-			if (!$this->access->serves(null, $node)) {
-				continue;
-			}
-
 			$changed = new DateTimeImmutable((string) $node->meta('changed'));
 
 			$indexed = $this->seo->indexed($node);
@@ -66,7 +62,7 @@ final readonly class Sitemap
 		$handles = [];
 
 		foreach ($this->context->nodeClasses()->all() as $handle => $class) {
-			if ((bool) $this->types->get($class, 'sitemap', false)) {
+			if ((bool) $this->types->get($class, 'sitemap', false) && $this->access->servesType(null, $class)) {
 				$handles[] = $handle;
 			}
 		}
