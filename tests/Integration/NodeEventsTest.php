@@ -398,6 +398,26 @@ final class NodeEventsTest extends IntegrationTestCase
 		$this->assertSame([0, "The publication rows match the node types.\n"], $run(false));
 	}
 
+	public function testTheCommandOnlyWarnsAboutLeftoverWorkingCopies(): void
+	{
+		$type = $this->createTestType('test-setting');
+		$nodeId = $this->createTestNode(['uid' => 'command-setting', 'type' => $type, 'published' => true]);
+		$this->createTestDraft($nodeId, []);
+		$command = new SyncPublications(new Publications($this->db(), $this->services->types, [
+			'test-setting' => TestSetting::class,
+		]));
+
+		foreach ([false, true] as $apply) {
+			$buffer = new Buffer();
+
+			$this->assertSame(0, $command(new Io($buffer), apply: $apply));
+			$this->assertStringContainsString(
+				'Warning: command-setting (test-setting) has a working copy its type no longer shows',
+				$buffer->output(),
+			);
+		}
+	}
+
 	/** @return array<string, mixed> */
 	private function payload(string $uid, string $title, bool $published = true): array
 	{

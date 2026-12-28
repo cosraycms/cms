@@ -13,6 +13,9 @@ use Cosray\Node\Publications;
  * Brings the publication rows in line with the node types after a type
  * turned into a record or out of one. Without `--apply` it only reports,
  * and exits with 1 on a mismatch, so a deploy can stop on it.
+ *
+ * Working copies left on types without drafts only print a warning, as in
+ * Migration\PublicationCheck: what becomes of them is an editor's decision.
  */
 #[Command(
 	'db:publications',
@@ -36,7 +39,7 @@ final class SyncPublications
 
 		foreach ($check['drafts'] as $node) {
 			$io->line(
-				'%s (%s) has a working copy its type no longer shows; apply or discard it first.',
+				'Warning: %s (%s) has a working copy its type no longer shows; the next save drops it.',
 				$node['uid'],
 				$node['type'],
 			);
@@ -51,7 +54,7 @@ final class SyncPublications
 				$publish ? ', published' : '',
 			);
 
-			return $check['drafts'] === [] ? 0 : 1;
+			return 0;
 		}
 
 		foreach ($check['stale'] as $node) {
@@ -62,15 +65,13 @@ final class SyncPublications
 			$io->line('%s (%s) has no publication row.', $node['uid'], $node['type']);
 		}
 
-		if ($check['stale'] === [] && $check['missing'] === [] && $check['drafts'] === []) {
+		if ($check['stale'] === [] && $check['missing'] === []) {
 			$io->line('The publication rows match the node types.');
 
 			return 0;
 		}
 
-		if ($check['stale'] !== [] || $check['missing'] !== []) {
-			$io->line('Run this again with <strong>--apply</strong> to sync them.');
-		}
+		$io->line('Run this again with <strong>--apply</strong> to sync them.');
 
 		return 1;
 	}
