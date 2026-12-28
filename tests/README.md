@@ -19,6 +19,8 @@ composer docs:lint
 
 The scripts run PHPUnit through [phpunit.php](phpunit.php), which turns Xdebug off, as a loaded Xdebug slows every test, and measures coverage with PCOV when it is loaded, with Xdebug otherwise. PCOV takes about half the time.
 
+It also turns off PostgreSQL's JIT for the connections of the run, through `PGOPTIONS`: tests roll their rows back, so the planner has no useful statistics, overestimates the node queries and compiles them for longer than they run. Options you set in `PGOPTIONS` yourself take precedence, such as `PGOPTIONS='-c jit=on'`.
+
 For a narrower run:
 
 ```bash
