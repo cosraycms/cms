@@ -382,6 +382,13 @@ final class Migration implements MigrationContract
 }
 ```
 
+Content saved through `Api\Writer`, `Node\Writer` or the store is validated as a whole, against the types of the code that runs the migration, not of the code it was written with. In development each migration meets the types of its day; a deploy runs all pending ones with the code of the release. A later commit that changes a field, such as from `Number` to `Decimal`, therefore breaks an older migration that writes nodes of that type, even one that leaves the field alone, as the stored value no longer fits when it runs. Two rules avoid this:
+
+- Bring the stored content of a type to its current shape before the first migration that writes its nodes. A commit that changes the shape of a field puts the conversion into that older migration when it has not run everywhere yet, and also into one of its own for the databases where it has. Write the conversion so that it leaves converted content alone.
+- Change only the shape of stored content through [Migration\Content](../src/Migration/Content.php), which reads and writes it without the types.
+
+Before a deploy, try its migrations on a copy of the database they are meant for, with `php run db:migrations --test-run`: the development database already ran the older ones and does not show the problem.
+
 ## Plugins
 
 Runtime plugins implement [Cosray\Plugin\Plugin](../src/Plugin/Plugin.php) and register through [Registrar](../src/Plugin/Registrar.php):
