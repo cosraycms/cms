@@ -9,18 +9,36 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class Html
 {
+	/** Elements without an end tag. */
+	private const array VOID = [
+		'area',
+		'base',
+		'br',
+		'col',
+		'embed',
+		'hr',
+		'img',
+		'input',
+		'link',
+		'meta',
+		'source',
+		'track',
+		'wbr',
+	];
+
 	/**
-	 * @param int $limit
+	 * The first `$limit` words, with the ellipsis when there are more. A word
+	 * is what stands between spaces and holds a letter or a number, so the cut
+	 * never falls inside a word, a tag or an entity.
+	 *
 	 * @param array<string>|string $allowedtags
-	 * @param string $ellipsis
-	 * @return string
 	 */
 	public static function excerpt(
 		string $html,
-		$limit = 30,
-		$allowedtags = '',
-		$ellipsis = '…',
-	) {
+		int $limit = 30,
+		array|string $allowedtags = '',
+		string $ellipsis = '…',
+	): string {
 		// Rendered rich text has no whitespace between blocks; without it, their words run together.
 		$spaced = (string) preg_replace(
 			'~</(?:address|blockquote|dd|div|dt|figcaption|h[1-6]|li|p|pre|td|th)>|<br\s*/?>~i',
@@ -28,46 +46,56 @@ class Html
 			$html,
 		);
 		$result = trim((string) preg_replace('/\s+/', ' ', strip_tags($spaced, $allowedtags)));
+		$chunks = [];
+		preg_match_all('/(?:<[^>]*>|[^ ])++/', $result, $chunks, PREG_OFFSET_CAPTURE);
+		$words = 0;
 
-		if (str_word_count($result, 0) > $limit) {
-			$words = str_word_count($result, 2);
-			$pos = array_keys($words);
-			$result = substr($result, 0, $pos[$limit]) . $ellipsis;
+		foreach ($chunks[0] as [$chunk, $offset]) {
+			$text = html_entity_decode(strip_tags($chunk));
+
+			if (preg_match('/[\p{L}\p{N}]/u', $text) !== 1) {
+				continue;
+			}
+
+			if (++$words > $limit) {
+				$result = substr($result, 0, $offset) . $ellipsis;
+
+				break;
+			}
 		}
 
 		return self::balanceTags($result);
 	}
 
-	/**
-	 * Idea from this answer: https://stackoverflow.com/a/1725345.
-	 *
-	 * TODO: handle <br> etc.
-	 */
+	/** Closes the elements the text leaves open. */
 	public static function balanceTags(string $text): string
 	{
-		// Find all opened tags in the front string
 		$tags = [];
-		preg_match_all(
-			'/<\\s*([a-z][\\w]*)(?: +\\w*\\s*=\\s*"[\\s\w?\\/%&=#^$_:()*^-]+")*\\s*>/i',
-			$text,
-			$tags,
-			PREG_OFFSET_CAPTURE,
-		);
-		array_shift($tags); // get rid of the complete match from preg_match_all
+		preg_match_all('~<(/?)([a-z][a-z0-9-]*)[^>]*>~i', $text, $tags, PREG_SET_ORDER);
+		$open = [];
 
-		// Check if the opened arrays have been closed in the front string
-		$unclosed = [];
+		foreach ($tags as [, $slash, $name]) {
+			$name = strtolower($name);
 
-		foreach ($tags[0] as $t) {
-			[$tag, $pos] = $t;
+			if (in_array($name, self::VOID, true)) {
+				continue;
+			}
 
-			if (strpos($text, '</' . $tag, $pos) === false) {
-				$unclosed[] = $tag;
+			if ($slash === '') {
+				$open[] = $name;
+
+				continue;
+			}
+
+			$last = array_find_key(array_reverse($open, true), static fn(string $tag): bool => $tag === $name);
+
+			if ($last !== null) {
+				array_splice($open, $last);
 			}
 		}
 
-		foreach (array_reverse($unclosed) as $tag) {
-			$text .= '</' . $tag . '>';
+		foreach (array_reverse($open) as $name) {
+			$text .= "</{$name}>";
 		}
 
 		return $text;
