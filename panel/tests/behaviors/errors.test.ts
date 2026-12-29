@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { activate, deactivate } from '@celema/verba';
 import { install as installErrors } from '../../src/behaviors/errors';
 import { install as installRepeater } from '../../src/behaviors/repeater';
 import { install as installContentLocales } from '../../src/behaviors/content-locales';
+import { catalog } from '../catalog';
 
 function editor(): void {
 	document.body.innerHTML = `
@@ -615,6 +617,103 @@ describe('errors behavior', () => {
 				(note) => note.textContent,
 			),
 		).toEqual(['Title is too short', 'Title has a bad format']);
+	});
+
+	describe('in rows', () => {
+		const row = (kind: string, index: string, type: string, inner = '') => `
+			<div class="${kind}" data-repeater-row data-row-label="${type}" data-meta-owner>
+				<div class="cms-field" data-field="link">
+					<div class="cms-field-label"><span class="cms-field-name">Link</span></div>
+					<div class="cms-field-control">
+						<input name="content[rows][value][zxx]${index}[fields][link][value][zxx]" type="text" />${inner}
+					</div>
+				</div>
+				<dialog data-dialog="meta">
+					<input name="content[rows][value][zxx]${index}[meta][class][zxx]" type="text" />
+				</dialog>
+			</div>`;
+
+		function rows(html: string): HTMLElement {
+			document.getElementById('node-editor-form')!.insertAdjacentHTML(
+				'beforeend',
+				`<div class="cms-field" data-field="rows">
+					<div class="cms-field-label"><span class="cms-field-name">Rows</span></div>
+					<div class="cms-field-control"><div data-repeater>${html}</div></div>
+				</div>`,
+			);
+
+			return field('rows').querySelector<HTMLElement>('[data-repeater]')!;
+		}
+
+		const problem = (index: (string | number)[], ...rest: string[]): Item => ({
+			path: ['content', 'rows', 'value', 'zxx', ...index, ...rest],
+			message: 'Invalid',
+		});
+		const link = ['fields', 'link', 'value', 'zxx'];
+
+		beforeEach(() => {
+			activate(catalog('en'));
+		});
+
+		afterEach(() => deactivate());
+
+		it('names a block by its place and type, a split by its parts', () => {
+			rows(`
+				${row('cms-block', '[0]', 'Text')}
+				<div class="cms-block is-split" data-repeater-row data-meta-owner>
+					<div data-repeater>
+						${row('cms-block', '[1][blocks][0]', 'Image')}
+						${row('cms-block', '[1][blocks][1]', 'Button')}
+					</div>
+				</div>
+				${row('cms-block', '[2]', 'Button')}`);
+
+			const box = respond([
+				problem([1, 'blocks', 1], ...link),
+				problem([2], ...link),
+				problem([0], 'meta', 'class', 'zxx'),
+			]);
+
+			expect(chips(box)).toEqual([
+				'Rows › Block 3 (Button) › Link →',
+				'Rows › Block 4 (Button) › Link →',
+				'Rows › Block 1 (Text) →',
+			]);
+			expect(document.querySelector('.cms-node-problems-entries strong')?.textContent).toBe(
+				'Rows › Block 3 (Button) › Link',
+			);
+		});
+
+		it('names a list item, and does not count the items nested in another', () => {
+			const nested = `
+				<div class="cms-field" data-field="inner"><div class="cms-field-control">
+					<div data-repeater>${row('cms-entries-row', '[0][fields][inner][0]', 'Inner')}</div>
+				</div></div>`;
+			rows(row('cms-entries-row', '[0]', 'Date', nested) + row('cms-entries-row', '[1]', 'Date'));
+
+			expect(chips(respond([problem([1], ...link)]))).toEqual(['Rows › Item 2 (Date) › Link →']);
+		});
+
+		it('follows rows that move and drops the problems of one removed', () => {
+			const list = rows(
+				row('cms-block', '[0]', 'Text') +
+					row('cms-block', '[1]', 'Image') +
+					row('cms-block', '[2]', 'Button'),
+			);
+			const box = respond([problem([1], ...link), problem([2], ...link)]);
+			const change = () => list.dispatchEvent(new Event('change', { bubbles: true }));
+
+			list.prepend(list.lastElementChild!);
+			change();
+			expect(chips(box)).toEqual([
+				'Rows › Block 3 (Image) › Link →',
+				'Rows › Block 1 (Button) › Link →',
+			]);
+
+			list.firstElementChild!.remove();
+			change();
+			expect(chips(box)).toEqual(['Rows › Block 2 (Image) › Link →']);
+		});
 	});
 
 	it('asks for a missing value instead of repeating the label', () => {

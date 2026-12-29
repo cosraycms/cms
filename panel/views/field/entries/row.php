@@ -22,7 +22,7 @@ $summary = EntrySummary::of($entryType, $fieldsData, $assets, $defaultLocale);
 $open = $rowData === null;
 $readonly = (bool) (u($readonly ?? null) ?? false);
 ?>
-<div class="cms-entries-row" data-repeater-row>
+<div class="cms-entries-row" data-repeater-row data-row-label="<?= $this->escape($label) ?>">
 	<div class="cms-entries-summary">
 		<?php if (!$readonly): ?>
 			<span class="cms-entries-grip" data-repeater-grip title="<?= $this->escape(__('field:drag-item')) ?>">

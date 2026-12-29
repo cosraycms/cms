@@ -122,6 +122,7 @@ $retype = count($blockTypes) > 1;
 <div
 	class="cms-block<?= $bare ? ' is-bare' : '' ?>"
 	data-repeater-row
+	data-row-label="<?= $this->escape($label) ?>"
 	data-meta-owner
 	<?= $layout->placed() ? 'data-placed' : '' ?>
 	style="<?= $this->escape($style) ?>">

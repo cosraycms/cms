@@ -76,3 +76,29 @@ test('a failed save marks element controls and hands them focus', async ({ page 
 	await expect(body).not.toHaveAttribute('aria-invalid');
 	await expect(summary.locator('.cms-errors-chip')).toHaveText(['Picture →']);
 });
+
+test('a failed save names the block a problem is in and marks its frame', async ({ page }) => {
+	await openNode(page, 'article');
+	const sections = page.locator('.cms-field[data-field="sections"]');
+	const summary = page.locator('#editor-errors');
+	const blocks = sections.locator('.cms-block');
+
+	for (const count of [1, 2]) {
+		await sections.locator('.cms-blocks-editor-adder').click();
+		await page.getByRole('menuitem', { name: 'Heading' }).click();
+		await expect(blocks).toHaveCount(count);
+	}
+
+	await blocks.first().getByRole('textbox').fill('Filled in');
+	await save(page);
+
+	await expect(summary.locator('.cms-errors-chip')).toHaveText([
+		'Sections › Block 2 (Heading) › Heading text →',
+	]);
+	await summary.locator('.cms-errors-chip').click();
+	await expect(blocks.last().getByRole('textbox')).toBeFocused();
+	await page.getByLabel('Title').focus();
+	const frame = (index: number) =>
+		blocks.nth(index).evaluate((element) => getComputedStyle(element).borderTopColor);
+	expect(await frame(1)).not.toBe(await frame(0));
+});

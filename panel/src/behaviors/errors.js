@@ -29,6 +29,8 @@ const INVALID = 'data-invalid';
 const MESSAGE = 'data-error-message';
 const NOTE = 'cms-error-';
 const BADGE_TEXT = 'cms-error-badge-text';
+// A block or list item; a split is none, its parts are.
+const ROW = '[data-row-label]';
 const EMPTY = new Set(['missing', 'null', 'rule.required']);
 
 /**
@@ -43,7 +45,6 @@ const EMPTY = new Set(['missing', 'null', 'rule.required']);
  * @typedef {object} Problem
  * @property {Element} field
  * @property {Path} path
- * @property {string} label
  * @property {Issue[]} issues
  * @property {boolean} open
  */
@@ -423,23 +424,44 @@ function request(control) {
 }
 
 /**
- * The field's name, led by the names of the fields it sits in.
+ * A block or list item as the user finds it: its place among the field's
+ * rows, where a split counts as its parts, and its type.
  *
- * @param {Element} control
- * @param {Path} path
+ * @param {HTMLElement} row
  * @returns {string}
  */
-function labelOf(control, path) {
+function rowName(row) {
+	const field = row.parentElement?.closest('.cms-field');
+	const rows = [...(field?.querySelectorAll(ROW) ?? [])].filter(
+		(other) => other.parentElement?.closest('.cms-field') === field,
+	);
+	const args = { position: rows.indexOf(row) + 1, type: row.dataset.rowLabel ?? '' };
+
+	return row.classList.contains('cms-block')
+		? __('editor:error-block', args)
+		: __('editor:error-item', args);
+}
+
+/**
+ * The field's name, led by the names of the fields, blocks and list items
+ * it sits in.
+ *
+ * @param {Problem} problem
+ * @returns {string}
+ */
+function labelOf(problem) {
+	const control = problem.issues[0]?.control ?? problem.field;
 	const names = [];
 
 	for (
-		let field = control.closest('.cms-field');
-		field;
-		field = field.parentElement?.closest('.cms-field') ?? null
+		let element = control.closest(`.cms-field, ${ROW}`);
+		element;
+		element = element.parentElement?.closest(`.cms-field, ${ROW}`) ?? null
 	) {
-		const name = field
-			.querySelector(':scope > .cms-field-label .cms-field-name')
-			?.textContent?.trim();
+		const name =
+			element instanceof HTMLElement && element.matches(ROW)
+				? rowName(element)
+				: element.querySelector(':scope > .cms-field-label .cms-field-name')?.textContent?.trim();
 
 		if (name) {
 			names.unshift(name);
@@ -458,7 +480,7 @@ function labelOf(control, path) {
 	return (
 		own?.trim() ||
 		/** @type {HTMLElement | null} */ (control.closest('[data-field]'))?.dataset.field ||
-		String(path.at(-1))
+		String(problem.path.at(-1))
 	);
 }
 
@@ -618,7 +640,7 @@ function renderBox(box) {
 		const chips = create('ul', 'cms-errors-chips');
 
 		for (const problem of open) {
-			const chip = jumpTo(problem, create('button', 'cms-errors-chip', `${problem.label} `));
+			const chip = jumpTo(problem, create('button', 'cms-errors-chip', `${labelOf(problem)} `));
 			chip.append(create('span', undefined, '→'));
 			chip.lastElementChild?.setAttribute('aria-hidden', 'true');
 
@@ -677,7 +699,7 @@ function renderProblems() {
 			? __('editor:error-missing')
 			: __('editor:error-invalid');
 		const text = create('span', 'cms-node-problems-text');
-		text.append(create('strong', undefined, problem.label), ` – ${short}`);
+		text.append(create('strong', undefined, labelOf(problem)), ` – ${short}`);
 		const arrow = create('span', 'cms-node-problems-arrow', '→');
 		arrow.setAttribute('aria-hidden', 'true');
 		const button = jumpTo(problem, create('button'));
@@ -739,7 +761,7 @@ function paint(box) {
 		if (known) {
 			known.issues.push(issue);
 		} else {
-			problems.push({ field, path, label: labelOf(control, path), issues: [issue], open: true });
+			problems.push({ field, path, issues: [issue], open: true });
 		}
 	});
 
@@ -907,10 +929,31 @@ function problemAt(target, open) {
 	return undefined;
 }
 
+// Rows moved, came or went: the names follow, and a removed row takes its
+// problems along.
+function rearranged() {
+	const open = problems.filter((problem) => problem.open);
+
+	if (open.length === 0) {
+		return;
+	}
+
+	open
+		.filter((problem) => !problem.field.isConnected)
+		.forEach((problem) => {
+			problem.open = false;
+		});
+	render();
+}
+
 /**
  * @param {Event} event
  */
 function edit(event) {
+	if (event.target instanceof Element && event.target.matches('[data-repeater]')) {
+		rearranged();
+	}
+
 	const problem = problemAt(event.target, true);
 
 	if (!problem || (checkable(problem) && !filled(problem))) {

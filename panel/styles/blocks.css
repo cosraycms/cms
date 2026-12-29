@@ -484,6 +484,14 @@
 		display: none;
 	}
 
+	/* Holds a failed save's problem, maybe in its closed settings dialog. The
+	   frame paints over the field's edge; only the active block's outranks it. */
+	& .cms-block:where(:not(.is-split):is([data-invalid], :has([data-invalid]))) {
+		--block-edge: var(--cms-color-danger);
+		z-index: 3;
+		border-color: var(--block-edge);
+	}
+
 	/*
 	 * One active block: hover and focus as independent reveals showed two
 	 * blocks' controls at once. An open menu counts as focus, since a click
@@ -492,7 +500,7 @@
 	& .cms-block:focus-within,
 	& .cms-block:has(:popover-open),
 	&:not(:has(.cms-block:focus-within, .cms-block :popover-open)) .cms-block:hover {
-		border-color: var(--cms-color-border-strong);
+		border-color: var(--block-edge, var(--cms-color-border-strong));
 		border-style: solid;
 
 		& > .cms-block-chrome > .cms-block-tools {
