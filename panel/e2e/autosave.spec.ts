@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Route, test } from '@playwright/test';
 import { discardMine, head, mine, openNode, save } from './support';
 
 async function leaveEdits(page: Page, name: string, title: string): Promise<void> {
@@ -48,6 +48,30 @@ test('discarding unsaved changes returns to the stored state', async ({ page }) 
 	await expect(page.locator('#cms-toasts')).toContainText('Unsaved changes discarded');
 	await expect(page).not.toHaveURL(/_token/);
 	await page.reload();
+	await expect(mine(page)).toHaveAttribute('data-state', 'none');
+});
+
+test('an autosave still on its way does not bring discarded changes back', async ({ page }) => {
+	await openNode(page, 'later');
+	await edit(page, 'Kept first');
+
+	let hold: (route: Route) => void;
+	const held = new Promise<Route>((resolve) => (hold = resolve));
+	await page.route('**/autosave', (route) => hold(route));
+	await page.getByLabel('Title').fill('Not wanted either');
+	const late = await held;
+
+	const landed = page.waitForResponse((response) => response.url().endsWith('/autosave'));
+	const discarded = discardMine(page);
+	// Long enough for a discard that does not wait to overtake it.
+	await page.waitForTimeout(1000);
+	await late.continue();
+	await landed;
+	await discarded;
+	await page.unroute('**/autosave');
+
+	await page.reload();
+	await expect(page.getByLabel('Title')).not.toHaveValue(/Not wanted|Kept first/);
 	await expect(mine(page)).toHaveAttribute('data-state', 'none');
 });
 

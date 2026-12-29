@@ -223,6 +223,113 @@ describe('restored edits', () => {
 	});
 });
 
+describe('order', () => {
+	interface Context {
+		sourceElement: Element;
+		request: { method: string };
+		fetch: typeof fetch;
+	}
+
+	const write = vi.fn();
+	let answer: () => void;
+
+	/** Starts a form's request as htmx does, up to the call of its fetch. */
+	function request(id: string, method = 'POST'): Context {
+		const sourceElement = document.getElementById(id)!;
+		const ctx: Context = { sourceElement, request: { method }, fetch: write };
+		sourceElement.dispatchEvent(
+			new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx } }),
+		);
+		void ctx.fetch('/panel/node/page');
+
+		return ctx;
+	}
+
+	function finish(ctx: Context): void {
+		document.dispatchEvent(new CustomEvent('htmx:finally:request', { detail: { ctx } }));
+	}
+
+	beforeEach(() => {
+		write.mockReset();
+		write.mockResolvedValue(new Response('', { status: 200 }));
+	});
+
+	/** An editor whose autosave the server has not answered yet. */
+	async function sending(): Promise<void> {
+		post.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve(new Response('{"ok":true,"kept":true}', { status: 200 }));
+				}),
+		);
+		start();
+		document.body.insertAdjacentHTML('beforeend', '<form id="drop" data-autosave-drop></form>');
+		edit();
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(post).toHaveBeenCalledOnce();
+	}
+
+	it.each(['drop', 'node-editor-form'])(
+		'holds the request of %s until the autosave on its way is answered',
+		async (id) => {
+			await sending();
+			request(id);
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(write).not.toHaveBeenCalled();
+
+			answer();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(write).toHaveBeenCalledExactlyOnceWith('/panel/node/page');
+		},
+	);
+
+	it('holds a request no longer than five seconds', async () => {
+		await sending();
+		request('node-editor-form');
+		await vi.advanceTimersByTimeAsync(4900);
+		expect(write).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(200);
+		expect(write).toHaveBeenCalledOnce();
+	});
+
+	it('does not hold a request without an autosave on its way, nor one that only reads', async () => {
+		start();
+		request('node-editor-form');
+		expect(write).toHaveBeenCalledOnce();
+
+		uninstall.forEach((cleanup) => cleanup());
+		await sending();
+		request('drop', 'GET');
+		expect(write).toHaveBeenCalledTimes(2);
+	});
+
+	it('sends no autosave before a save is answered', async () => {
+		start();
+		edit();
+		const save = request('node-editor-form');
+		edit('Edited during the save');
+		await vi.advanceTimersByTimeAsync(20000);
+		expect(post).not.toHaveBeenCalled();
+
+		finish(save);
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(post).toHaveBeenCalledOnce();
+		expect(sentBody()).toMatchObject({
+			content: { title: { value: { en: 'Edited during the save' } } },
+		});
+	});
+
+	it('still sends the last edits when the page goes during a save', () => {
+		start();
+		edit();
+		request('node-editor-form');
+		window.dispatchEvent(new Event('pagehide'));
+
+		expect(post).toHaveBeenCalledOnce();
+	});
+});
+
 describe('reports', () => {
 	function reports(): string[] {
 		const states: string[] = [];
