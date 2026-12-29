@@ -26,6 +26,7 @@ $app = App::create($root, [
 	'app.secret' => 'browser-tests',
 	'path.public' => "{$root}/.run/public",
 	'log.file' => "{$root}/.run/var/log/app.log",
+	'maintenance.file' => "{$root}/.run/maintenance.json",
 	'path.views' => '/views',
 	'media.sizes' => ['wide' => ['width' => 600]],
 	'api.path' => '/api',

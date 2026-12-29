@@ -32,6 +32,12 @@ Paths in `maintenance.allow`, each with everything below it, are served as usual
 'maintenance.allow' => ['/health'],
 ```
 
+## In the panel
+
+Every panel page served while the mode is on shows a notice below the masthead, in an [embedded editor](api.md#embedded-editing) above the form: that changes cannot be saved until the update is done, with the `--message`, or, in a browser that opened the [bypass link](#passing-in-the-browser), that it can still save.
+
+The panel's scripts get a refusal without a page: `503` with `Retry-After` and `HX-Trigger: cosray:maintenance`, and nothing to swap. An editor opened before the mode began therefore keeps what was typed, shows the notice and says that nothing was changed. The save buttons stay enabled, so the user can save again without reloading: once a save or an [autosave](controls.md#autosave), which keeps trying by itself, passes, the notice goes away. A form sent without scripts, such as one in a browser without JavaScript, gets the maintenance page.
+
 ## Maintenance page
 
 Browsers get the template `maintenance`, looked up like the [error pages](application.md#views-and-errors): in `error.views`, else the site's views directory, then Cosray's own [maintenance page](../resources/error/maintenance.php). Cosray's page names the site by `app.title`, says that it is being updated, shows the message, reloads itself after `Retry-After` and speaks English or German, by the request's `Accept-Language`. A site with its own `maintenance.php` replaces it; its template gets:

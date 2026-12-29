@@ -350,6 +350,29 @@
 	}
 }
 
+/* A row of its own below the masthead, which the frame makes room for. */
+.cms-maintenance {
+	--cms-icon-size: 1.1em;
+
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--cms-space-2-5);
+	padding: var(--cms-space-2) var(--cms-space-6);
+	border-top: 1px solid var(--cms-color-border);
+	background: var(--cms-color-warning-surface);
+	color: var(--cms-color-warning-text);
+	font-size: var(--cms-font-size-sm);
+
+	&[hidden] {
+		display: none;
+	}
+
+	& p {
+		margin: 0;
+	}
+}
+
 /* An embedded editor fills its frame, which another application provides. */
 .cms-embed {
 	--cms-pane-radius-start: 0;

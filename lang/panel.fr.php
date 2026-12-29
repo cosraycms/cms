@@ -102,6 +102,7 @@ return [
 		'link:rel-nofollow' => 'Ne pas suivre (nofollow)',
 		'link:rel-noreferrer' => 'Ne pas transmettre l’origine (noreferrer)',
 		'link:rel-sponsored' => 'Lien payant (sponsored)',
+		'maintenance:refused' => 'Le site est en cours de mise à jour, rien n’a été modifié. Veuillez réessayer dans un instant.',
 		'media:browse' => 'Choisir dans les médias',
 		'media:browse-hint' => 'Fichiers déjà téléversés',
 		'media:choose-from-library' => 'Choisir dans les médias',

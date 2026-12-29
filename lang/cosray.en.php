@@ -371,6 +371,8 @@ return [
 		'image:original' => 'Original',
 		'image:size' => 'Size',
 		'link:invalid' => 'The link needs exactly one target with a safe address.',
+		'maintenance:passes' => 'Maintenance mode is on. This browser can still save changes.',
+		'maintenance:refuses' => 'The site is being updated. Changes cannot be saved until it is done.',
 		'media:audio' => 'Audio',
 		'media:clear-selection' => 'Clear selection',
 		'media:confirm-delete' => 'Delete the file ":name"?',

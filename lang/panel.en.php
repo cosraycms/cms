@@ -96,6 +96,7 @@ return [
 		'link:rel-nofollow' => 'Do not follow (nofollow)',
 		'link:rel-noreferrer' => 'Do not send the origin (noreferrer)',
 		'link:rel-sponsored' => 'Paid link (sponsored)',
+		'maintenance:refused' => 'The site is being updated, so nothing was changed. Please try again in a moment.',
 		'media:browse' => 'Choose from media',
 		'media:browse-hint' => 'Files already uploaded',
 		'media:choose-from-library' => 'Choose from media',

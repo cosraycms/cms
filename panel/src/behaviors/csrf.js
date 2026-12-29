@@ -4,9 +4,7 @@
 // of reloading, so unsaved edits can still be copied.
 
 import { openDialog } from '../lib/dialogs.js';
-import { csrfToken, EVENT, HEADER } from '../lib/csrf.js';
-
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+import { csrfToken, EVENT, HEADER, SAFE_METHODS } from '../lib/csrf.js';
 
 /**
  * @param {Event} event

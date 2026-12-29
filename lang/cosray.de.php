@@ -374,6 +374,8 @@ return [
 		'image:original' => 'Original',
 		'image:size' => 'Größe',
 		'link:invalid' => 'Der Link braucht genau ein Ziel mit einer sicheren Adresse.',
+		'maintenance:passes' => 'Der Wartungsmodus ist aktiv. Dieser Browser kann trotzdem Änderungen speichern.',
+		'maintenance:refuses' => 'Die Website wird gerade aktualisiert. Solange lassen sich keine Änderungen speichern.',
 		'media:audio' => 'Audio',
 		'media:clear-selection' => 'Auswahl aufheben',
 		'media:confirm-delete' => 'Die Datei „:name“ löschen?',

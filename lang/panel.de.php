@@ -105,6 +105,7 @@ return [
 		'link:rel-nofollow' => 'Nicht folgen (nofollow)',
 		'link:rel-noreferrer' => 'Herkunft nicht übermitteln (noreferrer)',
 		'link:rel-sponsored' => 'Bezahlter Link (sponsored)',
+		'maintenance:refused' => 'Die Website wird gerade aktualisiert, deshalb wurde nichts geändert. Bitte gleich noch einmal versuchen.',
 		'media:browse' => 'Aus Medien wählen',
 		'media:browse-hint' => 'Bereits hochgeladene Dateien',
 		'media:choose-from-library' => 'Aus Medien wählen',

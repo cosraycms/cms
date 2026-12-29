@@ -371,6 +371,8 @@ return [
 		'image:original' => 'Originale',
 		'image:size' => 'Dimensioni',
 		'link:invalid' => 'Il link richiede esattamente una destinazione con un indirizzo sicuro.',
+		'maintenance:passes' => 'La modalità di manutenzione è attiva. Questo browser può comunque salvare le modifiche.',
+		'maintenance:refuses' => 'Il sito è in fase di aggiornamento. Fino al termine non è possibile salvare modifiche.',
 		'media:audio' => 'Audio',
 		'media:clear-selection' => 'Annulla selezione',
 		'media:confirm-delete' => 'Eliminare il file «:name»?',

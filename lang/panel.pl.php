@@ -116,6 +116,7 @@ return [
 		'link:rel-nofollow' => 'Nie śledź (nofollow)',
 		'link:rel-noreferrer' => 'Nie przekazuj źródła (noreferrer)',
 		'link:rel-sponsored' => 'Link płatny (sponsored)',
+		'maintenance:refused' => 'Witryna jest aktualizowana, więc nic nie zmieniono. Spróbuj ponownie za chwilę.',
 		'media:browse' => 'Wybierz z mediów',
 		'media:browse-hint' => 'Pliki już przesłane',
 		'media:choose-from-library' => 'Wybierz z mediów',

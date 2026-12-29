@@ -182,7 +182,7 @@ async function deliver(element, target, keepalive) {
 			},
 			body,
 		});
-		noticeRefusal(response);
+		noticeRefusal(response, { quiet: true });
 
 		if (response.ok && form === target) {
 			failed = false;

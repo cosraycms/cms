@@ -6,6 +6,7 @@ namespace Cosray\Tests\Unit;
 
 use Cosray\Exception\UnderMaintenance;
 use Cosray\Maintenance;
+use Cosray\Maintenance\Notice;
 use Cosray\Middleware\MaintenanceMode;
 use Cosray\Tests\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -20,6 +21,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 final class MaintenanceModeMiddlewareTest extends TestCase
 {
 	private string $file;
+	private mixed $notice = null;
 
 	protected function setUp(): void
 	{
@@ -99,6 +101,62 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 		$this->assertSame(200, $passed->getStatusCode());
 	}
 
+	public function testThePanelsScriptsGetARefusalWithoutAPage(): void
+	{
+		$this->maintenance()->on(retry: 90, message: 'Back soon');
+
+		$htmx = $this->process('POST', '/panel/node/abc', headers: ['HX-Request' => 'true']);
+		$this->assertSame(503, $htmx->getStatusCode());
+		$this->assertSame('90', $htmx->getHeaderLine('Retry-After'));
+		$this->assertSame('none', $htmx->getHeaderLine('HX-Reswap'));
+		$this->assertSame(MaintenanceMode::EVENT, $htmx->getHeaderLine('HX-Trigger'));
+		$this->assertSame('', (string) $htmx->getBody());
+
+		$json = $this->process('POST', '/panel/node/abc/autosave', headers: [
+			'X-CSRF-Token' => 'token',
+			'Accept' => 'application/json',
+		]);
+		$this->assertSame(503, $json->getStatusCode());
+		$this->assertSame(MaintenanceMode::EVENT, $json->getHeaderLine('HX-Trigger'));
+		$this->assertSame(
+			['ok' => false, 'message' => 'Back soon', 'retry' => 90],
+			json_decode((string) $json->getBody(), true),
+		);
+	}
+
+	public function testOtherRequestsKeepTheMaintenancePage(): void
+	{
+		$secret = $this->maintenance()->on(full: true);
+		$scripted = ['HX-Request' => 'true'];
+
+		$this->assertSame(503, $this->refusal('POST', '/panel/login')->statusCode());
+		$this->assertSame(503, $this->refusal('POST', '/contact', headers: $scripted)->statusCode());
+		$this->assertSame(503, $this->refusal('GET', '/panel', headers: $scripted)->statusCode());
+		$this->assertSame(
+			200,
+			$this->process(
+				'POST',
+				'/panel/node/abc',
+				cookies: [MaintenanceMode::COOKIE => $secret],
+				headers: $scripted,
+			)->getStatusCode(),
+		);
+	}
+
+	public function testServedRequestsCarryTheNotice(): void
+	{
+		$this->process('GET', '/panel');
+		$this->assertNull($this->notice);
+
+		$secret = $this->maintenance()->on(message: 'Back soon');
+
+		$this->process('GET', '/panel');
+		$this->assertEquals(new Notice('Back soon', passes: false), $this->notice);
+
+		$this->process('GET', '/panel', cookies: [MaintenanceMode::COOKIE => $secret]);
+		$this->assertEquals(new Notice('Back soon', passes: true), $this->notice);
+	}
+
 	public function testAWrongSecretDoesNotPass(): void
 	{
 		$this->maintenance()->on(full: true);
@@ -132,12 +190,14 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 	/**
 	 * @param array<string, mixed> $settings
 	 * @param array<string, string> $cookies
+	 * @param array<string, string> $headers
 	 */
 	private function process(
 		string $method,
 		string $uri,
 		array $settings = [],
 		array $cookies = [],
+		array $headers = [],
 	): ResponseInterface {
 		$config = $this->config(['maintenance.file' => $this->file, ...$settings]);
 		$request = $this
@@ -145,6 +205,11 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 			->serverRequestFactory()
 			->createServerRequest($method, $uri)
 			->withCookieParams($cookies);
+
+		foreach ($headers as $name => $value) {
+			$request = $request->withHeader($name, $value);
+		}
+
 		parse_str($request->getUri()->getQuery(), $query);
 		$middleware = new MaintenanceMode($config, Maintenance::of($config), $this->factory());
 
@@ -154,15 +219,17 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 	/**
 	 * @param array<string, mixed> $settings
 	 * @param array<string, string> $cookies
+	 * @param array<string, string> $headers
 	 */
 	private function refusal(
 		string $method,
 		string $uri,
 		array $settings = [],
 		array $cookies = [],
+		array $headers = [],
 	): UnderMaintenance {
 		try {
-			$this->process($method, $uri, $settings, $cookies);
+			$this->process($method, $uri, $settings, $cookies, $headers);
 		} catch (UnderMaintenance $e) {
 			return $e;
 		}
@@ -179,13 +246,20 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 	{
 		$factory = $this->factory();
 
-		return new class($factory) implements RequestHandlerInterface {
+		$serve = function (ServerRequestInterface $request): void {
+			$this->notice = $request->getAttribute('maintenance');
+		};
+
+		return new class($factory, $serve) implements RequestHandlerInterface {
 			public function __construct(
 				private readonly \Celema\Core\Factory\Factory $factory,
+				private readonly \Closure $serve,
 			) {}
 
 			public function handle(ServerRequestInterface $request): ResponseInterface
 			{
+				($this->serve)($request);
+
 				return $this->factory->response(200);
 			}
 		};

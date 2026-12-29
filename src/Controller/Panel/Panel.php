@@ -145,6 +145,7 @@ abstract class Panel
 				'messages' => $this->messages(),
 				'panelCookie' => $this->panelCookie(),
 				'fitFrame' => $this->fitFrame(),
+				'maintenance' => $this->request->get('maintenance', null),
 			],
 			$data,
 		);

@@ -385,6 +385,8 @@ return [
 		'image:original' => 'Oryginał',
 		'image:size' => 'Rozmiar',
 		'link:invalid' => 'Link wymaga dokładnie jednego celu z bezpiecznym adresem.',
+		'maintenance:passes' => 'Tryb konserwacji jest włączony. Ta przeglądarka nadal może zapisywać zmiany.',
+		'maintenance:refuses' => 'Witryna jest aktualizowana. Do zakończenia nie można zapisywać zmian.',
 		'media:audio' => 'Audio',
 		'media:clear-selection' => 'Wyczyść zaznaczenie',
 		'media:confirm-delete' => 'Usunąć plik „:name”?',

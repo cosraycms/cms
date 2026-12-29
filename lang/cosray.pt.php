@@ -371,6 +371,8 @@ return [
 		'image:original' => 'Original',
 		'image:size' => 'Tamanho',
 		'link:invalid' => 'A ligação precisa de exatamente um destino com um endereço seguro.',
+		'maintenance:passes' => 'O modo de manutenção está ativo. Este navegador ainda pode guardar alterações.',
+		'maintenance:refuses' => 'O site está a ser atualizado. Até terminar, não é possível guardar alterações.',
 		'media:audio' => 'Áudio',
 		'media:clear-selection' => 'Limpar seleção',
 		'media:confirm-delete' => 'Eliminar o ficheiro «:name»?',

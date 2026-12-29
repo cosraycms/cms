@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosray\Tests\End2End;
 
 use Cosray\Maintenance;
+use Cosray\Middleware\MaintenanceMode;
 use Cosray\Tests\End2EndTestCase;
 
 /**
@@ -51,6 +52,40 @@ final class MaintenanceModeTest extends End2EndTestCase
 		$this->assertSame(503, $this->makeRequest('POST', '/panel/login')->getStatusCode());
 	}
 
+	public function testThePanelSaysThatTheModeIsOnAndWhoCanSave(): void
+	{
+		$this->authenticateAs();
+		$this->assertTrue($this->hides($this->notice('/panel')));
+
+		$secret = $this->maintenance->on(message: 'Back at <10> pm');
+
+		$notice = $this->notice('/panel');
+		$this->assertFalse($this->hides($notice));
+		$this->assertStringContainsString('Changes cannot be saved', $notice);
+		$this->assertStringContainsString('Back at &lt;10&gt; pm', $notice);
+
+		$passing = $this->notice('/panel', ['cookies' => [MaintenanceMode::COOKIE => $secret]]);
+		$this->assertStringContainsString('data-passes', $passing);
+		$this->assertStringContainsString('This browser can still save', $passing);
+	}
+
+	public function testNavigatingInsideThePanelBringsTheNoticeUpToDate(): void
+	{
+		$this->authenticateAs();
+
+		foreach (['main#main', 'div#frame'] as $target) {
+			$options = ['headers' => ['HX-Request' => 'true', 'HX-Target' => $target]];
+
+			$this->maintenance->on();
+			$notice = $this->notice('/panel', $options);
+			$this->assertStringContainsString('hx-swap-oob', $notice);
+			$this->assertFalse($this->hides($notice));
+
+			$this->maintenance->off();
+			$this->assertTrue($this->hides($this->notice('/panel', $options)));
+		}
+	}
+
 	public function testTheFullModeRefusesReadsAndOffServesEverythingAgain(): void
 	{
 		$this->maintenance->on(full: true);
@@ -59,5 +94,25 @@ final class MaintenanceModeTest extends End2EndTestCase
 		$this->maintenance->off();
 		$this->assertNotSame(503, $this->makeRequest('GET', '/panel/login')->getStatusCode());
 		$this->assertNotSame(503, $this->makeRequest('POST', '/')->getStatusCode());
+	}
+
+	/**
+	 * The one maintenance notice of a panel page.
+	 *
+	 * @param array<string, mixed> $options
+	 */
+	private function notice(string $uri, array $options = []): string
+	{
+		$response = $this->makeRequest('GET', $uri, $options);
+		$this->assertSame(200, $response->getStatusCode());
+		$found = preg_match_all('~<div\s+id="cms-maintenance".*?</div>~s', (string) $response->getBody(), $matches);
+		$this->assertSame(1, $found);
+
+		return $matches[0][0];
+	}
+
+	private function hides(string $notice): bool
+	{
+		return preg_match('~^<div[^>]*\shidden[\s>]~', $notice) === 1;
 	}
 }

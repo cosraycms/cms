@@ -13,6 +13,7 @@ if ($layer !== 'shell') {
 ?>
 <div class="cms-shell" hx-history-elt>
 	<?php $this->include('component/masthead') ?>
+	<?php $this->include('component/maintenance') ?>
 
 	<?= $this->slot() ?>
 </div>

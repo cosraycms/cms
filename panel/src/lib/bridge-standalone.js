@@ -41,7 +41,11 @@ export function installBridge(system) {
 						[HEADER]: csrfToken(),
 					},
 				});
-				noticeRefusal(response);
+
+				// The caller shows the error where the upload was, instead of the toast.
+				if (noticeRefusal(response, { quiet: true }) && response.status === 503) {
+					return { ok: false, error: __('maintenance:refused') };
+				}
 
 				return /** @type {UploadResult} */ (await response.json());
 			} catch {

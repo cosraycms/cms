@@ -374,6 +374,8 @@ return [
 		'image:original' => 'Origineel',
 		'image:size' => 'Grootte',
 		'link:invalid' => 'De link heeft precies één doel met een veilig adres nodig.',
+		'maintenance:passes' => 'De onderhoudsmodus staat aan. Deze browser kan toch wijzigingen opslaan.',
+		'maintenance:refuses' => 'De site wordt bijgewerkt. Tot dat klaar is, kunnen wijzigingen niet worden opgeslagen.',
 		'media:audio' => 'Audio',
 		'media:clear-selection' => 'Selectie opheffen',
 		'media:confirm-delete' => 'Bestand “:name” verwijderen?',

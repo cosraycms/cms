@@ -191,7 +191,11 @@ async function upload(screen, files) {
 async function send(url, body) {
 	try {
 		const response = await fetch(url, { method: 'POST', headers: { [HEADER]: csrfToken() }, body });
-		noticeRefusal(response);
+
+		// The caller shows the error, so no second toast.
+		if (noticeRefusal(response, { quiet: true }) && response.status === 503) {
+			return { ok: false, error: __('maintenance:refused') };
+		}
 
 		return await response.json();
 	} catch {
@@ -254,7 +258,9 @@ async function deleteSelected(screen, button) {
 	const result = await send(button.dataset.url ?? '', body);
 
 	if (!result.ok) {
-		cosray().toast.error(__('media:delete-selected-failed'));
+		cosray().toast.error(
+			typeof result.error === 'string' ? result.error : __('media:delete-selected-failed'),
+		);
 
 		return;
 	}

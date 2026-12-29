@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+import { rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { discardMine, openNode, save } from './support';
+
+const FILE = fileURLToPath(new URL('../../tests/Browser/.run/maintenance.json', import.meta.url));
+
+function on(message: string | null = null): void {
+	writeFileSync(FILE, JSON.stringify({ full: false, retry: 60, message }));
+}
+
+function off(): void {
+	rmSync(FILE, { force: true });
+}
+
+test.afterEach(off);
+
+test('an editor opened before maintenance keeps its edits and saves them afterwards', async ({
+	page,
+}) => {
+	await openNode(page, 'article');
+	const notice = page.locator('#cms-maintenance');
+	const teaser = page.getByLabel('Teaser');
+	await expect(notice).toBeHidden();
+
+	on();
+	await teaser.fill('Written during maintenance');
+	await save(page);
+
+	await expect(notice).toBeVisible();
+	await expect(page.locator('#cms-toasts')).toContainText('nothing was changed');
+	await expect(teaser).toHaveValue('Written during maintenance');
+
+	off();
+	await save(page);
+	await expect(notice).toBeHidden();
+
+	await page.reload();
+	await expect(teaser).toHaveValue('Written during maintenance');
+});
+
+test('a refused autosave shows the notice, and the next one hides it', async ({ page }) => {
+	await openNode(page, 'article');
+	const notice = page.locator('#cms-maintenance');
+
+	on();
+	await page.getByLabel('Teaser').fill('Kept later');
+	await expect(notice).toBeVisible();
+	await expect(page.locator('.cms-toasts-item')).toHaveCount(0);
+
+	off();
+	await page.getByLabel('Teaser').fill('Kept now');
+	await expect(notice).toBeHidden();
+	await discardMine(page);
+});
+
+test('the notice follows the mode from page to page', async ({ page }) => {
+	await openNode(page, 'article');
+	const notice = page.locator('#cms-maintenance');
+	const masthead = page.getByRole('navigation', { name: 'Panel navigation' }).first();
+
+	on('Back at 10 pm');
+	await masthead.getByRole('link', { name: 'Media' }).click();
+	await expect(page).toHaveURL(/\/panel\/media/);
+	await expect(notice).toBeVisible();
+	await expect(notice).toContainText('Back at 10 pm');
+
+	off();
+	await masthead.getByRole('link', { name: 'Content' }).click();
+	await expect(page).toHaveURL(/\/panel\/collection\//);
+	await expect(notice).toBeHidden();
+});

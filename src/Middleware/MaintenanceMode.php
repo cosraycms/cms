@@ -9,6 +9,7 @@ use Cosray\Api\Responses;
 use Cosray\Config;
 use Cosray\Exception\UnderMaintenance;
 use Cosray\Maintenance;
+use Cosray\Maintenance\Notice;
 use Cosray\Maintenance\State;
 use Override;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -20,12 +21,15 @@ use SensitiveParameter;
 /**
  * Refuses writes, or with `--full` every request, while maintenance mode is
  * on: with problem details below the API, otherwise through the site's error
- * page. A browser that opened the bypass link `maintenance:on` printed
+ * page, and without a page to the panel's scripts, which keep what they
+ * show. A browser that opened the bypass link `maintenance:on` printed
  * passes, as do the paths in `maintenance.allow`.
  */
 final class MaintenanceMode implements Middleware
 {
 	public const string COOKIE = 'cosray_maintenance';
+	/** The event a refusal raises in the panel. */
+	public const string EVENT = 'cosray:maintenance';
 	private const array SAFE = ['GET', 'HEAD', 'OPTIONS'];
 
 	public function __construct(
@@ -56,7 +60,7 @@ final class MaintenanceMode implements Middleware
 		$cookie = $request->getCookieParams()[self::COOKIE] ?? '';
 
 		if (is_string($cookie) && $state->admits($cookie)) {
-			return $handler->handle($request);
+			return $handler->handle($this->announce($request, $state, passes: true));
 		}
 
 		foreach ($this->config->maintenance->allow as $allowed) {
@@ -65,11 +69,52 @@ final class MaintenanceMode implements Middleware
 			}
 		}
 
-		if (!$state->full && in_array(strtoupper($request->getMethod()), self::SAFE, true)) {
-			return $handler->handle($request);
+		$reads = in_array(strtoupper($request->getMethod()), self::SAFE, true);
+
+		if (!$state->full && $reads) {
+			return $handler->handle($this->announce($request, $state, passes: false));
+		}
+
+		if (!$reads && $this->scripted($request, $path)) {
+			return $this->refuseScript($request, $state);
 		}
 
 		return $this->refuse($request, $path, $state);
+	}
+
+	private function announce(Request $request, State $state, bool $passes): Request
+	{
+		return $request->withAttribute('maintenance', new Notice($state->message, $passes));
+	}
+
+	/** Whether one of the panel's scripts sent the request; a plain form gets the page. */
+	private function scripted(Request $request, string $path): bool
+	{
+		return (
+			self::below($path, $this->config->panel->path)
+				&& ($request->hasHeader('HX-Request') || $request->hasHeader(VerifyCsrf::HEADER))
+		);
+	}
+
+	/** Swaps nothing, so what was typed stays; maintenance.js tells the user. */
+	private function refuseScript(Request $request, State $state): Response
+	{
+		$response = $this->factory
+			->response(503)
+			->withHeader('Retry-After', (string) $state->retry)
+			->withHeader('HX-Reswap', 'none')
+			->withHeader('HX-Trigger', self::EVENT);
+
+		if (!str_contains($request->getHeaderLine('Accept'), 'application/json')) {
+			return $response;
+		}
+
+		return $response
+			->withHeader('Content-Type', 'application/json')
+			->withBody($this->factory->stream(json_encode(
+				['ok' => false, 'message' => $state->message, 'retry' => $state->retry],
+				JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+			)));
 	}
 
 	private function refuse(Request $request, string $path, State $state): Response

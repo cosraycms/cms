@@ -10,6 +10,7 @@ $this->layout('layer/document', ['embedded' => true]);
 
 ?>
 <main id="main" class="cms-embed" hx-target:inherited="#main">
+	<?php $this->include('component/maintenance') ?>
 	<?= $this->slot() ?>
 </main>
 

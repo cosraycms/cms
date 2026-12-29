@@ -16,6 +16,7 @@ if ($layer !== 'main') {
 <?php if (in_array($layer, ['main', 'frame'], true)): ?>
 	<?php /* The document keeps the modules it loaded; refresh.js reloads it for a page of newer ones. */ ?>
 	<meta name="panel-assets" content="<?= escape((string) $assetsBase) ?>">
+	<?php $this->include('component/maintenance', ['oob' => true]) ?>
 <?php endif ?>
 <?php if ($layer === 'main'): ?>
 	<?php $this->include('component/rail-nav', ['oob' => true]) ?>
