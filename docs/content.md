@@ -206,6 +206,8 @@ final class Alerts implements Entries
 }
 ```
 
+The first entry of the content rail is a built-in collection, [AllContent](../src/Collection/AllContent.php): every node of every type, the latest change first. `panel.all_content => false` leaves it out, and its address is then not found. The rail starts with the site's own first entry instead, which the masthead's content link opens. To place it elsewhere, leave it out and register it like any other collection, as in `$app->section('System')->collection(AllContent::class)`.
+
 ### Columns and panel ordering
 
 The default listing shows title, the [status column](#status-columns), type, the [editor](#user-columns), and last changed. Its initial order is title ascending. Where `#[Types]` names a single type, the listing leaves out the type column, `Column::type()`, since every row would show the same. Created is an opt-in column; type and editor have no built-in display-name sort. In Finder filters and orders, `type` and `editor` mean type handle and editor UID, not the labels displayed in those columns.

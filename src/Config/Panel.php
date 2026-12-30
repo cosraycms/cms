@@ -37,6 +37,11 @@ final class Panel
 		get => $this->config->get('panel.dashboard');
 	}
 
+	/** Whether the built-in collection of every node leads the content rail. */
+	public bool $allContent {
+		get => $this->config->get('panel.all_content');
+	}
+
 	/**
 	 * Origins that may frame the panel and its embedded editor, like
 	 * `https://admin.example.com`.

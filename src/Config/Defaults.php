@@ -88,6 +88,8 @@ final class Defaults
 			'panel.theme' => [],
 			'panel.logo' => '/images/logo.png',
 			'panel.dashboard' => true,
+			// The built-in collection of every node, first in the content rail.
+			'panel.all_content' => true,
 			// Default panel UI language; NULL negotiates from the browser.
 			'panel.locale' => null,
 			'panel.region' => null,

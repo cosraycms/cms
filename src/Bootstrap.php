@@ -164,8 +164,12 @@ class Bootstrap implements CorePlugin
 		$this->panelExtras = new PanelExtras();
 		$this->collectionSchemas = new CollectionSchemas(CollectionSchemaRegistry::withDefaults());
 		$this->navigation = new Navigation($this->collectionSchemas);
-		// Registered first so it leads the content rail above every section.
-		$this->navigation->collection(AllContent::class);
+
+		if ($config->panel->allContent) {
+			// Registered first so it leads the content rail above every section.
+			$this->navigation->collection(AllContent::class);
+		}
+
 		$this->systemNav = new SystemNav();
 		$this->dashboardCards = PanelDashboard::withDefaults();
 		$this->nodeListeners = new NodeListeners()->add(Webhooks::class);

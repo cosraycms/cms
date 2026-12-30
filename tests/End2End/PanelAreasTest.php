@@ -97,6 +97,20 @@ final class PanelAreasTest extends End2EndTestCase
 		$this->assertStringContainsString('hx-target:inherited="#frame"', $html);
 	}
 
+	public function testWithoutTheCollectionOfAllContentTheRailStartsWithTheSitesOwn(): void
+	{
+		$this->app = $this->createApp(['panel.all_content' => false]);
+
+		$html = $this->html('/panel');
+		$this->assertStringNotContainsString('all-content', $html);
+		$this->assertHtmlNodeExists(
+			'//a[@href="/panel/collection/test-articles" and contains(concat(" ", normalize-space(@class), " "), " cms-masthead-area ") and normalize-space(.)="Content"]',
+			$html,
+		);
+		$this->assertStringNotContainsString('all-content', $this->html('/panel/collection/test-articles'));
+		$this->assertSame(404, $this->makeRequest('GET', '/panel/collection/all-content')->getStatusCode());
+	}
+
 	public function testTheContentRailLeavesOutWhatTheUserMayNotOpen(): void
 	{
 		$editor = $this->html('/panel/collection/test-articles');
