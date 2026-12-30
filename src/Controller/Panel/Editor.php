@@ -11,6 +11,7 @@ use Celema\Core\Exception\HttpNotFound;
 use Celema\Core\Factory\Factory;
 use Celema\Core\Response;
 use Celema\Sire\Issue;
+use Closure;
 use Cosray\Api\PreviewToken;
 use Cosray\Cms;
 use Cosray\Collection\Listing;
@@ -571,16 +572,93 @@ final class Editor extends Panel
 		$serializer = $this->serializer($context, $cms);
 		$data = $serializer->read($nodeObj, NodeFactory::dataFor($nodeObj), NodeFactory::fieldNamesFor($nodeObj));
 		$changes = $before->revision === $after->revision ? [] : $history->changes($before->revision, $after->revision);
-		$assets = $serializer->assetMap($before->content) + $serializer->assetMap($after->content);
-		$titles = [];
 		$wrappers = [];
+		$output = static function (string $field) use ($cms, $before, $after, &$wrappers): ?array {
+			$output = [];
+
+			foreach ([$before->revision, $after->revision] as $id) {
+				$wrappers[$id] ??= $cms->node->revision($id) ?? false;
+
+				try {
+					$output[] = $wrappers[$id] === false ? null : (string) $wrappers[$id]->{$field};
+				} catch (Throwable) {
+					return null;
+				}
+			}
+
+			return $output[0] === $output[1] ? null : [$output[0], $output[1]];
+		};
+		$comparison = $this->comparison(
+			$context,
+			$cms,
+			$data,
+			$serializer->assetMap($before->content) + $serializer->assetMap($after->content),
+			$output,
+		);
+
+		return [
+			'fields' => $comparison->fields($changes),
+			'same' => $changes === [],
+		];
+	}
+
+	/**
+	 * How the user's unsaved edits differ from the working state, for the
+	 * banner of a conflict: what saving anyway would change in the state
+	 * someone saved meanwhile. The edits are those the server keeps, the
+	 * same state without any.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function editsDiff(Context $context, Cms $cms, string $node): array
+	{
+		$result = $cms->node->working($node);
+
+		if (!$result) {
+			throw new HttpNotFound($this->request);
+		}
+
+		$nodeObj = Wrapper::unwrap($result);
+		$serializer = $this->serializer($context, $cms);
+		$data = $serializer->read($nodeObj, NodeFactory::dataFor($nodeObj), NodeFactory::fieldNamesFor($nodeObj));
+		$content = is_array($data['content'] ?? null) ? $data['content'] : [];
+		$saved = new Edits($context->db)->get($this->nodeId($nodeObj), $this->actor()->id);
+		$changes = $saved === null
+			? []
+			: $cms->node->diff(['content' => $content, 'settings' => $this->autosaveSettings($data)], $saved);
+		$assets = $serializer->assetMap($content) + $serializer->assetMap($saved['content'] ?? []);
+
+		return [
+			'title' => __('editor:conflict-diff-title'),
+			'fields' => $this->comparison($context, $cms, $data, $assets)->fields($changes),
+			'same' => $changes === [],
+		];
+	}
+
+	/**
+	 * Words a comparison of two states of a node as the editor shows its
+	 * fields.
+	 *
+	 * @param array<string, mixed> $data the serialized working state
+	 * @param array<string, array<string, mixed>> $assets the assets either state holds, by uid
+	 * @param ?Closure(string): ?array{?string, ?string} $output
+	 */
+	private function comparison(
+		Context $context,
+		Cms $cms,
+		array $data,
+		array $assets,
+		?Closure $output = null,
+	): Comparison {
+		$serializer = $this->serializer($context, $cms);
+		$titles = [];
 		$locales = [];
 
 		foreach ($context->locales() as $locale) {
 			$locales[$locale->id] = $locale->title;
 		}
 
-		$comparison = new Comparison(
+		return new Comparison(
 			is_array($data['fields'] ?? null) ? array_values($data['fields']) : [],
 			$locales,
 			$this->formatDay(...),
@@ -607,27 +685,8 @@ final class Editor extends Panel
 
 				return $titles[$uid];
 			},
-			static function (string $field) use ($cms, $before, $after, &$wrappers): ?array {
-				$output = [];
-
-				foreach ([$before->revision, $after->revision] as $id) {
-					$wrappers[$id] ??= $cms->node->revision($id) ?? false;
-
-					try {
-						$output[] = $wrappers[$id] === false ? null : (string) $wrappers[$id]->{$field};
-					} catch (Throwable) {
-						return null;
-					}
-				}
-
-				return $output[0] === $output[1] ? null : [$output[0], $output[1]];
-			},
+			$output,
 		);
-
-		return [
-			'fields' => $comparison->fields($changes),
-			'same' => $changes === [],
-		];
 	}
 
 	/**
@@ -921,6 +980,7 @@ final class Editor extends Panel
 					'draft' => $draft !== null,
 					'editor' => $editor ?? '',
 					'time' => $this->displayDate($this->workingChanged($data), IntlDateFormatter::SHORT) ?? '',
+					'diff' => $this->origin()['links']->editsDiff((string) ($data['uid'] ?? '')),
 				]
 				: null,
 			'draft' => $status->draft,

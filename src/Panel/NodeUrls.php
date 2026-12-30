@@ -52,6 +52,12 @@ final class NodeUrls
 		return $this->url($this->path($uid) . '/autosave/discard', $this->origin());
 	}
 
+	/** How the user's unsaved edits differ from the working state. */
+	public function editsDiff(string $uid): string
+	{
+		return $this->url($this->path($uid) . '/autosave/diff', $this->origin());
+	}
+
 	/** The history dialog, at the page after an entry or reaching a revision's entry. */
 	public function history(
 		string $uid,

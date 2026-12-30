@@ -1,3 +1,14 @@
+/* The dialog of a conflict: what the marks stand for, above the comparison. */
+.cms-edits-diff {
+	outline: none;
+
+	& .cms-edits-diff-help {
+		margin: 0 0 var(--cms-space-4);
+		color: var(--cms-color-text-muted);
+		font-size: var(--cms-font-size-sm);
+	}
+}
+
 /* How a version differs from its baseline, in the history dialog's detail
    (node-history-diff): one column like a document, each changed field a
    section with its label above and a thin divider. Removed and added text

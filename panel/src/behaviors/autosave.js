@@ -206,6 +206,29 @@ async function deliver(element, target, keepalive) {
 	}
 }
 
+/** The autosave on its way, or nothing once the wait for it is too long. */
+function landed() {
+	return Promise.race([flight, new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+}
+
+/**
+ * Sends the pending edits and waits for them, so the server has what the
+ * editor shows, as far as it answers.
+ *
+ * @returns {Promise<void>}
+ */
+export async function flush() {
+	if (flight) {
+		await landed();
+	}
+
+	send();
+
+	if (flight) {
+		await landed();
+	}
+}
+
 /**
  * Has a request that replaces the autosave wait for the one on its way.
  *
@@ -218,10 +241,10 @@ function follow(ctx) {
 		return;
 	}
 
-	const landed = flight;
+	const arrival = landed();
 	const request = ctx.fetch ?? window.fetch.bind(window);
 	ctx.fetch = async (...args) => {
-		await Promise.race([landed, new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+		await arrival;
 
 		return request(...args);
 	};

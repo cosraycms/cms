@@ -224,6 +224,12 @@
 		flex: 1 1 18rem;
 	}
 
+	& .cms-node-conflict-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--cms-space-2);
+	}
+
 	& .cms-node-conflict-title {
 		color: var(--cms-color-danger-text);
 		font-size: var(--cms-font-size-sm);

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activate } from '@celema/verba';
-import { EVENT, install, keeping } from '../../src/behaviors/autosave';
+import { EVENT, flush, install, keeping } from '../../src/behaviors/autosave';
 import { install as installDirty } from '../../src/behaviors/dirty';
 import { catalog } from '../catalog';
 
@@ -282,6 +282,28 @@ describe('order', () => {
 			expect(write).toHaveBeenCalledExactlyOnceWith('/panel/node/page');
 		},
 	);
+
+	it('flushes the edits made since the autosave on its way', async () => {
+		await sending();
+		edit('Later');
+		const flushed = vi.fn();
+		void flush().then(flushed);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(post).toHaveBeenCalledOnce();
+
+		answer();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(post).toHaveBeenCalledTimes(2);
+		expect(sentBody(1)).toMatchObject({ content: { title: { value: { en: 'Later' } } } });
+		expect(flushed).toHaveBeenCalledOnce();
+	});
+
+	it('flushes nothing where the server has every edit', async () => {
+		start();
+		await flush();
+
+		expect(post).not.toHaveBeenCalled();
+	});
 
 	it('holds a request no longer than five seconds', async () => {
 		await sending();

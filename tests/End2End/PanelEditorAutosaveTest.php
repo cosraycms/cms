@@ -131,6 +131,35 @@ final class PanelEditorAutosaveTest extends End2EndTestCase
 		$this->assertHtmlNodeExists('//input[@name="_base"][@value="none"]', $editor);
 	}
 
+	public function testTheConflictBannerShowsWhatSavingAnywayWouldChange(): void
+	{
+		$this->createPage('autosave-differs', 'Live');
+		$this->autosave('autosave-differs', 'Mine', base: 'none', settings: ['handle' => 'renamed']);
+
+		$this->assertHtmlNodeExists(
+			'//*[@id="editor-conflict"]//button[contains(@data-edits-diff, "/node/autosave-differs/autosave/diff")]',
+			$this->editor('autosave-differs'),
+		);
+
+		$diff = $this->editsDiff('autosave-differs');
+		$this->assertHtmlNodeExists('//section[h3="Title"]//del[contains(., "Live")]', $diff);
+		$this->assertHtmlNodeExists('//section[h3="Title"]//ins[contains(., "Mine")]', $diff);
+		$this->assertHtmlNodeExists('//section[h3="Handle"]//ins[contains(., "renamed")]', $diff);
+	}
+
+	public function testTheComparisonOfEditsIsTheUsersOwn(): void
+	{
+		$this->createPage('autosave-differs-own', 'Live');
+		$this->autosave('autosave-differs-own', 'Mine');
+		$this->authenticateAs('editor');
+
+		$diff = $this->editsDiff('autosave-differs-own');
+
+		$this->assertStringContainsString('No differences', $diff);
+		$this->assertStringNotContainsString('Mine', $diff);
+		$this->assertSame(404, $this->makeRequest('GET', '/panel/node/unknown-node/autosave/diff')->getStatusCode());
+	}
+
 	public function testTheUsersOwnSwitchLeavesCurrentEditsNoConflict(): void
 	{
 		$this->createPage('autosave-switched', 'Live');
@@ -365,5 +394,15 @@ final class PanelEditorAutosaveTest extends End2EndTestCase
 			"SELECT count(*) AS n FROM cms.{$table} t JOIN cms.nodes n ON n.node = t.node WHERE n.uid = :uid",
 			['uid' => $uid],
 		)->one()['n'];
+	}
+
+	private function editsDiff(string $uid): string
+	{
+		$response = $this->makeRequest('GET', "/panel/node/{$uid}/autosave/diff", [
+			'headers' => ['HX-Request' => 'true'],
+		]);
+		$this->assertResponseOk($response);
+
+		return (string) $response->getBody();
 	}
 }

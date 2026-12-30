@@ -489,6 +489,14 @@ class Routes
 					->middleware($panelAuth);
 				$panel
 					->get(
+						'/node/{node:[A-Za-z0-9-_.]{1,64}}/autosave/diff',
+						[Panel\Editor::class, 'editsDiff'],
+						'editor.autosave.diff',
+					)
+					->middleware($panelAuth)
+					->after($renderers->get('node-edits-diff'));
+				$panel
+					->get(
 						'/node/{node:[A-Za-z0-9-_.]{1,64}}/history',
 						[Panel\Editor::class, 'history'],
 						'editor.history',

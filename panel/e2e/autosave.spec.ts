@@ -106,6 +106,17 @@ test('edits on a state saved meanwhile are a conflict until saved anyway', async
 	await expect(mine(page)).toHaveAttribute('data-state', 'conflict');
 	await expect(head(page).getByRole('button', { name: /^Publish( changes)?$/ })).toBeDisabled();
 
+	// The comparison takes edits along that no autosave has sent yet.
+	await page.getByLabel('Title').fill('Mine, just typed');
+	await banner.getByRole('button', { name: 'Show differences' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Unsaved changes and saved version' });
+	const title = dialog.locator('section', { hasText: 'Title' });
+	await expect(title.locator('del', { hasText: 'Saved' })).toBeVisible();
+	await expect(title.locator('ins', { hasText: 'typed' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(banner.getByRole('button', { name: 'Show differences' })).toBeFocused();
+
 	await head(page).getByRole('button', { name: 'Save anyway' }).click();
 	await expect(page.locator('#cms-toasts')).toContainText(/saved/i);
 	await expect(banner).toBeHidden();
