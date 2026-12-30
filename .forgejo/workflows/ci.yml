@@ -83,6 +83,10 @@ jobs:
         working-directory: panel
         run: pnpm run modules:check
 
+      - name: Check panel formatting
+        working-directory: panel
+        run: pnpm run format:check
+
       - name: Run panel checks
         working-directory: panel
         run: pnpm check

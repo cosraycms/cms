@@ -22,6 +22,8 @@ describe('module resolution', () => {
 	it('serves anything else from the plugin assets under the panel revision', () => {
 		configureRuntime({ assetsBase: '/panel/assets/0123456789ab' });
 
-		expect(moduleUrl('acme-shop/map.js')).toBe('/panel/assets/0123456789ab/plugins/acme-shop/map.js');
+		expect(moduleUrl('acme-shop/map.js')).toBe(
+			'/panel/assets/0123456789ab/plugins/acme-shop/map.js',
+		);
 	});
 });

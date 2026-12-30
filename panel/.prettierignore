@@ -2,3 +2,6 @@ build/
 static/
 modules/
 pnpm-lock.yaml
+.cache/
+test-results/
+playwright-report/

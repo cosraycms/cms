@@ -9,6 +9,7 @@ Node.js and pnpm versions are declared in [package.json](package.json). From thi
 ```bash
 pnpm test
 pnpm run check
+pnpm run format:check
 pnpm run modules:check
 pnpm run test:browser
 ```
@@ -23,7 +24,7 @@ The panel includes the live reload script of `celema/server` like a site's layou
 
 Native field tests render the actual PHP views before exercising browser-side behavior, so they need PHP 8.5 and the repository's Composer dependencies. No database is needed. These tests use jsdom; browser-only features such as form-associated custom elements still need real-browser verification.
 
-`pnpm run format` formats the panel. For scoped changes, run Prettier only on the files changed rather than formatting unrelated files.
+`pnpm run format` formats the panel, and CI fails where `pnpm run format:check` finds a file that is not. For scoped changes, run Prettier only on the files changed rather than formatting unrelated files.
 
 ## Third-party modules
 
