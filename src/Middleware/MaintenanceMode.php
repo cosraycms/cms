@@ -30,6 +30,8 @@ final class MaintenanceMode implements Middleware
 	public const string COOKIE = 'cosray_maintenance';
 	/** The event a refusal raises in the panel. */
 	public const string EVENT = 'cosray:maintenance';
+	/** What htmx sends alone, without HX-Request, for a page of the browser's history. */
+	private const string RESTORE = 'HX-History-Restore-Request';
 	private const array SAFE = ['GET', 'HEAD', 'OPTIONS'];
 
 	public function __construct(
@@ -75,8 +77,8 @@ final class MaintenanceMode implements Middleware
 			return $handler->handle($this->announce($request, $state, passes: false));
 		}
 
-		if (!$reads && $this->scripted($request, $path)) {
-			return $this->refuseScript($request, $state);
+		if ($this->scripted($request, $path)) {
+			return $this->refuseScript($request, $state, $reads);
 		}
 
 		return $this->refuse($request, $path, $state);
@@ -92,18 +94,39 @@ final class MaintenanceMode implements Middleware
 	{
 		return (
 			self::below($path, $this->config->panel->path)
-				&& ($request->hasHeader('HX-Request') || $request->hasHeader(VerifyCsrf::HEADER))
+				&& (
+					$request->hasHeader('HX-Request')
+					|| $request->hasHeader(self::RESTORE)
+					|| $request->hasHeader(VerifyCsrf::HEADER)
+				)
 		);
 	}
 
-	/** Swaps nothing, so what was typed stays; maintenance.js tells the user. */
-	private function refuseScript(Request $request, State $state): Response
+	/**
+	 * Swaps nothing and leaves the address, so what was typed stays;
+	 * maintenance.js tells the user. Going back in the history has changed
+	 * the address already: the browser loads that page itself, and gets the
+	 * maintenance page, which reloads until the mode ends.
+	 */
+	private function refuseScript(Request $request, State $state, bool $reads): Response
 	{
 		$response = $this->factory
 			->response(503)
-			->withHeader('Retry-After', (string) $state->retry)
+			->withHeader('Retry-After', (string) $state->retry);
+
+		if ($request->hasHeader(self::RESTORE)) {
+			return $response->withHeader('HX-Refresh', 'true');
+		}
+
+		$response = $response
 			->withHeader('HX-Reswap', 'none')
-			->withHeader('HX-Trigger', self::EVENT);
+			->withHeader('HX-Push-Url', 'false')
+			->withHeader(
+				'HX-Trigger',
+				$reads
+					? json_encode([self::EVENT => ['reads' => true]], JSON_THROW_ON_ERROR)
+					: self::EVENT,
+			);
 
 		if (!str_contains($request->getHeaderLine('Accept'), 'application/json')) {
 			return $response;

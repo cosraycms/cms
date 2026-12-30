@@ -38,6 +38,8 @@ Every panel page served while the mode is on shows a notice below the masthead, 
 
 The panel's scripts get a refusal without a page: `503` with `Retry-After` and `HX-Trigger: cosray:maintenance`, and nothing to swap. An editor opened before the mode began therefore keeps what was typed, shows the notice and says that nothing was changed. The save buttons stay enabled, so the user can save again without reloading: once a save or an [autosave](controls.md#autosave), which keeps trying by itself, passes, the notice goes away. A form sent without scripts, such as one in a browser without JavaScript, gets the maintenance page.
 
+In full mode, an open panel can load nothing either. A page or dialog it asks for is refused the same way: what is on the screen stays, with its address, and a message says that nothing can be loaded right now. Going back in the browser's history shows the maintenance page, which reloads itself until the mode ends, as does opening or reloading a panel page.
+
 ## Maintenance page
 
 Browsers get the template `maintenance`, looked up like the [error pages](application.md#views-and-errors): in `error.views`, else the site's views directory, then Cosray's own [maintenance page](../resources/error/maintenance.php). Cosray's page names the site by `app.title`, says that it is being updated, shows the message, reloads itself after `Retry-After` and speaks English or German, by the request's `Accept-Language`. A site with its own `maintenance.php` replaces it; its template gets:

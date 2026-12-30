@@ -106,6 +106,7 @@ return [
 		'link:rel-noreferrer' => 'Non inviare l’origine (noreferrer)',
 		'link:rel-sponsored' => 'Link a pagamento (sponsored)',
 		'maintenance:refused' => 'Il sito è in fase di aggiornamento, quindi non è stato modificato nulla. Riprova tra poco.',
+		'maintenance:unavailable' => 'Il sito è in fase di aggiornamento, quindi al momento non è possibile caricare questo contenuto. Riprova tra poco.',
 		'media:browse' => 'Scegli dai media',
 		'media:browse-hint' => 'File già caricati',
 		'media:choose-from-library' => 'Scegli dai media',

@@ -106,6 +106,7 @@ return [
 		'link:rel-noreferrer' => 'No enviar el origen (noreferrer)',
 		'link:rel-sponsored' => 'Enlace de pago (sponsored)',
 		'maintenance:refused' => 'El sitio se está actualizando y no se ha cambiado nada. Inténtalo de nuevo en un momento.',
+		'maintenance:unavailable' => 'El sitio se está actualizando y esto no se puede cargar ahora. Inténtalo de nuevo en un momento.',
 		'media:browse' => 'Elegir de los medios',
 		'media:browse-hint' => 'Archivos ya subidos',
 		'media:choose-from-library' => 'Elegir de los medios',

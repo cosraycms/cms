@@ -97,6 +97,7 @@ return [
 		'link:rel-noreferrer' => 'Do not send the origin (noreferrer)',
 		'link:rel-sponsored' => 'Paid link (sponsored)',
 		'maintenance:refused' => 'The site is being updated, so nothing was changed. Please try again in a moment.',
+		'maintenance:unavailable' => 'The site is being updated, so this cannot be loaded right now. Please try again in a moment.',
 		'media:browse' => 'Choose from media',
 		'media:browse-hint' => 'Files already uploaded',
 		'media:choose-from-library' => 'Choose from media',

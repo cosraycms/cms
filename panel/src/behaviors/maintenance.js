@@ -5,6 +5,7 @@
 /** @import { Autosave } from './autosave.js' */
 
 import { MAINTENANCE_EVENT, SAFE_METHODS } from '../lib/csrf.js';
+import { closeDialog } from '../lib/dialogs.js';
 import { __ } from '../lib/locale.js';
 import { toast } from '../lib/toast.js';
 import { EVENT as AUTOSAVE_EVENT } from './autosave.js';
@@ -17,9 +18,22 @@ const NOTICE = 'cms-maintenance';
 function refused(event) {
 	document.getElementById(NOTICE)?.removeAttribute('hidden');
 
+	const detail = /** @type {CustomEvent<{ quiet?: boolean, reads?: boolean } | null>} */ (event)
+		.detail;
+
 	// The user waits for an answer only to what they did themselves.
-	if (!(/** @type {CustomEvent<{ quiet?: boolean } | null>} */ (event).detail?.quiet)) {
-		toast('error', __('maintenance:refused'));
+	if (detail?.quiet) {
+		return;
+	}
+
+	toast('error', detail?.reads ? __('maintenance:unavailable') : __('maintenance:refused'));
+
+	// A dialog still waiting for its content gets none, and holds the toast back.
+	const waiting = event.target instanceof Element && event.target.childElementCount === 0;
+	const dialog = detail?.reads && waiting ? event.target.closest('dialog') : null;
+
+	if (dialog) {
+		closeDialog(dialog);
 	}
 }
 

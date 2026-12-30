@@ -54,6 +54,34 @@ describe('maintenance behavior', () => {
 		expect(toasts().join()).toContain('maintenance:refused');
 	});
 
+	it('says that a page was not loaded and closes a dialog left empty', () => {
+		const refuse = (selector: string) =>
+			document
+				.querySelector(selector)!
+				.dispatchEvent(
+					new CustomEvent('cosray:maintenance', { bubbles: true, detail: { reads: true } }),
+				);
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			`<a href="/panel/media">Media</a>
+			<dialog id="filled" open><div><p>Loaded</p></div></dialog>
+			<dialog id="empty" open><div></div></dialog>`,
+		);
+		const dialog = (id: string) => document.getElementById(id) as HTMLDialogElement;
+		dialog('empty').close = vi.fn();
+		dialog('filled').close = vi.fn();
+
+		refuse('#filled div');
+		expect(dialog('filled').close).not.toHaveBeenCalled();
+		refuse('#empty div');
+		expect(dialog('empty').close).toHaveBeenCalledOnce();
+
+		document.querySelectorAll('dialog').forEach((element) => element.remove());
+		refuse('a');
+		expect(notice().hidden).toBe(false);
+		expect(toasts().at(-1)).toContain('maintenance:unavailable');
+	});
+
 	it('shows only the notice for a request the user did not make', () => {
 		expect(noticeRefusal(refusal(), { quiet: true })).toBe(true);
 

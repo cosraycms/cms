@@ -103,6 +103,7 @@ return [
 		'link:rel-noreferrer' => 'Ne pas transmettre l’origine (noreferrer)',
 		'link:rel-sponsored' => 'Lien payant (sponsored)',
 		'maintenance:refused' => 'Le site est en cours de mise à jour, rien n’a été modifié. Veuillez réessayer dans un instant.',
+		'maintenance:unavailable' => 'Le site est en cours de mise à jour, ce contenu ne peut pas être chargé pour le moment. Veuillez réessayer dans un instant.',
 		'media:browse' => 'Choisir dans les médias',
 		'media:browse-hint' => 'Fichiers déjà téléversés',
 		'media:choose-from-library' => 'Choisir dans les médias',

@@ -100,6 +100,7 @@ return [
 		'link:rel-noreferrer' => 'Herkomst niet doorgeven (noreferrer)',
 		'link:rel-sponsored' => 'Betaalde link (sponsored)',
 		'maintenance:refused' => 'De site wordt bijgewerkt, er is niets gewijzigd. Probeer het zo meteen opnieuw.',
+		'maintenance:unavailable' => 'De site wordt bijgewerkt, dit kan nu niet worden geladen. Probeer het zo meteen opnieuw.',
 		'media:browse' => 'Kiezen uit media',
 		'media:browse-hint' => 'Al geüploade bestanden',
 		'media:choose-from-library' => 'Kiezen uit media',

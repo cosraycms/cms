@@ -124,6 +124,27 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 		);
 	}
 
+	public function testTheFullModeRefusesThePagesAnOpenPanelLoads(): void
+	{
+		$this->maintenance()->on(full: true, retry: 90);
+
+		$page = $this->process('GET', '/panel/media', headers: ['HX-Request' => 'true']);
+		$this->assertSame(503, $page->getStatusCode());
+		$this->assertSame('90', $page->getHeaderLine('Retry-After'));
+		$this->assertSame('none', $page->getHeaderLine('HX-Reswap'));
+		$this->assertSame('false', $page->getHeaderLine('HX-Push-Url'));
+		$this->assertSame(
+			[MaintenanceMode::EVENT => ['reads' => true]],
+			json_decode($page->getHeaderLine('HX-Trigger'), true),
+		);
+		$this->assertSame('', (string) $page->getBody());
+
+		$back = $this->process('GET', '/panel/media', headers: ['HX-History-Restore-Request' => 'true']);
+		$this->assertSame(503, $back->getStatusCode());
+		$this->assertSame('true', $back->getHeaderLine('HX-Refresh'));
+		$this->assertFalse($back->hasHeader('HX-Trigger'));
+	}
+
 	public function testOtherRequestsKeepTheMaintenancePage(): void
 	{
 		$secret = $this->maintenance()->on(full: true);
@@ -131,7 +152,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 
 		$this->assertSame(503, $this->refusal('POST', '/panel/login')->statusCode());
 		$this->assertSame(503, $this->refusal('POST', '/contact', headers: $scripted)->statusCode());
-		$this->assertSame(503, $this->refusal('GET', '/panel', headers: $scripted)->statusCode());
+		$this->assertSame(503, $this->refusal('GET', '/panel')->statusCode());
 		$this->assertSame(
 			200,
 			$this->process(

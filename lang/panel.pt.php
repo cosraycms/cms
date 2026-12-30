@@ -100,6 +100,7 @@ return [
 		'link:rel-noreferrer' => 'Não enviar a origem (noreferrer)',
 		'link:rel-sponsored' => 'Ligação paga (sponsored)',
 		'maintenance:refused' => 'O site está a ser atualizado, por isso nada foi alterado. Tente novamente dentro de momentos.',
+		'maintenance:unavailable' => 'O site está a ser atualizado, por isso não é possível carregar isto agora. Tente novamente dentro de momentos.',
 		'media:browse' => 'Escolher em Multimédia',
 		'media:browse-hint' => 'Ficheiros já carregados',
 		'media:choose-from-library' => 'Escolher em Multimédia',
