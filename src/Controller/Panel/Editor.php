@@ -342,6 +342,7 @@ final class Editor extends Panel
 				'message' => (string) ($payload['message'] ?? __('node:invalid-data')),
 				'errors' => $this->issues($payload),
 				'toast' => $this->origin()['embed'] === null,
+				'online' => $wasPublished && !(bool) $this->types()->get($nodeObj::class, 'record', false),
 			];
 		}
 

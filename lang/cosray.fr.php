@@ -210,6 +210,7 @@ return [
 		'editor:mine-discarded' => 'Modifications non enregistrées abandonnées',
 		'editor:more' => 'Autres actions',
 		'editor:not-saved' => 'L’entrée n’a pas été enregistrée',
+		'editor:not-saved-online' => 'La version en ligne reste telle quelle.',
 		'editor:offline' => 'Mettre hors ligne',
 		'editor:offline-done' => 'Hors ligne – les visiteurs ne voient plus l’entrée',
 		'editor:offline-draft-done' => 'Hors ligne – le brouillon est maintenant la version',

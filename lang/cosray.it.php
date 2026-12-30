@@ -210,6 +210,7 @@ return [
 		'editor:mine-discarded' => 'Modifiche non salvate scartate',
 		'editor:more' => 'Altre azioni',
 		'editor:not-saved' => 'Il contenuto non è stato salvato',
+		'editor:not-saved-online' => 'La versione online resta com’è.',
 		'editor:offline' => 'Metti offline',
 		'editor:offline-done' => 'Offline – i visitatori non vedono più il contenuto',
 		'editor:offline-draft-done' => 'Offline – la bozza è ora la versione',

@@ -14,6 +14,7 @@ test('a failed save names the open fields and follows the edits', async ({ page 
 
 	await expect(summary).toBeVisible();
 	await expect(summary.getByText('Entry was not saved')).toBeVisible();
+	await expect(summary.getByText('The online version stays as it is.')).toBeVisible();
 	await expect(summary.getByText('2 required fields are empty:')).toBeVisible();
 	await expect(summary.locator('.cms-errors-chip')).toHaveText(['Title →', 'Date →']);
 	await expect(title).toBeFocused();

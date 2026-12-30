@@ -224,6 +224,7 @@ return [
 		'editor:mine-discarded' => 'Odrzucono niezapisane zmiany',
 		'editor:more' => 'Więcej działań',
 		'editor:not-saved' => 'Wpis nie został zapisany',
+		'editor:not-saved-online' => 'Wersja online pozostaje bez zmian.',
 		'editor:offline' => 'Wycofaj',
 		'editor:offline-done' => 'Wycofano – odwiedzający nie widzą już wpisu',
 		'editor:offline-draft-done' => 'Offline – wersja robocza jest teraz wersją',

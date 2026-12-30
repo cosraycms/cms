@@ -213,6 +213,7 @@ return [
 		'editor:mine-discarded' => 'Nicht gespeicherte Änderungen verworfen',
 		'editor:more' => 'Weitere Aktionen',
 		'editor:not-saved' => 'Eintrag wurde nicht gespeichert',
+		'editor:not-saved-online' => 'Die Online-Version bleibt, wie sie ist.',
 		'editor:offline' => 'Offline nehmen',
 		'editor:offline-done' => 'Offline – Besucher sehen den Eintrag nicht mehr',
 		'editor:offline-draft-done' => 'Offline – der Entwurf ist jetzt die Version',

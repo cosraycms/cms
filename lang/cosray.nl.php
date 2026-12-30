@@ -213,6 +213,7 @@ return [
 		'editor:mine-discarded' => 'Niet-opgeslagen wijzigingen verworpen',
 		'editor:more' => 'Meer acties',
 		'editor:not-saved' => 'Item is niet opgeslagen',
+		'editor:not-saved-online' => 'De onlineversie blijft zoals ze is.',
 		'editor:offline' => 'Offline halen',
 		'editor:offline-done' => 'Offline – bezoekers zien het item niet meer',
 		'editor:offline-draft-done' => 'Offline – het concept is nu de versie',

@@ -210,6 +210,7 @@ return [
 		'editor:mine-discarded' => 'Alterações não guardadas descartadas',
 		'editor:more' => 'Mais ações',
 		'editor:not-saved' => 'A entrada não foi guardada',
+		'editor:not-saved-online' => 'A versão online fica como está.',
 		'editor:offline' => 'Colocar offline',
 		'editor:offline-done' => 'Offline – os visitantes já não veem a entrada',
 		'editor:offline-draft-done' => 'Offline – o rascunho é agora a versão',

@@ -210,6 +210,7 @@ return [
 		'editor:mine-discarded' => 'Cambios sin guardar descartados',
 		'editor:more' => 'Más acciones',
 		'editor:not-saved' => 'La entrada no se ha guardado',
+		'editor:not-saved-online' => 'La versión en línea queda como está.',
 		'editor:offline' => 'Retirar',
 		'editor:offline-done' => 'Retirada: los visitantes ya no ven la entrada',
 		'editor:offline-draft-done' => 'Fuera de línea: el borrador es ahora la versión',

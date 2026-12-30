@@ -210,6 +210,7 @@ return [
 		'editor:mine-discarded' => 'Unsaved changes discarded',
 		'editor:more' => 'More actions',
 		'editor:not-saved' => 'Entry was not saved',
+		'editor:not-saved-online' => 'The online version stays as it is.',
 		'editor:offline' => 'Take offline',
 		'editor:offline-done' => 'Offline – visitors no longer see the entry',
 		'editor:offline-draft-done' => 'Offline – the draft is now the version',

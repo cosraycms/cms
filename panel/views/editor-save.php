@@ -16,6 +16,8 @@ $errors = (array) u($errors);
 $status = u($status ?? null);
 $status = is_array($status) ? $status : null;
 $toast = $status !== null || (bool) (u($toast ?? null) ?? false);
+// The refused save left a version online, which the summary says is unchanged.
+$online = (bool) (u($online ?? null) ?? false);
 
 // The controller reduces validation issues to message + path; anything
 // else is not renderable and must not be swallowed quietly by walking
@@ -56,6 +58,9 @@ $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 			<?php // Only the title alerts: the rest changes as fields are edited. ?>
 			<p class="cms-errors-status" role="status" data-errors-status></p>
 			<p class="cms-errors-title" role="alert"><?= escape(__('editor:not-saved')) ?></p>
+			<?php if ($online): ?>
+				<p class="cms-errors-note" data-errors-note><?= escape(__('editor:not-saved-online')) ?></p>
+			<?php endif ?>
 			<ul class="cms-errors-issues">
 				<?php foreach ($issues as $issue): ?>
 					<?php $path = $issue['path'] ?? null; ?>

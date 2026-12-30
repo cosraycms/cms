@@ -781,6 +781,23 @@ describe('errors behavior', () => {
 		expect(document.getElementById('editor-problems')?.hidden).toBe(true);
 	});
 
+	it('keeps the note on the online version while a problem is open', () => {
+		const items = [{ path: ['content', 'styled', 'value', 'zxx'], message: 'Styled is invalid' }];
+		respond(items);
+		const box = document.getElementById('editor-errors')!;
+		box
+			.querySelector('.cms-errors-title')!
+			.insertAdjacentHTML('afterend', '<p data-errors-note>The online version stays.</p>');
+		const styled = input('content[styled][value][zxx]');
+		const note = () => box.querySelector<HTMLElement>('[data-errors-note]');
+
+		input('content[title][value][en]').dispatchEvent(new Event('change', { bubbles: true }));
+		expect(note()?.hidden).toBe(false);
+
+		styled.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(note()?.hidden).toBe(true);
+	});
+
 	it('keeps an empty required field open and reopens it when emptied again', () => {
 		const box = respond([
 			{ path: ['content', 'title', 'value', 'en'], message: 'Title is required', code: 'missing' },

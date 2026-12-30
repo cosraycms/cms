@@ -614,9 +614,11 @@ function renderBox(box) {
 		mark.textContent = resolved ? '✓' : '!';
 	}
 
-	summary.querySelector(':scope > .cms-errors-title')?.toggleAttribute('hidden', resolved);
 	summary
-		.querySelectorAll(':scope > :not(.cms-errors-title, [data-errors-status])')
+		.querySelectorAll(':scope > :is(.cms-errors-title, [data-errors-note])')
+		.forEach((element) => element.toggleAttribute('hidden', resolved));
+	summary
+		.querySelectorAll(':scope > :not(.cms-errors-title, [data-errors-note], [data-errors-status])')
 		.forEach((element) => element.remove());
 
 	// A live region from the start, so filling it is announced.

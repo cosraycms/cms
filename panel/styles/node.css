@@ -333,7 +333,7 @@
 		}
 	}
 
-	& :is(.cms-errors-lead, .cms-errors-status) {
+	& :is(.cms-errors-lead, .cms-errors-note, .cms-errors-status) {
 		margin: 0;
 		color: var(--cms-color-text-muted);
 	}
@@ -344,7 +344,8 @@
 	}
 
 	/* The lead belongs to the title above it, not to the chips below. */
-	& .cms-errors-title + .cms-errors-lead {
+	& .cms-errors-title + :is(.cms-errors-lead, .cms-errors-note),
+	& .cms-errors-note + .cms-errors-lead {
 		margin-top: calc(0.125rem - var(--cms-space-2-5));
 	}
 

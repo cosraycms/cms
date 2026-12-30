@@ -802,6 +802,25 @@ final class PanelEditorSaveTest extends End2EndTestCase
 		);
 	}
 
+	public function testARefusedSaveOfANodeOfflineNamesNoOnlineVersion(): void
+	{
+		$type = $this->db()->execute("SELECT type FROM cms.types WHERE handle = 'test-document'")->one();
+		$this->createTestNode([
+			'uid' => 'panel-save-invalid-offline',
+			'type' => $type ? (int) $type['type'] : $this->createTestType('test-document'),
+			'published' => false,
+			'content' => ['title' => ['type' => Text::class, 'value' => ['zxx' => 'Valid Title']]],
+		]);
+
+		$html = $this->getHtmlResponse($this->makeRequest('POST', '/panel/node/panel-save-invalid-offline', [
+			'headers' => ['HX-Request' => 'true'],
+			'body' => ['_complete' => '1', 'content' => ['title' => ['value' => ['zxx' => 'ab']]]],
+		]));
+
+		$this->assertHtmlNodeExists('//*[@id="editor-errors" and not(@hidden)]', $html);
+		$this->assertHtmlNodeMissing('//*[@data-errors-note]', $html);
+	}
+
 	public function testHtmxSaveReportsValidationErrorsOutOfBand(): void
 	{
 		$documentType = $this->db()->execute(
@@ -837,6 +856,7 @@ final class PanelEditorSaveTest extends End2EndTestCase
 		// The box is worth nothing if it arrives empty or hidden, which is
 		// what asserting on its id alone let through.
 		$this->assertHtmlNodeExists('//*[@id="editor-errors" and not(@hidden)]', $html);
+		$this->assertHtmlNodeExists('//*[@id="editor-errors"]//*[.="The online version stays as it is."]', $html);
 		// Each issue is a jump target: the message plus the data path the
 		// client resolves to the offending control.
 		$this->assertStringContainsString(
